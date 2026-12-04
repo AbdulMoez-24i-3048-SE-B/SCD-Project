@@ -1,0 +1,12 @@
+.git
+.env
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/node_modules
+**/tests
+data
+docs
+*.db
+*.gguf
+*.safetensors
