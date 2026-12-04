@@ -29,7 +29,7 @@ COMPILED = [re.compile(p, re.IGNORECASE | re.MULTILINE) for p in PATTERNS]
 HIDDEN_HTML = re.compile(r"<(script|style|noscript|template)[^>]*>.*?</\1>", re.IGNORECASE | re.DOTALL)
 COMMENTS = re.compile(r"<!--.*?-->", re.DOTALL)
 TAGS = re.compile(r"<[^>]+>")
-ZERO_WIDTH = re.compile("[​‌‍⁠﻿‪-‮]")
+ZERO_WIDTH = re.compile("[\u200b\u200c\u200d\u2060\ufeff\u202a-\u202e]")
 
 
 @dataclass
