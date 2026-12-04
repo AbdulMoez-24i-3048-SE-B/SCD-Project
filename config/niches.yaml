@@ -1,0 +1,15 @@
+# Seed keywords used to tag cards at ingestion. M7 refines these into named
+# niches with trends; this list only gives every card a starting tag.
+niches:
+  education:        [student, students, study, exam, revision, teacher, classroom, course, learning, edtech, tutor, homework, education]
+  developer-tools:  [developer, developers, api, cli, sdk, debugging, devops, ci, deploy, code review, ide, git, developer tools]
+  productivity:     [productivity, todo, task, tasks, calendar, notes, note-taking, focus, planner, scheduling]
+  ai-tools:         [llm, gpt, ai, chatbot, agent, agents, rag, prompt, embeddings, ai tools]
+  finance:          [invoice, invoicing, budget, accounting, expense, payments, finance, bookkeeping, tax]
+  health:           [health, fitness, workout, sleep, nutrition, meditation, mental health, clinic]
+  ecommerce:        [shop, store, ecommerce, e-commerce, shopify, checkout, inventory, dropshipping]
+  marketing:        [seo, marketing, newsletter, email marketing, social media, ads, landing page, analytics]
+  hr-recruiting:    [hiring, recruiting, resume, cv, interview, job board, payroll, onboarding]
+  automation:       [automation, workflow, zapier, scraping, no-code, nocode, integration, automation tools]
+  self-hosted:      [self-hosted, selfhosted, open source, homelab, privacy-first]
+  saas-ops:         [saas, subscription, churn, billing, customer support, helpdesk, crm, feedback]
