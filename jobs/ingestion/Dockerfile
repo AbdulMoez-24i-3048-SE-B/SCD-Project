@@ -1,0 +1,16 @@
+# Build from the repository root: docker build -f jobs/ingestion/Dockerfile -t ingestion:<sha> .
+FROM python:3.12.8-slim AS build
+WORKDIR /app
+COPY jobs/ingestion/requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12.8-slim
+RUN useradd --create-home --uid 10001 app
+WORKDIR /app
+COPY --from=build /install /usr/local
+COPY jobs/ingestion/ingestion ./ingestion
+COPY config/niches.yaml ./config/niches.yaml
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER 10001
+ENTRYPOINT ["python", "-m", "ingestion.cli"]
+CMD ["raw", "--dir", "/data/raw"]
