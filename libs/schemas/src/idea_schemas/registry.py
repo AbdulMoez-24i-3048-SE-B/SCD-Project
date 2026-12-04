@@ -54,6 +54,8 @@ def prompt(name: str) -> dict[str, Any]:
 def rubric_set_version() -> str:
     """One label for the whole rubric set, used in cache keys and verdict records."""
     dims = sorted(p.stem for p in rubrics_dir().glob("*.yaml"))
+    if not dims:
+        raise FileNotFoundError(f"no rubric files found in {rubrics_dir()}")
     joined = ",".join(rubric(d)["id"] for d in dims)
     return "r" + hashlib.sha256(joined.encode()).hexdigest()[:6]
 
