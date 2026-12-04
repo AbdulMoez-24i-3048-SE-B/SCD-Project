@@ -1,0 +1,27 @@
+# Training settings, recorded as Guide section 6.2 asks. Update after each run.
+base_model: unsloth/Qwen2.5-1.5B-Instruct-bnb-4bit   # 4-bit copy of Qwen/Qwen2.5-1.5B-Instruct for QLoRA
+method: QLoRA
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+training:
+  epochs: 3
+  learning_rate: 2.0e-4
+  per_device_batch_size: 4
+  gradient_accumulation_steps: 4
+  max_seq_length: 2048
+  warmup_ratio: 0.05
+  lr_scheduler: cosine
+  seed: 3407
+  train_on_responses_only: true
+export:
+  merged: true
+  gguf_quantisation: q4_k_m
+  release_asset: scorer-lora-v1.Q4_K_M.gguf   # uploaded to a GitHub release, never committed
+results:   # filled in after training
+  final_train_loss: null
+  final_val_loss: null
+  train_minutes: null
+  gpu: null
