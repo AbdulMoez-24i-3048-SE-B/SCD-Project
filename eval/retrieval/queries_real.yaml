@@ -1,0 +1,27 @@
+# Queries for the REAL knowledge base, used for the report. Fill "relevant" with card ids
+# (card_xxxxxxxxxx) after the first full ingestion: search each query in the UI or with
+# curl, read the top 20 results, and list every card that truly answers the query.
+# Both members label; note disagreements in the report.
+queries:
+  - {id: r01, query: "students struggle to plan exam revision", relevant: []}
+  - {id: r02, query: "teachers export grades from LMS", relevant: []}
+  - {id: r03, query: "freelancers chasing unpaid invoices", relevant: []}
+  - {id: r04, query: "splitting bills with roommates", relevant: []}
+  - {id: r05, query: "async standup tool for remote teams", relevant: []}
+  - {id: r06, query: "tailor resume to job description", relevant: []}
+  - {id: r07, query: "self-hosted alternative to notion", relevant: []}
+  - {id: r08, query: "open source invoicing app", relevant: []}
+  - {id: r09, query: "flaky tests in CI", relevant: []}
+  - {id: r10, query: "postgres backup monitoring", relevant: []}
+  - {id: r11, query: "AI meeting notes action items", relevant: []}
+  - {id: r12, query: "habit tracker accountability", relevant: []}
+  - {id: r13, query: "customer feedback scattered across channels", relevant: []}
+  - {id: r14, query: "accessibility checker for websites", relevant: []}
+  - {id: r15, query: "budgeting app for students", relevant: []}
+  - {id: r16, query: "LLM agent framework for developers", relevant: []}
+  - {id: r17, query: "small business inventory tracking", relevant: []}
+  - {id: r18, query: "churn and subscription analytics for SaaS", relevant: []}
+  - {id: r19, query: "language learning flashcards", relevant: []}
+  - {id: r20, query: "time tracking for freelancers", relevant: []}
+  - {id: r21, query: "privacy friendly web analytics", relevant: []}
+  - {id: r22, query: "job board for remote developers", relevant: []}
