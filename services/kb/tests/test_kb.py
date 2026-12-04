@@ -1,0 +1,71 @@
+import pytest
+from fastapi.testclient import TestClient
+from ingestion.embed import COLLECTION, qdrant
+from ingestion.store import Base, engine
+from kb.main import app
+from kb.search import keyword_index
+
+ITEMS = [
+    {"external_id": "gh_1", "platform": "github", "name": "ExamPlanner", "url": "https://github.com/a/examplanner",
+     "summary": "Revision planner for university students", "text": "Schedules study sessions before exams.",
+     "published_at": "2025-05-01", "fetched_at": "2026-12-01"},
+    {"external_id": "rd_1", "platform": "reddit", "name": "Grading takes forever",
+     "url": "https://www.reddit.com/r/Teachers/comments/1", "summary": "Teachers complain",
+     "text": "Exporting grades from the LMS is slow and broken.", "published_at": "2026-02-01",
+     "fetched_at": "2026-12-01"},
+    {"external_id": "hn_1", "platform": "hackernews", "name": "Invoice tool for freelancers",
+     "url": "https://news.ycombinator.com/item?id=1", "summary": "Simple invoicing",
+     "text": "Freelancers send invoices and track payments.", "published_at": "2024-01-01",
+     "fetched_at": "2026-12-01"},
+]
+
+
+@pytest.fixture(scope="module")
+def client():
+    Base.metadata.drop_all(engine)
+    Base.metadata.create_all(engine)
+    if qdrant().collection_exists(COLLECTION):
+        qdrant().delete_collection(COLLECTION)
+    with TestClient(app) as c:
+        c.post("/ingest", json={"items": ITEMS})
+        yield c
+
+
+def test_exact_name_found_first(client):
+    items = client.post("/search", json={"query": "ExamPlanner", "k": 3}).json()["items"]
+    assert items[0]["name"] == "ExamPlanner"
+    assert items[0]["evidence_id"].startswith(items[0]["card_id"] + "#c")
+
+
+def test_filters(client):
+    by_source = client.post("/search", json={"query": "grades export slow", "sources": ["github"]}).json()["items"]
+    assert all(i["source"] == "github" for i in by_source)
+    by_date = client.post("/search", json={"query": "invoices freelancers", "date_from": "2025-01-01"}).json()
+    assert all(i["published_at"] >= "2025-01-01" for i in by_date["items"])
+    by_niche = client.post("/search", json={"query": "students", "niches": ["finance"]}).json()["items"]
+    assert all("finance" in i["niche_tags"] for i in by_niche)
+
+
+def test_evidence_lookup(client):
+    eid = client.post("/search", json={"query": "grades", "k": 1}).json()["items"][0]["evidence_id"]
+    assert "grades" in client.get("/evidence", params={"evidence_id": eid}).json()["quote"]
+    assert client.get("/evidence", params={"evidence_id": "card_fake#c0"}).status_code == 404
+    batch = client.post("/evidence/batch", json={"ids": [eid, "card_fake#c0"]}).json()
+    assert eid in batch["found"] and batch["missing"] == ["card_fake#c0"]
+
+
+def test_stats_and_ready(client):
+    st = client.get("/stats").json()
+    assert st["cards"] == 3 and set(st["cards_by_source"]) == {"github", "reddit", "hackernews"}
+    assert client.get("/ready").json()["chunks_indexed"] >= 3
+    assert len(keyword_index.ids) >= 3
+
+
+def test_niches_round_trip(client):
+    card_id = client.post("/search", json={"query": "ExamPlanner", "k": 1}).json()["items"][0]["card_id"]
+    body = [{"id": "n1", "name": "Study planning", "size": 1, "trend_slope": 0.2, "trend": "rising",
+             "card_ids": [card_id], "monthly": {"2025-05": {"launches": 1, "mentions": 0}},
+             "gaps": [{"text": "no offline mode", "evidence_ids": ["x#c0"]}]}]
+    assert client.put("/niches", json=body).json()["niches"] == 1
+    assert client.get("/niches").json()[0]["monthly"]["2025-05"]["launches"] == 1
+    assert client.get(f"/cards/{card_id}").json()["niche_id"] == "n1"
