@@ -1,0 +1,164 @@
+# Hand-written retrieval queries (M6 requires at least 20).
+# 'relevant' lists external ids of cards that answer the query.
+# The fixture cards are written by us for CI only; for the report, run run_eval.py against the real
+# knowledge base with queries_real.yaml, whose relevant ids are filled in after the first ingestion.
+queries:
+- id: q01
+  query: how do students schedule study before finals
+  relevant:
+  - fx_p_revision
+  - fx_c_revision
+  note: Exam revision planning
+- id: q02
+  query: teachers struggle to export marks from moodle
+  relevant:
+  - fx_p_grades
+  - fx_c_grades
+  note: Grade export from LMS
+- id: q03
+  query: late payment reminders for freelancers
+  relevant:
+  - fx_p_invoices
+  - fx_c_invoices
+  note: Freelancer invoice chasing
+- id: q04
+  query: dividing utility bills among roommates
+  relevant:
+  - fx_p_flatshare
+  - fx_c_flatshare
+  note: Shared flat expenses
+- id: q05
+  query: replace daily meetings with written updates
+  relevant:
+  - fx_p_standup
+  - fx_c_standup
+  note: Async standups
+- id: q06
+  query: customise resume per job posting
+  relevant:
+  - fx_p_cv
+  - fx_c_cv
+  note: CV tailoring
+- id: q07
+  query: adjust ingredient amounts for more servings
+  relevant:
+  - fx_p_recipes
+  - fx_c_recipes
+  note: Recipe scaling
+- id: q08
+  query: notifications for watering indoor plants
+  relevant:
+  - fx_p_plants
+  - fx_c_plants
+  note: Plant watering reminders
+- id: q09
+  query: fix reference style in university reports
+  relevant:
+  - fx_p_citations
+  - fx_c_citations
+  note: Citation formatting
+- id: q10
+  query: extract tasks from recorded calls
+  relevant:
+  - fx_p_meetings
+  - fx_c_meetings
+  note: Meeting notes
+- id: q11
+  query: real time free parking at college
+  relevant:
+  - fx_p_parking
+  - fx_c_parking
+  note: Campus parking
+- id: q12
+  query: connect juniors with student tutors
+  relevant:
+  - fx_p_tutors
+  - fx_c_tutors
+  note: Peer tutoring
+- id: q13
+  query: keep consistent with daily habits
+  relevant:
+  - fx_p_habits
+  - fx_c_habits
+  note: Habit streaks
+- id: q14
+  query: verify postgres backups actually restore
+  relevant:
+  - fx_p_backups
+  - fx_c_backups
+  note: Database backups
+- id: q15
+  query: centralised log search for microservices
+  relevant:
+  - fx_p_logs
+  - fx_c_logs
+  note: Log search
+- id: q16
+  query: find unreliable tests in continuous integration
+  relevant:
+  - fx_p_ci
+  - fx_c_ci
+  note: Flaky tests
+- id: q17
+  query: manage monthly allowance as a student
+  relevant:
+  - fx_p_budget
+  - fx_c_budget
+  note: Student budgeting
+- id: q18
+  query: shared calendar for student clubs
+  relevant:
+  - fx_p_events
+  - fx_c_events
+  note: Society events
+- id: q19
+  query: plan final year project milestones
+  relevant:
+  - fx_p_thesis
+  - fx_c_thesis
+  note: Thesis writing
+- id: q20
+  query: check website accessibility issues
+  relevant:
+  - fx_p_accessibility
+  - fx_c_accessibility
+  note: Accessibility audits
+- id: q21
+  query: learn to read urdu alphabet
+  relevant:
+  - fx_p_translation
+  - fx_c_translation
+  note: Urdu learning
+- id: q22
+  query: share rides to university
+  relevant:
+  - fx_p_carpool
+  - fx_c_carpool
+  note: Campus carpooling
+- id: q23
+  query: organise user feedback in one place
+  relevant:
+  - fx_p_feedback
+  - fx_c_feedback
+  note: Product feedback
+- id: q24
+  query: log hours for part-time work
+  relevant:
+  - fx_p_timesheets
+  - fx_c_timesheets
+  note: Timesheets
+- id: q25
+  query: GradeBridge
+  relevant:
+  - fx_p_grades
+  note: exact product name
+- id: q26
+  query: PayNudge
+  relevant:
+  - fx_p_invoices
+  note: exact product name
+- id: q27
+  query: FlakeHunter
+  relevant:
+  - fx_p_ci
+  note: exact product name

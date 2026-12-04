@@ -1,0 +1,2 @@
+{"recall_at_5": 0.759, "mrr": 0.783, "tolerance": 0.02,
+ "note": "Measured in CI mode (hash embedder, overlap reranker) on the fixture cards. Raise it when retrieval improves."}
