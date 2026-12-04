@@ -1,0 +1,52 @@
+# Rubric for Demand and pain. A change means a new version and a new evaluation (Guide section 7).
+dimension: demand_pain
+version: 1
+title: Demand and pain
+scale: 0-5 (higher is better for the student)
+anchors:
+  5: Five or more independent sources on two or more platforms show the same recurring problem, with growth in the
+    last 6 months.
+  4: Four or more sources on two platforms show the problem clearly; complaints recur but growth is flat.
+  3: Two or three sources show the problem, no clear growth.
+  2: Two weak or indirect mentions, or several mentions on one platform only.
+  1: A single weak or old mention.
+  0: No evidence of the problem.
+features:
+- n_sources
+- n_platforms
+- complaint_count
+- trend_growth
+evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
+  null).
+output_schema:
+  score: number 0-5 in steps of 0.5, or null to abstain
+  confidence: 0-1
+  evidence_ids: list of ids from the evidence
+  reason: one or two sentences citing the ids
+examples:
+- level: 5
+  input: 'Revision planner: 7 Reddit threads in r/GetStudying and r/college, 2 Ask HN posts, and 3 GitHub issues
+    on open-source planners, mentions up 40% in 6 months.'
+  expected:
+    score: 5
+- level: 4
+  input: 'Grade export tool: 4 Reddit posts by teachers and 1 HN comment thread describe slow LMS exports; mentions
+    steady.'
+  expected:
+    score: 4
+- level: 3
+  input: 'Shared flat expense splitter: 2 Reddit posts and 1 HN comment, no change over time.'
+  expected:
+    score: 3
+- level: 2
+  input: 'Recipe scaling app: 2 Reddit comments mention scaling recipes in passing, both on one subreddit.'
+  expected:
+    score: 2
+- level: 1
+  input: 'Pet sitter rota tool: one 2021 HN comment.'
+  expected:
+    score: 1
+- level: 0
+  input: 'Blockchain-based homework stamps: no source mentions the problem.'
+  expected:
+    score: 0
