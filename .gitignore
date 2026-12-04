@@ -1,0 +1,16 @@
+.env
+*.db
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+dist/
+data/raw/
+data/models/
+*.gguf
+*.safetensors
+jobs/finetune/output/
+coverage.xml
+.coverage
+ali-tasks/

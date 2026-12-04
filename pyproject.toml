@@ -1,0 +1,36 @@
+[tool.pytest.ini_options]
+pythonpath = [
+  "libs/schemas/src",
+  "services/verdict",
+  "services/gateway",
+  "services/profile",
+  "services/tools",
+  "services/scouts",
+  "services/kb",
+  "jobs/ingestion",
+  "services/orchestrator",
+  "services/critic",
+  "services/agentops",
+  "services/analyst",
+  "services/ideation",
+  "services/validators",
+  "services/scorer",
+  "jobs/finetune",
+  "jobs/evaluation",
+]
+addopts = "-q --import-mode=importlib"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["*.ipynb", "services/ui"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+mypy_path = "libs/schemas/src"
+explicit_package_bases = true
