@@ -1,0 +1,212 @@
+"""M5 Tool Layer: the single controlled exit to the internet (POST /fetch)."""
+from __future__ import annotations
+
+import asyncio
+import os
+import time
+from collections import defaultdict
+from typing import Any
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import PlainTextResponse
+from idea_schemas.tracing import emit
+from pydantic import BaseModel, Field
+
+from tool_layer.connectors import Connectors
+from tool_layer.policy import Policy, RateLimiter, ResponseCache, RobotsCache
+from tool_layer.sanitiser import sanitise, sanitise_json
+
+app = FastAPI(title="M5 Tool Layer")
+policy = Policy()
+limiter = RateLimiter()
+robots = RobotsCache()
+cache = ResponseCache(policy.cache_ttl_s)
+pages_per_run: dict[str, int] = defaultdict(int)
+counters: dict[str, int] = defaultdict(int)
+_transport: httpx.AsyncBaseTransport | None = None
+MAX_RETRIES = 3
+
+
+def use_transport(t: httpx.AsyncBaseTransport | None) -> None:
+    global _transport
+    _transport = t
+
+
+def http_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(timeout=15.0, transport=_transport, follow_redirects=False)
+
+
+connectors = Connectors(http_client)
+
+
+class FetchIn(BaseModel):
+    url: str = Field(max_length=2000)
+    params: dict[str, Any] | None = None
+    run_id: str = "scheduled"
+    agent: str = "scout"
+
+
+class FetchOut(BaseModel):
+    url: str
+    status: int
+    content_type: str
+    data: Any = None
+    text: str | None = None
+    from_cache: bool
+    injections_removed: int
+
+
+async def _robots_ok(url: str) -> bool:
+    if not robots.known(url):
+        parts = urlsplit(url)
+        robots_url = f"{parts.scheme}://{parts.hostname}/robots.txt"
+        try:
+            async with http_client() as c:
+                r = await c.get(robots_url, headers={"User-Agent": policy.user_agent})
+            body = r.text if r.status_code == 200 else ""
+        except httpx.HTTPError:
+            body = ""
+        robots.allowed(url, policy.user_agent, body)
+    return robots.allowed(url, policy.user_agent, None)
+
+
+async def _get_with_backoff(url: str, params: dict | None, headers: dict) -> tuple[httpx.Response, int]:
+    retries = 0
+    while True:
+        async with http_client() as c:
+            try:
+                r = await c.get(url, params=params, headers=headers)
+            except httpx.TimeoutException:
+                r = None
+        if r is not None and r.status_code < 500 and r.status_code != 429:
+            return r, retries
+        if retries >= MAX_RETRIES:
+            if r is None:
+                raise HTTPException(504, "upstream timed out")
+            return r, retries
+        retries += 1
+        counters["retries"] += 1
+        wait = 2**retries
+        if r is not None and r.headers.get("retry-after", "").isdigit():
+            wait = min(int(r.headers["retry-after"]), 60)
+        await asyncio.sleep(wait)
+
+
+@app.post("/fetch", response_model=FetchOut)
+async def fetch(body: FetchIn) -> FetchOut:
+    start = time.perf_counter()
+    rule = policy.rule_for(body.url)
+    host = urlsplit(body.url).hostname or ""
+    if rule is None:
+        counters["blocked_domain"] += 1
+        await emit(run_id=body.run_id, agent="tool_layer", kind="tool_call", tool="fetch", input=body.url,
+                   error="domain not on allow-list")
+        raise HTTPException(403, f"domain not allowed: {host}")
+
+    key = cache.key(body.url, body.params)
+    cached = cache.get(key)
+    if cached:
+        counters["cache_hits"] += 1
+        await emit(run_id=body.run_id, agent="tool_layer", kind="tool_call", tool="fetch", input=body.url,
+                   cache_hit=True, latency_ms=int((time.perf_counter() - start) * 1000))
+        return FetchOut(**{**cached, "from_cache": True})
+
+    if pages_per_run[body.run_id] >= policy.max_pages_per_run and body.run_id != "scheduled":
+        counters["budget_stops"] += 1
+        raise HTTPException(402, f"page budget of {policy.max_pages_per_run} reached for run {body.run_id}")
+
+    if rule.robots == "check" and not await _robots_ok(body.url):
+        counters["robots_denied"] += 1
+        raise HTTPException(403, "disallowed by robots.txt")
+
+    await limiter.wait(host, rule.min_interval_s)
+    try:
+        headers = await connectors.headers(rule.connector, policy.user_agent)
+    except PermissionError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    r, retries = await _get_with_backoff(body.url, body.params, headers)
+    pages_per_run[body.run_id] += 1
+    counters["fetches"] += 1
+
+    ctype = r.headers.get("content-type", "")
+    removed = [0]
+    data: Any = None
+    text: str | None = None
+    if "json" in ctype:
+        data = sanitise_json(r.json(), removed)
+    else:
+        res = sanitise(r.text, is_html="html" in ctype)
+        text, removed[0] = res.text[:200_000], res.removed
+    counters["injections_removed"] += removed[0]
+
+    out = {"url": body.url, "status": r.status_code, "content_type": ctype, "data": data, "text": text,
+           "from_cache": False, "injections_removed": removed[0]}
+    if r.status_code == 200:
+        cache.set(key, out)
+    await emit(run_id=body.run_id, agent="tool_layer", kind="tool_call", tool="fetch", input=body.url,
+               output=f"status={r.status_code} injections_removed={removed[0]}", retries=retries,
+               latency_ms=int((time.perf_counter() - start) * 1000),
+               error=None if r.status_code < 400 else f"HTTP {r.status_code}")
+    return FetchOut(**out)
+
+
+class LLMIn(BaseModel):
+    provider: str = Field(pattern="^gemini$")
+    payload: dict[str, Any]
+    run_id: str = "none"
+
+
+GEMINI_HOST = "generativelanguage.googleapis.com"
+
+
+@app.post("/llm")
+async def llm(body: LLMIn) -> dict[str, Any]:
+    """Forward a hosted-model call. The key is added here, so it exists only in this pod."""
+    rule = policy.domains.get(GEMINI_HOST)
+    key = os.getenv("GEMINI_API_KEY")
+    if rule is None or not key:
+        counters["llm_unavailable"] += 1
+        raise HTTPException(503, "hosted model not configured")
+    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+    url = f"https://{GEMINI_HOST}/v1beta/models/{model}:generateContent"
+    await limiter.wait(GEMINI_HOST, rule.min_interval_s)
+    retries = 0
+    while True:
+        async with http_client() as c:
+            try:
+                r = await c.post(url, json=body.payload, headers={"x-goog-api-key": key,
+                                                                  "User-Agent": policy.user_agent}, timeout=60)
+            except httpx.TimeoutException:
+                r = None
+        if r is not None and r.status_code not in (429, 500, 502, 503):
+            break
+        if retries >= MAX_RETRIES:
+            raise HTTPException(503, "hosted model unavailable after retries")
+        retries += 1
+        counters["llm_retries"] += 1
+        await asyncio.sleep(2**retries * 2)
+    counters["llm_calls"] += 1
+    if r.status_code != 200:
+        raise HTTPException(r.status_code, r.text[:300])
+    data = r.json()
+    data.setdefault("modelVersion", model)
+    return data
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready() -> dict[str, Any]:
+    return {"status": "ready", "domains": sorted(policy.domains)}
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+def metrics() -> str:
+    lines = ["# TYPE tool_layer_events_total counter"]
+    lines += [f'tool_layer_events_total{{event="{k}"}} {v}' for k, v in sorted(counters.items())]
+    return "\n".join(lines) + "\n"

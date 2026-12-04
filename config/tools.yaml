@@ -1,0 +1,17 @@
+# M5 tool layer policy. Only hosts listed here can be fetched.
+# min_interval_s is the per-domain rate limit (seconds between requests).
+# robots: "check" reads robots.txt before fetching; "api_terms" marks an
+# official API whose use is governed by the provider's API terms instead
+# (see docs/decisions/0003-robots-for-official-apis.md).
+user_agent: "IdeaValidatorBot/1.0 (FAST-NUCES CS4032 student project; contact in README)"
+max_pages_per_run: 200
+# Free-tier Gemini allows about 15 requests per minute, hence 4 s between calls.
+cache_ttl_s: 21600
+domains:
+  hacker-news.firebaseio.com: {min_interval_s: 0.2, robots: api_terms, connector: none}
+  hn.algolia.com:             {min_interval_s: 0.5, robots: api_terms, connector: none}
+  api.github.com:             {min_interval_s: 2.0, robots: api_terms, connector: github}
+  www.reddit.com:             {min_interval_s: 1.0, robots: check, connector: none}
+  oauth.reddit.com:           {min_interval_s: 1.0, robots: api_terms, connector: reddit}
+  api.producthunt.com:        {min_interval_s: 2.0, robots: api_terms, connector: producthunt}
+  generativelanguage.googleapis.com: {min_interval_s: 4.0, robots: api_terms, connector: gemini}
