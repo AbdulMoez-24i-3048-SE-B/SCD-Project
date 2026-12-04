@@ -6,7 +6,7 @@ files and the shared cache-key code (idea_schemas), and can reach the gateway by
 
     docker compose up -d --build postgres redis profile gateway
     docker compose cp scripts/check_profile_flow.py profile:/tmp/check_profile_flow.py
-    docker compose exec profile python /tmp/check_profile_flow.py
+    docker compose exec -e PYTHONPATH=/app profile python /tmp/check_profile_flow.py
 
 Exit code is 0 only if every check passes. Each check prints PASS or FAIL with what it saw.
 """
