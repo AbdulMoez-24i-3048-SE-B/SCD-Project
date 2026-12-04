@@ -1,0 +1,94 @@
+import json
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from validators import features as F
+from validators import main
+
+KB = [
+    {"evidence_id": "card_r1#c0", "card_id": "card_r1", "quote": "Students hate planning revision for exams",
+     "source": "reddit", "kind": "complaint", "name": "Revision pain", "published_at": "2026-10-01"},
+    {"evidence_id": "card_h1#c0", "card_id": "card_h1", "quote": "Ask HN: how do you plan exam revision?",
+     "source": "hackernews", "kind": "complaint", "name": "Exam planning", "published_at": "2026-05-01"},
+    {"evidence_id": "card_g1#c0", "card_id": "card_g1", "quote": "Revision planner that schedules exam study",
+     "source": "github", "kind": "product", "name": "ExamPlanner", "published_at": "2025-01-01"},
+]
+calls: dict[str, list[dict]] = {"score": []}
+
+
+def handler(request: httpx.Request) -> httpx.Response:
+    if request.url.path == "/search":
+        body = json.loads(request.content)
+        items = [i for i in KB if not body.get("sources") or i["source"] in body["sources"]]
+        return httpx.Response(200, json={"items": items})
+    if request.url.path == "/score":
+        body = json.loads(request.content)
+        calls["score"].append(body)
+        if body["dimension"] == "risk" and "boom" in body["idea"]["text"]:
+            return httpx.Response(500)
+        ids = [e["evidence_id"] for e in body["evidence"]][:2]
+        return httpx.Response(200, json={"dimension": body["dimension"], "score": 3.5 if ids else None,
+                                         "confidence": 0.7, "evidence_ids": ids})
+    return httpx.Response(404)
+
+
+@pytest.fixture(autouse=True)
+def mock():
+    main.use_transport(httpx.MockTransport(handler))
+    calls["score"].clear()
+    yield
+    main.use_transport(None)
+
+
+client = TestClient(main.app)
+PROFILE = {"skills": ["python", "react"], "hours_per_week": 10, "weeks_available": 12, "team_size": 2,
+           "interests": ["education"], "goal": "portfolio"}
+
+
+def body(text="A revision planner that schedules exam study for students", **intake):
+    return {"idea": {"title": "Revision planner", "text": text}, "profile": PROFILE,
+            "intake": {"customer": "exam students", "core_features": ["schedule exam study"], **intake}}
+
+
+def test_all_six_dimensions_returned():
+    r = client.post("/validate", json=body()).json()
+    assert len(r["scores"]) == 6 and not r["errors"]
+    assert {c["dimension"] for c in calls["score"]} == {"demand_pain", "competition", "differentiation",
+                                                        "feasibility", "risk", "learning"}
+
+
+def test_features_are_computed_in_code():
+    client.post("/validate", json=body())
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert demand["features"]["n_platforms"] == 2.0 and demand["features"]["complaint_count"] == 2.0
+    feas = next(c for c in calls["score"] if c["dimension"] == "feasibility")
+    assert feas["features"]["available_hours"] == 240 and feas["profile"]["team_size"] == 2
+
+
+def test_duplicate_detected():
+    r = client.post("/validate", json=body()).json()
+    assert r["facts"]["duplicate_product"] == "ExamPlanner"
+
+
+def test_failed_scorer_abstains_others_continue():
+    r = client.post("/validate", json=body(text="A revision planner boom for exam students")).json()
+    risk = next(s for s in r["scores"] if s["dimension"] == "risk")
+    assert risk["score"] is None
+    assert next(s for s in r["scores"] if s["dimension"] == "demand_pain")["score"] == 3.5
+
+
+def test_risk_blockers():
+    flags = F.risk_flags("A bot for mass messaging on WhatsApp")
+    assert flags["blockers"] and flags["platform_dependency"] >= 1
+
+
+def test_estimate_hours_and_skills():
+    assert F.estimate_hours(["a", "b"], "simple web app") == 65
+    assert "ml" in F.required_skills("recommend courses with a machine learning model")
+
+
+def test_only_selected_scorers_run():
+    r = client.post("/validate", json={**body(), "only": ["feasibility"]}).json()
+    assert {s["dimension"] for s in r["scores"]} == {"feasibility", "learning"}
+    assert {c["dimension"] for c in calls["score"]} == {"feasibility", "learning"}
