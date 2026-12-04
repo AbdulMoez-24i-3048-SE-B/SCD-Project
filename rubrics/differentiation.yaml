@@ -1,0 +1,48 @@
+# Rubric for Differentiation. A change means a new version and a new evaluation (Guide section 7).
+dimension: differentiation
+version: 1
+title: Differentiation
+scale: 0-5 (higher is better for the student)
+anchors:
+  5: A clear, evidenced gap that no existing product addresses, central to the idea.
+  4: A clear gap addressed only partly by one competitor.
+  3: A real difference (segment, workflow or price) that competitors do not target.
+  2: Minor differences such as UI or small features.
+  1: Same core features as existing products with a new name.
+  0: A copy of an existing product for the same user.
+features:
+- gap_count
+- feature_overlap
+evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
+  null).
+output_schema:
+  score: number 0-5 in steps of 0.5, or null to abstain
+  confidence: 0-1
+  evidence_ids: list of ids from the evidence
+  reason: one or two sentences citing the ids
+examples:
+- level: 5
+  input: 'Offline-first attendance app for areas with poor internet: 5 complaints about online-only tools, no product
+    offers offline sync.'
+  expected:
+    score: 5
+- level: 4
+  input: 'Invoice tool with Pakistani tax fields: one competitor supports custom fields but not FBR formats.'
+  expected:
+    score: 4
+- level: 3
+  input: Study planner aimed at A-level students with exam-board calendars.
+  expected:
+    score: 3
+- level: 2
+  input: Todo app with a darker theme and keyboard shortcuts.
+  expected:
+    score: 2
+- level: 1
+  input: Habit tracker with streaks and reminders like existing apps.
+  expected:
+    score: 1
+- level: 0
+  input: A Notion clone for students.
+  expected:
+    score: 0

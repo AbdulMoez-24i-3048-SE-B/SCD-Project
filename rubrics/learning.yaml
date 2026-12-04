@@ -1,0 +1,48 @@
+# Rubric for Learning and portfolio value. A change means a new version and a new evaluation (Guide section 7).
+dimension: learning
+version: 1
+title: Learning and portfolio value
+scale: 0-5 (higher is better for the student)
+anchors:
+  5: Teaches several skills the student wants and makes a strong, demoable CV project.
+  4: Teaches wanted skills; good demo.
+  3: Some useful skills; ordinary demo.
+  2: Mostly repeats skills the student has; weak demo.
+  1: Little to learn and hard to show.
+  0: Nothing relevant to the student's goals.
+features:
+- skill_overlap_with_interests
+- new_skills
+- demo_value
+evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
+  null).
+output_schema:
+  score: number 0-5 in steps of 0.5, or null to abstain
+  confidence: 0-1
+  evidence_ids: list of ids from the evidence
+  reason: one or two sentences citing the ids
+examples:
+- level: 5
+  input: 'Student wants ML and cloud: RAG assistant deployed on Kubernetes with evaluation.'
+  expected:
+    score: 5
+- level: 4
+  input: 'Student wants mobile: Flutter app with offline sync.'
+  expected:
+    score: 4
+- level: 3
+  input: 'Student wants backend: REST API for a small club.'
+  expected:
+    score: 3
+- level: 2
+  input: 'Student already builds CRUD apps: another CRUD app.'
+  expected:
+    score: 2
+- level: 1
+  input: Spreadsheet template.
+  expected:
+    score: 1
+- level: 0
+  input: Data entry job unrelated to software.
+  expected:
+    score: 0

@@ -1,0 +1,48 @@
+# Rubric for Risk (higher = safer). A change means a new version and a new evaluation (Guide section 7).
+dimension: risk
+version: 1
+title: Risk (higher = safer)
+scale: 0-5 (higher is better for the student)
+anchors:
+  5: No legal, privacy, safety or platform-dependency concern.
+  4: Minor concern with a standard fix (e.g. store emails securely).
+  3: Some personal data or one platform dependency with a fallback.
+  2: Sensitive data or heavy dependence on one platform's API or terms.
+  1: Regulated domain (health, finance, minors) without a compliance plan.
+  0: 'A blocker: illegal, unsafe, or against the platform''s terms.'
+features:
+- handles_personal_data
+- platform_dependency
+- regulated_domain
+evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
+  null).
+output_schema:
+  score: number 0-5 in steps of 0.5, or null to abstain
+  confidence: 0-1
+  evidence_ids: list of ids from the evidence
+  reason: one or two sentences citing the ids
+examples:
+- level: 5
+  input: Offline unit converter.
+  expected:
+    score: 5
+- level: 4
+  input: Study planner storing user emails and schedules.
+  expected:
+    score: 4
+- level: 3
+  input: Tool that reads a user's Google Calendar with OAuth.
+  expected:
+    score: 3
+- level: 2
+  input: Scraper-based price tracker relying on one marketplace's pages.
+  expected:
+    score: 2
+- level: 1
+  input: Symptom checker giving medical advice.
+  expected:
+    score: 1
+- level: 0
+  input: App that automates mass messaging against WhatsApp's terms.
+  expected:
+    score: 0
