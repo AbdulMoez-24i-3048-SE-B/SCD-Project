@@ -1,0 +1,129 @@
+"""M10 Scoring Model API: POST /score.
+
+Calls the fine-tuned model (llama.cpp server). Every answer is validated
+against the schema and the evidence ids it was given; an invalid answer is
+retried once, then the hosted model is used and the fallback is logged.
+"""
+from __future__ import annotations
+
+import os
+from collections import defaultdict
+from typing import Any
+
+from fastapi import FastAPI
+from fastapi.responses import PlainTextResponse
+from idea_schemas import Dimension, DimensionScore
+from idea_schemas.llm import LLMClient, LLMError, parse_json
+from idea_schemas.prompting import scorer_messages
+from idea_schemas.registry import rubric
+from idea_schemas.tracing import emit
+from pydantic import BaseModel, Field, ValidationError
+
+app = FastAPI(title="M10 Scoring Model")
+client = LLMClient()
+counters: dict[str, int] = defaultdict(int)
+LOCAL_MODEL = os.getenv("LOCAL_MODEL_NAME", "scorer-lora@v1")
+USE_LOCAL = os.getenv("SCORER_BACKEND", "local") == "local"
+
+
+class ScoreIn(BaseModel):
+    dimension: str = Field(pattern="^(demand_pain|competition|differentiation|feasibility|risk|learning)$")
+    idea: dict[str, Any]
+    evidence: list[dict[str, Any]] = Field(default_factory=list, max_length=40)
+    features: dict[str, Any] = Field(default_factory=dict)
+    profile: dict[str, Any] | None = None
+    run_id: str = "none"
+
+
+class InvalidOutput(Exception):
+    pass
+
+
+def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str, Any]:
+    try:
+        data = parse_json(raw)
+    except ValueError as exc:
+        raise InvalidOutput("not valid JSON") from exc
+    if not isinstance(data, dict):
+        raise InvalidOutput("JSON is not an object")
+    score = data.get("score")
+    ids = data.get("evidence_ids") or []
+    if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
+        raise InvalidOutput("evidence_ids must be a list of strings")
+    unknown = [i for i in ids if i not in allowed_ids]
+    if unknown:
+        raise InvalidOutput(f"cited ids not in the evidence: {unknown[:3]}")
+    if score is not None:
+        if not isinstance(score, int | float) or not 0 <= score <= 5:
+            raise InvalidOutput("score must be between 0 and 5")
+        if not ids:
+            raise InvalidOutput("a score without evidence ids is not allowed")
+        score = round(float(score) * 2) / 2
+    conf = data.get("confidence", 0.5)
+    if not isinstance(conf, int | float) or not 0 <= conf <= 1:
+        raise InvalidOutput("confidence must be between 0 and 1")
+    return {"score": score, "confidence": float(conf) if score is not None else 0.0, "evidence_ids": ids,
+            "reason": str(data.get("reason", ""))[:600]}
+
+
+async def score(body: ScoreIn) -> DimensionScore:
+    r = rubric(body.dimension)
+    allowed = {e["evidence_id"] for e in body.evidence}
+    base = {"dimension": body.dimension, "features": {k: float(v) for k, v in body.features.items()
+                                                      if isinstance(v, int | float)},
+            "rubric_version": r["id"]}
+    if not body.evidence:
+        counters["abstain_no_evidence"] += 1
+        return DimensionScore(**base, score=None, confidence=0.0, reason="no evidence retrieved", model="none")
+
+    system, user = scorer_messages(body.dimension, body.idea, body.evidence, body.features, body.profile)
+    attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else []
+    attempts.append(("hosted", "gemini"))
+    last_error = ""
+    for i, (backend, label) in enumerate(attempts):
+        try:
+            res = await client.complete(system, user, backend=backend, run_id=body.run_id)
+            out = validate_output(res.text, body.dimension, allowed)
+        except (LLMError, InvalidOutput) as exc:
+            last_error = str(exc)
+            counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
+            await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=label,
+                       input=user[:500], error=last_error, retries=i)
+            continue
+        if backend == "hosted" and USE_LOCAL:
+            counters["fallbacks"] += 1
+        counters[f"ok_{backend}"] += 1
+        await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=res.model,
+                   input=user[:500], output=res.text[:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
+                   cost_usd=res.cost_usd, latency_ms=res.latency_ms, retries=i,
+                   error="fallback to hosted model" if backend == "hosted" and USE_LOCAL else None)
+        return DimensionScore(**base, **out, model=label if backend == "local" else res.model)
+    counters["abstain_all_failed"] += 1
+    return DimensionScore(**base, score=None, confidence=0.0, reason=f"all models failed: {last_error}",
+                          model="none")
+
+
+@app.post("/score", response_model=DimensionScore)
+async def score_endpoint(body: ScoreIn) -> DimensionScore:
+    try:
+        return await score(body)
+    except ValidationError as exc:  # should not happen, but never return an invalid score
+        msg = exc.errors()[0]["msg"]
+        return DimensionScore(dimension=Dimension(body.dimension), score=None, reason=f"schema error: {msg}")
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+
+@app.get("/ready")
+def ready() -> dict[str, Any]:
+    return {"status": "ready", "backend": "local" if USE_LOCAL else "hosted", "model": LOCAL_MODEL}
+
+
+@app.get("/metrics", response_class=PlainTextResponse)
+def metrics() -> str:
+    lines = ["# TYPE scorer_events_total counter"]
+    lines += [f'scorer_events_total{{event="{k}"}} {v}' for k, v in sorted(counters.items())]
+    return "\n".join(lines) + "\n"
