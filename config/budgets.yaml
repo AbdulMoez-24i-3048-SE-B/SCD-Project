@@ -1,0 +1,29 @@
+# Per-run budgets enforced by the orchestrator (M3) and the tool layer (M5).
+# Over budget means stop and ask the user (Guide section 7).
+version: b1
+validate:
+  max_tokens: 60000
+  max_pages: 40
+  max_steps: 60
+  max_cost_usd: 0.05
+discover:
+  max_tokens: 250000
+  max_pages: 120
+  max_steps: 300
+  max_cost_usd: 0.20
+# A deep search (on-demand scouting across all sources) needs approval when
+# its estimated cost would take the run over this share of max_cost_usd.
+approval:
+  deep_search_pages: 30
+  cost_per_page_usd: 0.001
+  ask_above_share: 0.8
+debate:
+  max_rounds: 3
+timeouts_s:
+  scorer: 60
+  kb: 15
+  scout: 120
+  agent: 90
+retries:
+  scorer: 1
+  agent: 1
