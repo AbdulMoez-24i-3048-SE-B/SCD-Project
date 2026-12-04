@@ -2,7 +2,7 @@
 FROM node:20.18.1-alpine AS build
 WORKDIR /app
 COPY services/ui/package.json services/ui/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY services/ui/ ./
 RUN npm run build
 

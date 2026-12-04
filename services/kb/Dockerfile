@@ -1,8 +1,8 @@
 # Build from the repository root: docker build -f services/kb/Dockerfile -t kb:<sha> .
 FROM python:3.12.8-slim AS build
 WORKDIR /app
-COPY services/kb/requirements.txt .
-RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+COPY services/kb/requirements.lock .
+RUN pip install --no-cache-dir --prefix=/install --require-hashes --only-binary :all: --no-deps -r requirements.lock
 
 FROM python:3.12.8-slim
 RUN useradd --create-home --uid 10001 app
