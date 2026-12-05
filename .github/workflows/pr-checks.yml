@@ -96,17 +96,22 @@ jobs:
       fail-fast: false
       matrix:
         image: [gateway, profile, orchestrator, verdict, critic, agentops, tools, scouts, kb,
-                analyst, ideation, validators, scorer, ui, ingestion]
+                analyst, ideation, validators, scorer, ui, ingestion, evaluation]
     steps:
       - uses: actions/checkout@v4
       - name: Build
+        id: build
         run: |
           df=services/${{ matrix.image }}/Dockerfile
           [ -f "$df" ] || df=jobs/${{ matrix.image }}/Dockerfile
+          if [ ! -f "$df" ]; then
+            echo "no Dockerfile for ${{ matrix.image }} in this branch yet"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
           docker build -f "$df" -t "${{ matrix.image }}:${{ github.sha }}" .
       # Trivy is run from its pinned image instead of the marketplace action, so a moved tag
       # on the action cannot change what runs here
       - name: Scan (fail on CRITICAL)
+        if: steps.build.outputs.skip != 'true'
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
             aquasec/trivy:0.58.1 image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
