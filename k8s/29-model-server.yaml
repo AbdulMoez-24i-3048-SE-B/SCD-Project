@@ -1,0 +1,59 @@
+# M10 fine-tuned scorer (llama.cpp server, CPU). Starts with 0 replicas: run the model-import Job
+# (50-jobs.yaml) first, then: kubectl scale deploy/model-server -n idea-validator --replicas=1
+# and set SCORER_BACKEND to local in service-urls.
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-server
+  namespace: idea-validator
+spec:
+  selector: {app: model-server}
+  ports: [{name: http, port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-server
+  namespace: idea-validator
+spec:
+  replicas: 0
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: model-server}}
+  template:
+    metadata:
+      labels: {app: model-server}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001}
+      containers:
+      - name: model-server
+        image: ghcr.io/ggml-org/llama.cpp:server-b4382
+        args: ["-m", "/models/scorer-lora-v1.Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080",
+               "-c", "4096", "--alias", "scorer-lora@v1"]
+        ports: [{containerPort: 8080}]
+        volumeMounts:
+        - {name: models, mountPath: /models, readOnly: true}
+        readinessProbe:
+          httpGet: {path: /health, port: 8080}
+          periodSeconds: 10
+        livenessProbe:
+          httpGet: {path: /health, port: 8080}
+          initialDelaySeconds: 60
+          periodSeconds: 20
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 500m, memory: 1536Mi}
+          limits: {cpu: 2000m, memory: 3Gi}
+      volumes:
+      - name: models
+        persistentVolumeClaim: {claimName: scorer-model}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: scorer-model
+  namespace: idea-validator
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 3Gi}}

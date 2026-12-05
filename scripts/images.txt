@@ -1,0 +1,17 @@
+# image name           Dockerfile
+gateway                services/gateway/Dockerfile
+profile                services/profile/Dockerfile
+orchestrator           services/orchestrator/Dockerfile
+verdict                services/verdict/Dockerfile
+critic                 services/critic/Dockerfile
+agentops               services/agentops/Dockerfile
+tools                  services/tools/Dockerfile
+scouts                 services/scouts/Dockerfile
+kb                     services/kb/Dockerfile
+analyst                services/analyst/Dockerfile
+ideation               services/ideation/Dockerfile
+validators             services/validators/Dockerfile
+scorer                 services/scorer/Dockerfile
+ui                     services/ui/Dockerfile
+ingestion              jobs/ingestion/Dockerfile
+evaluation             jobs/evaluation/Dockerfile

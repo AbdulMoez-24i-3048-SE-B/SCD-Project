@@ -1,0 +1,52 @@
+# M3 orchestrator. Active runs live in this pod, so it runs as one replica.
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  selector: {app: orchestrator}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestrator
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: orchestrator}}
+  template:
+    metadata:
+      labels: {app: orchestrator}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: orchestrator
+        image: localhost:5000/orchestrator:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - {name: BUDGETS_FILE, value: "/etc/idea/budgets/budgets.yaml"}
+        volumeMounts:
+        - {name: budgets, mountPath: /etc/idea/budgets, readOnly: true}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 384Mi}
+      volumes:
+      - name: budgets
+        configMap: {name: budgets-config}

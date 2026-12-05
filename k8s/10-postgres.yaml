@@ -1,0 +1,65 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: idea-validator
+spec:
+  clusterIP: None
+  selector: {app: postgres}
+  ports: [{name: pg, port: 5432}]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: idea-validator
+data:
+  # The knowledge base keeps its own database next to the app database (same as scripts/init-db.sql)
+  init-db.sql: |
+    CREATE DATABASE kb;
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: idea-validator
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector: {matchLabels: {app: postgres}}
+  template:
+    metadata:
+      labels: {app: postgres, tier: data}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 70, fsGroup: 70}
+      containers:
+      - name: postgres
+        image: postgres:16.6-alpine
+        ports: [{containerPort: 5432}]
+        env:
+        - {name: POSTGRES_USER, value: app}
+        - {name: POSTGRES_DB, value: app}
+        - {name: PGDATA, value: /var/lib/postgresql/data/pgdata}
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD}}
+        volumeMounts:
+        - {name: data, mountPath: /var/lib/postgresql/data}
+        - {name: init, mountPath: /docker-entrypoint-initdb.d, readOnly: true}
+        readinessProbe:
+          exec: {command: ["pg_isready", "-U", "app"]}
+          periodSeconds: 5
+        livenessProbe:
+          exec: {command: ["pg_isready", "-U", "app"]}
+          initialDelaySeconds: 20
+          periodSeconds: 15
+        resources:
+          requests: {cpu: 100m, memory: 256Mi}
+          limits: {cpu: 500m, memory: 512Mi}
+      volumes:
+      - name: init
+        configMap: {name: postgres-init}
+  volumeClaimTemplates:
+  - metadata: {name: data}
+    spec:
+      accessModes: [ReadWriteOnce]
+      resources: {requests: {storage: 2Gi}}

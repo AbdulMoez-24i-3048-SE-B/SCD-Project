@@ -1,0 +1,49 @@
+# M1 API gateway: the only API the browser talks to. Autoscaled (30-hpa.yaml).
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: idea-validator
+spec:
+  selector: {app: gateway}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: idea-validator
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: gateway}}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: gateway
+        image: localhost:5000/gateway:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - name: JWT_SECRET
+          valueFrom: {secretKeyRef: {name: app-secrets, key: JWT_SECRET, optional: true}}
+        - {name: CORS_ORIGINS, value: "http://idea-validator.local"}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 100m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 256Mi}

@@ -1,0 +1,82 @@
+# One-off Jobs. Each is applied on its own (scripts/k8s_deploy.sh skips this file):
+#   kubectl apply -f k8s/50-jobs.yaml -l job=kb-import      etc.
+# kb-import and model-import read from the repo's data/ folder, mounted into the node with:
+#   minikube mount ./data:/mnt/data
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kb-import
+  namespace: idea-validator
+  labels: {job: kb-import}
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: kb-import}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: import
+        image: localhost:5000/ingestion:IMAGE_TAG
+        args: ["snapshot-in", "--file", "/mnt/data/snapshot/cards.jsonl"]
+        envFrom: [{configMapRef: {name: service-urls}}]
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD}}
+        - {name: KB_DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/kb"}
+        - {name: HF_HOME, value: /models}
+        volumeMounts:
+        - {name: data, mountPath: /mnt/data, readOnly: true}
+        - {name: models, mountPath: /models}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {cpu: 1000m, memory: 1536Mi}
+      volumes:
+      - name: data
+        hostPath: {path: /mnt/data, type: Directory}
+      - name: models
+        persistentVolumeClaim: {claimName: embed-models}
+---
+# Copies the fine-tuned GGUF file into the model volume and checks its SHA-256 against the .sha256 file
+# next to it, so the model-server never starts on a half-copied or wrong file.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: model-import
+  namespace: idea-validator
+  labels: {job: model-import}
+spec:
+  backoffLimit: 0
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: model-import}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: import
+        image: busybox:1.37.0
+        command: ["sh", "-c"]
+        args:
+        - |
+          set -e
+          cd /mnt/data/models
+          sha256sum -c scorer-lora-v1.Q4_K_M.gguf.sha256
+          cp scorer-lora-v1.Q4_K_M.gguf /models/
+          cd /models && sha256sum -c /mnt/data/models/scorer-lora-v1.Q4_K_M.gguf.sha256
+        volumeMounts:
+        - {name: data, mountPath: /mnt/data, readOnly: true}
+        - {name: models, mountPath: /models}
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 50m, memory: 32Mi}
+          limits: {cpu: 500m, memory: 128Mi}
+      volumes:
+      - name: data
+        hostPath: {path: /mnt/data, type: Directory}
+      - name: models
+        persistentVolumeClaim: {claimName: scorer-model}
