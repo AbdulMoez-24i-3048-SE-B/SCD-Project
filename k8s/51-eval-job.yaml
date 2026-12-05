@@ -1,0 +1,29 @@
+# M13 evaluation harness as a Job (nightly from Jenkins: scripts/check_eval.sh).
+# It fails (exit 2) when agreement, GO-on-NO-GO or a behaviour check is worse than eval/verdict/baseline.json.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eval
+  namespace: idea-validator
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 5400
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app: eval-job}
+    spec:
+      restartPolicy: Never
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: eval
+        image: localhost:5000/evaluation:IMAGE_TAG
+        envFrom: [{configMapRef: {name: service-urls}}]
+        volumeMounts: [{name: reports, mountPath: /reports}]
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {cpu: 500m, memory: 256Mi}
+      volumes:
+      - name: reports
+        emptyDir: {}

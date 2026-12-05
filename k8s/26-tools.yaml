@@ -1,0 +1,65 @@
+# M5 tool layer: the only workload with a route to the internet (90-networkpolicy.yaml)
+# and the only one that receives the API keys.
+apiVersion: v1
+kind: Service
+metadata:
+  name: tools
+  namespace: idea-validator
+spec:
+  selector: {app: tools}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tools
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: tools}}
+  template:
+    metadata:
+      labels: {app: tools, egress: internet}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: tools
+        image: localhost:5000/tools:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - {name: TOOLS_POLICY, value: "/etc/idea/tools/tools.yaml"}
+        - name: GITHUB_TOKEN
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN, optional: true}}
+        - name: REDDIT_CLIENT_ID
+          valueFrom: {secretKeyRef: {name: app-secrets, key: REDDIT_CLIENT_ID, optional: true}}
+        - name: REDDIT_CLIENT_SECRET
+          valueFrom: {secretKeyRef: {name: app-secrets, key: REDDIT_CLIENT_SECRET, optional: true}}
+        - name: PRODUCTHUNT_TOKEN
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN, optional: true}}
+        - name: GEMINI_API_KEY
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY, optional: true}}
+        - name: GEMINI_MODEL
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_MODEL, optional: true}}
+        volumeMounts:
+        - {name: policy, mountPath: /etc/idea/tools, readOnly: true}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {cpu: 250m, memory: 256Mi}
+      volumes:
+      - name: policy
+        configMap: {name: tools-config}

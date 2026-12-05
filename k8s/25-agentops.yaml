@@ -1,0 +1,61 @@
+# M13 AgentOps: trace store, metrics, dashboard. Traces also go to stdout as JSON lines.
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentops
+  namespace: idea-validator
+spec:
+  selector: {app: agentops}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentops
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: agentops}}
+  template:
+    metadata:
+      labels: {app: agentops}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: agentops
+        image: localhost:5000/agentops:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - {name: TRACE_DIR, value: "/traces"}
+        volumeMounts:
+        - {name: traces, mountPath: /traces}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {cpu: 250m, memory: 256Mi}
+      volumes:
+      - name: traces
+        persistentVolumeClaim: {claimName: traces}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: traces
+  namespace: idea-validator
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 1Gi}}
