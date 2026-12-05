@@ -6,7 +6,7 @@ RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY services/ui/ ./
 RUN npm run build
 
-FROM nginxinc/nginx-unprivileged:1.27.3-alpine
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine
 USER root
 COPY services/ui/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
