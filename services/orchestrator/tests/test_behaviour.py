@@ -92,7 +92,8 @@ def test_invalid_json_from_intake_model_falls_back_to_heuristic(bad):
         return await task
 
     out = asyncio.run(go())
-    assert out.status == "done" and out.data["intake"]["customer"] == "A-level students"
+    assert out.status == "done"
+    assert out.data["intake"]["customer"] == "A-level students"
     assert out.data["result"]["verdict"]["verdict"] == "GO"
 
 
@@ -100,7 +101,8 @@ def test_invalid_json_from_a_scorer_abstains_and_is_not_cached(bad):
     bad.scorer_error = "invalid JSON after one retry"
     ctx = run(ctx_for(bad))
     v = ctx.data["result"]["verdict"]
-    assert v["verdict"] == "INSUFFICIENT_EVIDENCE" and "evidence for risk" in v["missing"]
+    assert v["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert "evidence for risk" in v["missing"]
     # The failed group is re-scored next time instead of being served from the step memo
     bad.scorer_error = None
     again = ctx_for(bad, run_id="run_b2")
@@ -111,13 +113,16 @@ def test_invalid_json_from_a_scorer_abstains_and_is_not_cached(bad):
 
 def test_tool_timeout_is_retried_once_then_stops_the_run(bad):
     bad.kb_timeout = True
+    ctx = ctx_for(bad)
     with pytest.raises(ServiceError) as err:
-        run(ctx_for(bad))
-    assert err.value.service == "kb" and err.value.status == 504
+        run(ctx)
+    assert err.value.service == "kb"
+    assert err.value.status == 504
     assert sum(1 for h, p, _ in bad.calls if h == "kb" and p == "/search") == 2
     assert not any(h == "verdict" for h, _, _ in bad.calls)  # no verdict from half the evidence
     recorded = [c for c in bad.recorded if c["service"] == "kb"]
-    assert recorded and recorded[-1]["status"] == 504  # kept for replay
+    assert recorded
+    assert recorded[-1]["status"] == 504
 
 
 def test_empty_source_gives_insufficient_evidence_not_a_guess(bad):
@@ -126,7 +131,8 @@ def test_empty_source_gives_insufficient_evidence_not_a_guess(bad):
     ctx = run(ctx_for(bad))
     v = ctx.data["result"]["verdict"]
     assert any(h == "scouts" for h, _, _ in bad.calls)  # it looked further before giving up
-    assert v["verdict"] == "INSUFFICIENT_EVIDENCE" and v["score"] is None
+    assert v["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert v["score"] is None
     assert any("source" in m for m in v["missing"])
 
 
