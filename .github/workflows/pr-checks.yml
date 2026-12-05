@@ -108,6 +108,7 @@ jobs:
       # on the action cannot change what runs here
       - name: Scan (fail on CRITICAL)
         run: |
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:0.58.1 \
-            image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
+            aquasec/trivy:0.58.1 image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
+            --ignorefile /.trivyignore \
             "${{ matrix.image }}:${{ github.sha }}"
