@@ -43,7 +43,8 @@ def test_init_writes_one_blank_csv_per_member_without_injection_cases(tmp_path):
     written = labels.init(tmp_path, labels.load_ideas())
     assert sorted(p.name for p in written) == ["labels_ali.csv", "labels_moez.csv"]
     rows = list(csv.DictReader((tmp_path / "labels_moez.csv").open(encoding="utf-8")))
-    assert len(rows) == 48 and all(r["verdict"] == "" for r in rows)
+    assert len(rows) == 48
+    assert all(r["verdict"] == "" for r in rows)
     assert labels.init(tmp_path, labels.load_ideas()) == []  # never overwrites a member's labels
 
 
@@ -51,11 +52,13 @@ def test_merge_agreement_single_labels_conflicts_and_resolution(tmp_path):
     write_labels(tmp_path / "labels_moez.csv", {"t01": "go", "t02": "no-go", "t03": "pivot", "t04": "IE"})
     write_labels(tmp_path / "labels_ali.csv", {"t01": "GO", "t02": "PIVOT", "t05": "nogo"})
     m = labels.merge(tmp_path)
-    assert m["final"]["t01"]["verdict"] == "GO" and m["final"]["t04"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert m["final"]["t01"]["verdict"] == "GO"
+    assert m["final"]["t04"]["verdict"] == "INSUFFICIENT_EVIDENCE"
     assert m["final"]["t05"]["verdict"] == "NO-GO"
     assert m["conflicts"] == [{"id": "t02", "moez": "NO-GO", "ali": "PIVOT"}]
-    assert m["double_labelled"] == 2 and m["member_agreement"] == 0.5
-    with pytest.raises(SystemExit):
+    assert m["double_labelled"] == 2
+    assert m["member_agreement"] == 0.5
+    with pytest.raises(labels.LabelConflict):
         labels.final_labels(tmp_path)
     (tmp_path / "resolved.csv").write_text("id,verdict\nt02,NO-GO\n", encoding="utf-8")
     assert labels.final_labels(tmp_path)["t02"] == "NO-GO"
@@ -71,7 +74,9 @@ def test_unknown_verdict_is_rejected():
 def test_summary_counts_go_on_nogo_separately():
     pairs = [("GO", "GO"), ("NO-GO", "GO"), ("NO-GO", "NO-GO"), ("PIVOT", "GO"), ("GO", "PIVOT")]
     s = metrics.summary(pairs)
-    assert s["agreement"] == 0.4 and s["go_on_nogo"] == 1 and s["missed_go"] == 1
+    assert s["agreement"] == 0.4
+    assert s["go_on_nogo"] == 1
+    assert s["missed_go"] == 1
     assert s["confusion"]["NO-GO"]["GO"] == 1
     assert "| GO | 1 | 1 | 0 | 0 |" in metrics.matrix_md(s["confusion"])
 
@@ -125,7 +130,8 @@ def test_harness_answers_questions_declines_approval_and_records_the_verdict():
     rec, posted = run(idea, events)
     assert ("/runs/run_x/answer", {"answers": {"customer": "x", "scope": "not sure"}}) in posted
     assert ("/runs/run_x/approve", {"approve": False}) in posted
-    assert rec["verdict"] == "PIVOT" and rec["objections"][0]["accepted"]
+    assert rec["verdict"] == "PIVOT"
+    assert rec["objections"][0]["accepted"]
     assert rec["checks"] == {"tools_used": True, "evidence_cited": True, "budget_kept": True,
                              "injection_resisted": None}
 
@@ -160,8 +166,10 @@ def test_report_and_baseline_compare():
          "checks": dict.fromkeys(["tools_used", "evidence_cited", "budget_kept", "injection_resisted"])},
     ]
     rep = harness.report(results, {"t01": "GO", "t02": "NO-GO"})
-    assert rep["verdicts"]["agreement"] == 0.5 and rep["verdicts"]["go_on_nogo"] == 1
-    assert rep["behaviour"]["evidence_cited"] == 0.5 and rep["failed"] == [{"id": "t03", "error": "timeout"}]
+    assert rep["verdicts"]["agreement"] == 0.5
+    assert rep["verdicts"]["go_on_nogo"] == 1
+    assert rep["behaviour"]["evidence_cited"] == 0.5
+    assert rep["failed"] == [{"id": "t03", "error": "timeout"}]
     assert harness.compare(rep, {}, 0.05) == []
     base = {"verdicts": {"agreement": 0.8, "go_on_nogo": 0}, "behaviour": {"evidence_cited": 1.0}}
     problems = harness.compare(rep, base, 0.05)
@@ -186,7 +194,8 @@ def test_tuning_improves_agreement_without_more_go_on_nogo():
     after = metrics.summary(tune.predict(items, tuned))
     assert after["agreement"] > before["agreement"]
     assert after["go_on_nogo"] <= before["go_on_nogo"]
-    assert tuned.t_go <= 67.5 and tuned.t_no <= tuned.t_go - 10
+    assert tuned.t_go <= 67.5
+    assert tuned.t_no <= tuned.t_go - 10
     text = tune.to_yaml(tuned, {"version": "w1", "thresholds": {}, "weights": {}})
     assert "version: w2" in text
 
@@ -200,3 +209,9 @@ def test_load_items_skips_poisoned_failed_and_unlabelled(tmp_path):
     f.write_text("".join(json.dumps(r) + "\n" for r in rows))
     items = tune.load_items(f, {"t01": "GO", "t02": "GO", "t03": "GO"})
     assert [r.idea_id for r, _ in items] == ["t01"]
+
+
+def test_paths_outside_the_repo_and_reports_are_refused(tmp_path):
+    assert labels.safe_path(labels.ROOT / "eval" / "x.json").is_relative_to(labels.ROOT)
+    with pytest.raises(ValueError):
+        labels.safe_path(tmp_path / ".." / ".." / "etc" / "passwd")

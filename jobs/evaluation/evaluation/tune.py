@@ -91,24 +91,28 @@ def tune_thresholds(items: list[Item], start: VerdictConfig, base: VerdictConfig
     return best
 
 
+def weight_moves(cfg: VerdictConfig, goal: str) -> list[VerdictConfig]:
+    """Every config that moves 5 points of weight from one dimension of this goal to another."""
+    out = []
+    for a, b in itertools.permutations(cfg.weights[goal], 2):
+        w = dict(cfg.weights[goal])
+        if w[a] - WEIGHT_STEP < MIN_WEIGHT:
+            continue
+        w[a] -= WEIGHT_STEP
+        w[b] += WEIGHT_STEP
+        out.append(replace(cfg, weights={**cfg.weights, goal: w}))
+    return out
+
+
 def tune_weights(items: list[Item], start: VerdictConfig, base: VerdictConfig, max_moves: int = 3) -> VerdictConfig:
-    """Greedy: move 5 points of weight between two dimensions of one goal while it helps."""
+    """Greedy: take the best single weight move per goal while it helps, at most max_moves times."""
     cfg = base
-    for goal in cfg.weights:
+    for goal in base.weights:
         for _ in range(max_moves):
             cur = objective(items, cfg, start)
-            best, best_obj = None, cur
-            for a, b in itertools.permutations(cfg.weights[goal], 2):
-                w = dict(cfg.weights[goal])
-                if w[a] - WEIGHT_STEP < MIN_WEIGHT:
-                    continue
-                w[a] -= WEIGHT_STEP
-                w[b] += WEIGHT_STEP
-                cand = replace(cfg, weights={**cfg.weights, goal: w})
-                obj = objective(items, cand, start)
-                if obj > best_obj + 1e-9:
-                    best, best_obj = cand, obj
-            if best is None:
+            scored = [(objective(items, c, start), c) for c in weight_moves(cfg, goal)]
+            best_obj, best = max(scored, key=lambda x: x[0], default=(cur, cfg))
+            if best_obj <= cur + 1e-9:
                 break
             cfg = best
     return cfg
@@ -139,7 +143,7 @@ def cross_validate(items: list[Item], start: VerdictConfig, folds: int = 5, seed
 def to_yaml(cfg: VerdictConfig, start_raw: dict[str, Any]) -> str:
     raw = dict(start_raw)
     old = str(raw.get("version", "w1"))
-    raw["version"] = f"w{int(old[1:]) + 1}" if old[:1] == "w" and old[1:].isdigit() else old + "-tuned"
+    raw["version"] = f"w{int(old[1:]) + 1}" if old.startswith("w") and old[1:].isdigit() else old + "-tuned"
     raw["thresholds"] = {"T_go": cfg.t_go, "T_no": cfg.t_no, "floor": cfg.floor}
     raw["min_confidence"] = cfg.min_confidence
     raw["weights"] = cfg.weights
@@ -155,18 +159,23 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", type=Path, default=ROOT / "reports" / "tuning")
     args = ap.parse_args(argv)
 
-    items = load_items(args.results, label_store.final_labels())
+    try:
+        results, config, out = (label_store.safe_path(p) for p in (args.results, args.config, args.out))
+        items = load_items(results, label_store.final_labels())
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
     if len(items) < 10:
         print(f"only {len(items)} labelled results; label more ideas and re-run the harness first", file=sys.stderr)
         return 1
-    start = load_config(args.config)
+    start = load_config(config)
     tuned = tune(items, start)
     before, after = summary(predict(items, start)), summary(predict(items, tuned))
     cv = cross_validate(items, start)
 
-    args.out.mkdir(parents=True, exist_ok=True)
-    (args.out / "verdict.tuned.yaml").write_text(
-        to_yaml(tuned, yaml.safe_load(args.config.read_text(encoding="utf-8"))), encoding="utf-8")
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "verdict.tuned.yaml").write_text(
+        to_yaml(tuned, yaml.safe_load(config.read_text(encoding="utf-8"))), encoding="utf-8")
     md = [
         "# Verdict tuning", "",
         f"Labelled ideas used: {len(items)}", "",
@@ -184,14 +193,14 @@ def main(argv: list[str] | None = None) -> int:
     changed = [f"- {g}: {d} {start.weights[g][d]:g} -> {tuned.weights[g][d]:g}"
                for g in start.weights for d in start.weights[g] if start.weights[g][d] != tuned.weights[g][d]]
     md += changed or ["- none"]
-    (args.out / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
-    (args.out / "report.json").write_text(json.dumps({"before": before, "after": after, "cv": cv,
+    (out / "report.md").write_text("\n".join(md) + "\n", encoding="utf-8")
+    (out / "report.json").write_text(json.dumps({"before": before, "after": after, "cv": cv,
                                                       "tuned": {"t_go": tuned.t_go, "t_no": tuned.t_no,
                                                                 "floor": tuned.floor,
                                                                 "min_confidence": tuned.min_confidence,
                                                                 "weights": tuned.weights}}, indent=2),
                                           encoding="utf-8")
-    print((args.out / "report.md").read_text(encoding="utf-8"))
+    print((out / "report.md").read_text(encoding="utf-8"))
     return 0
 
 

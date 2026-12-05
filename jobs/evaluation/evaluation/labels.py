@@ -30,6 +30,20 @@ ALIASES = {"GO": "GO", "PIVOT": "PIVOT", "NO-GO": "NO-GO", "NOGO": "NO-GO", "NO 
            "INSUFFICIENT_EVIDENCE": "INSUFFICIENT_EVIDENCE", "INSUFFICIENT EVIDENCE": "INSUFFICIENT_EVIDENCE",
            "IE": "INSUFFICIENT_EVIDENCE", "INSUFFICIENT": "INSUFFICIENT_EVIDENCE"}
 FIELDS = ["id", "title", "idea", "profile", "verdict", "note"]
+# Files the commands read or write must stay inside the repository or the reports volume
+ALLOWED_ROOTS = [ROOT, Path(os.getenv("REPORTS_DIR", "/reports"))]
+
+
+class LabelConflict(ValueError):
+    """Members disagree on an idea and resolved.csv has no answer for it yet."""
+
+
+def safe_path(path: Path) -> Path:
+    """Resolves a path given on the command line and refuses one outside the allowed roots."""
+    resolved = path.resolve()
+    if not any(resolved.is_relative_to(r.resolve()) for r in ALLOWED_ROOTS):
+        raise ValueError(f"{path} is outside {', '.join(str(r) for r in ALLOWED_ROOTS)}")
+    return resolved
 
 
 def load_ideas(path: Path = IDEAS) -> list[dict[str, Any]]:
@@ -117,7 +131,7 @@ def final_labels(tuning_dir: Path = TUNING) -> dict[str, str]:
     m = merge(tuning_dir)
     if m["conflicts"]:
         ids = ", ".join(c["id"] for c in m["conflicts"])
-        raise SystemExit(f"Unresolved label conflicts: {ids}. Add them to {tuning_dir / 'resolved.csv'}.")
+        raise LabelConflict(f"Unresolved label conflicts: {ids}. Add them to {tuning_dir / 'resolved.csv'}.")
     return {i: f["verdict"] for i, f in m["final"].items()}
 
 
