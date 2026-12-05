@@ -1,6 +1,6 @@
 # Idea Validator: Idea Generator with Go/No-Go
 
-CS4032 semester project. Abdul Moez (24i-3048) and Ali Ajmal (24i-3049).
+CS4032 Software Construction and Design, Fall 2026. Abdul Moez (24i-3048) and Ali Ajmal (24i-3049).
 
 A student describes their skills and time. The system finds problems people are complaining about
 (GitHub, Hacker News, Reddit), suggests project ideas that fit, and gives each idea a GO, PIVOT, NO-GO or
