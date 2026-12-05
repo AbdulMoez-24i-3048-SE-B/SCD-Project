@@ -1,0 +1,10 @@
+# Training image for jobs/finetune/train_local.py (local NVIDIA GPU, used through Docker Desktop's WSL 2
+# GPU support). Same library versions as train_colab.ipynb. Not part of the deployed system.
+FROM pytorch/pytorch:2.5.1-cuda12.4-cudnn9-devel
+RUN apt-get update && apt-get install -y --no-install-recommends git cmake build-essential curl libcurl4-openssl-dev \
+ && rm -rf /var/lib/apt/lists/*
+RUN pip install --no-cache-dir "unsloth==2024.12.4" "trl==0.12.2" "datasets==3.2.0"
+WORKDIR /work
+COPY jobs/finetune/train_local.py .
+ENV HF_HOME=/data/hf-cache
+ENTRYPOINT ["python", "train_local.py"]
