@@ -92,6 +92,21 @@ services:
     volumes: [./data:/data, models:/models]
     profiles: [jobs]   # run with: docker compose run --rm ingestion raw --dir /data/raw
 
+  # M13 evaluation harness, drift report and tuning. Reports go to ./reports.
+  #   docker compose run --rm evaluation                                   # harness, compared with the baseline
+  #   docker compose run --rm evaluation evaluation.drift
+  #   docker compose run --rm evaluation evaluation.tune --results /reports/eval/latest/results.jsonl --out /reports/tuning
+  evaluation:
+    build: {context: ., dockerfile: jobs/evaluation/Dockerfile}
+    env_file: .env
+    environment:
+      ORCHESTRATOR_URL: http://orchestrator:8000
+      PROFILE_URL: http://profile:8000
+      KB_URL: http://kb:8000
+      AGENTOPS_URL: http://agentops:8000
+    volumes: [./reports:/reports, ./eval/tuning:/app/eval/tuning:ro]
+    profiles: [jobs]
+
   orchestrator:
     <<: *py
     build: {context: ., dockerfile: services/orchestrator/Dockerfile}
