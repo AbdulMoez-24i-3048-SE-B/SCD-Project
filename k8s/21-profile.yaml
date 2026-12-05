@@ -1,0 +1,49 @@
+# M2 profile, session and cache. Runs the Alembic migration on start.
+apiVersion: v1
+kind: Service
+metadata:
+  name: profile
+  namespace: idea-validator
+spec:
+  selector: {app: profile}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: profile
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: profile}}
+  template:
+    metadata:
+      labels: {app: profile}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: profile
+        image: localhost:5000/profile:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD, optional: true}}
+        - {name: DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/app"}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 50m, memory: 128Mi}
+          limits: {cpu: 300m, memory: 256Mi}

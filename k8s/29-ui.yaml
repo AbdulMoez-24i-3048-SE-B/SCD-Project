@@ -1,0 +1,45 @@
+# React UI served by nginx. API_URL is written into config.js at start, so the image has no address in it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ui
+  namespace: idea-validator
+spec:
+  selector: {app: ui}
+  ports: [{name: http, port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ui
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: ui}}
+  template:
+    metadata:
+      labels: {app: ui}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 101, fsGroup: 101}
+      containers:
+      - name: ui
+        image: localhost:5000/ui:IMAGE_TAG
+        ports: [{containerPort: 8080}]
+        env:
+        - {name: API_URL, value: "http://api.idea-validator.local"}
+        readinessProbe:
+          httpGet: {path: /, port: 8080}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /, port: 8080}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 20m, memory: 32Mi}
+          limits: {cpu: 200m, memory: 64Mi}

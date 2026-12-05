@@ -1,0 +1,161 @@
+# M4 scouts every 6 hours (staggered), then ingestion and the drift report once a day.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scout-hn
+  namespace: idea-validator
+spec:
+  schedule: "5 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: scout-job}
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          containers:
+          - name: scout
+            image: localhost:5000/scouts:IMAGE_TAG
+            command: ["python", "-m", "scouts.run", "--source", "hn", "--limit", "300"]
+            envFrom: [{configMapRef: {name: service-urls}}]
+            env: [{name: RAW_DIR, value: /data/raw}]
+            volumeMounts: [{name: raw, mountPath: /data}]
+            securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+            resources:
+              requests: {cpu: 50m, memory: 128Mi}
+              limits: {cpu: 250m, memory: 256Mi}
+          volumes:
+          - name: raw
+            persistentVolumeClaim: {claimName: raw-data}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scout-github
+  namespace: idea-validator
+spec:
+  schedule: "20 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: scout-job}
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          containers:
+          - name: scout
+            image: localhost:5000/scouts:IMAGE_TAG
+            command: ["python", "-m", "scouts.run", "--source", "github", "--limit", "300"]
+            envFrom: [{configMapRef: {name: service-urls}}]
+            env: [{name: RAW_DIR, value: /data/raw}]
+            volumeMounts: [{name: raw, mountPath: /data}]
+            securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+            resources:
+              requests: {cpu: 50m, memory: 128Mi}
+              limits: {cpu: 250m, memory: 256Mi}
+          volumes:
+          - name: raw
+            persistentVolumeClaim: {claimName: raw-data}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: scout-reddit
+  namespace: idea-validator
+spec:
+  schedule: "35 */6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels: {app: scout-job}
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          containers:
+          - name: scout
+            image: localhost:5000/scouts:IMAGE_TAG
+            command: ["python", "-m", "scouts.run", "--source", "reddit", "--limit", "300"]
+            envFrom: [{configMapRef: {name: service-urls}}]
+            env: [{name: RAW_DIR, value: /data/raw}]
+            volumeMounts: [{name: raw, mountPath: /data}]
+            securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+            resources:
+              requests: {cpu: 50m, memory: 128Mi}
+              limits: {cpu: 250m, memory: 256Mi}
+          volumes:
+          - name: raw
+            persistentVolumeClaim: {claimName: raw-data}
+---
+# Ingestion first (init container), then the drift report on what changed (M13f).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ingestion
+  namespace: idea-validator
+spec:
+  schedule: "30 2 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels: {app: ingestion-job}
+        spec:
+          restartPolicy: OnFailure
+          securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          initContainers:
+          - name: ingest
+            image: localhost:5000/ingestion:IMAGE_TAG
+            args: ["raw", "--dir", "/data/raw"]
+            envFrom: [{configMapRef: {name: service-urls}}]
+            env:
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD}}
+            - {name: KB_DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/kb"}
+            - {name: HF_HOME, value: /models}
+            volumeMounts:
+            - {name: raw, mountPath: /data}
+            - {name: models, mountPath: /models}
+            securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+            resources:
+              requests: {cpu: 200m, memory: 512Mi}
+              limits: {cpu: 1000m, memory: 1536Mi}
+          containers:
+          - name: drift
+            image: localhost:5000/evaluation:IMAGE_TAG
+            args: ["evaluation.drift", "--dir", "/reports/drift"]
+            envFrom: [{configMapRef: {name: service-urls}}]
+            volumeMounts: [{name: reports, mountPath: /reports}]
+            securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+            resources:
+              requests: {cpu: 20m, memory: 64Mi}
+              limits: {cpu: 200m, memory: 128Mi}
+          volumes:
+          - name: raw
+            persistentVolumeClaim: {claimName: raw-data}
+          - name: models
+            persistentVolumeClaim: {claimName: embed-models}
+          - name: reports
+            emptyDir: {}

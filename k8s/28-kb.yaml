@@ -1,0 +1,64 @@
+# M6 knowledge base. The embedding and reranking models are cached on the embed-models volume.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kb
+  namespace: idea-validator
+spec:
+  selector: {app: kb}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kb
+  namespace: idea-validator
+spec:
+  replicas: 1
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxUnavailable: 0, maxSurge: 1}
+  selector: {matchLabels: {app: kb}}
+  template:
+    metadata:
+      labels: {app: kb}
+    spec:
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      containers:
+      - name: kb
+        image: localhost:5000/kb:IMAGE_TAG
+        ports: [{containerPort: 8000}]
+        envFrom:
+        - configMapRef: {name: service-urls}
+        env:
+        - name: POSTGRES_PASSWORD
+          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD, optional: true}}
+        - {name: KB_DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/kb"}
+        - {name: HF_HOME, value: "/models"}
+        volumeMounts:
+        - {name: models, mountPath: /models}
+        readinessProbe:
+          httpGet: {path: /ready, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          initialDelaySeconds: 10
+          periodSeconds: 15
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 200m, memory: 512Mi}
+          limits: {cpu: 1000m, memory: 1536Mi}
+      volumes:
+      - name: models
+        persistentVolumeClaim: {claimName: embed-models}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: embed-models
+  namespace: idea-validator
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: {requests: {storage: 2Gi}}
