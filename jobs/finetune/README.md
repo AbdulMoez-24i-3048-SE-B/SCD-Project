@@ -15,6 +15,16 @@ dataset builder reads cards from the knowledge base and drafts labels through th
 
 Run the PYTHONPATH from the repo root: `export PYTHONPATH=libs/schemas/src:jobs/finetune`.
 
+Step 5 on a local NVIDIA GPU instead of Colab (Docker Desktop with WSL 2; tested setting for an 8 GB card):
+
+```
+docker build -f jobs/finetune/Dockerfile.train -t scorer-train .
+docker run --rm --gpus all -v "$PWD/data:/data" scorer-train
+```
+
+It writes both GGUF files to `data/models/` and the losses, minutes and GPU to `data/finetune/train_summary.json`.
+Batch 2 with 8 accumulation steps keeps the notebook's effective batch of 16 within 8 GB.
+
 Serving both GGUF files locally for step 7:
 
 ```
