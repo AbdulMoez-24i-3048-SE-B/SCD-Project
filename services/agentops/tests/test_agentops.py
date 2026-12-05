@@ -39,8 +39,11 @@ def test_dashboard_metrics():
     client.post("/verdicts", json={"run_id": "run_1", "idea_id": "i", "version": 1, "verdict": "GO",
                                    "stability": "STABLE"})
     d = client.get("/metrics.json").json()
-    assert d["cache_hit_rate_tools"] == 0.5 and d["fallbacks"] == 1 and d["approvals_declined"] == 1
-    assert d["blocked_injections"] == 2 and d["verdict_distribution"] == {"GO": 1}
+    assert d["cache_hit_rate_tools"] == 0.5
+    assert d["fallbacks"] == 1
+    assert d["approvals_declined"] == 1
+    assert d["blocked_injections"] == 2
+    assert d["verdict_distribution"] == {"GO": 1}
     assert d["cost_per_verdict_usd"] > 0
     assert "agentops_cost_per_verdict_usd" in client.get("/metrics").text
     assert "AgentOps dashboard" in client.get("/dashboard").text
@@ -54,4 +57,14 @@ def test_calls_recorded_for_replay():
 
 def test_registry_lists_versions():
     r = client.get("/registry").json()
-    assert r["rubrics"]["demand_pain"]["id"] == "demand_pain@v1" and "ideator" in r["prompts"]
+    assert r["rubrics"]["demand_pain"]["id"] == "demand_pain@v1"
+    assert "ideator" in r["prompts"]
+
+
+def test_drift_report_saved_and_served():
+    assert client.get("/drift/latest").status_code == 404
+    assert client.post("/drift", json={"cards": 3}).status_code == 422
+    rep = {"at": "2026-12-05T10:00:00+00:00", "cards": 1600, "flags": ["reddit has not been fetched for 9 days"]}
+    assert client.post("/drift", json=rep).status_code == 200
+    assert client.get("/drift/latest").json()["flags"] == rep["flags"]
+    assert "Latest drift report" in client.get("/dashboard").text

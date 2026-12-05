@@ -102,6 +102,23 @@ async def metrics() -> str:
     return prometheus(await metrics_json())
 
 
+@app.post("/drift", responses={422: {"description": "Body is not a drift report"}})
+def post_drift(report: dict[str, Any]) -> dict[str, str]:
+    """Written by the drift job (jobs/evaluation) after each ingestion."""
+    if "at" not in report or "flags" not in report:
+        raise HTTPException(422, "not a drift report")
+    store.save_drift(report)
+    return {"status": "saved"}
+
+
+@app.get("/drift/latest", responses={404: {"description": "No drift report yet"}})
+def get_drift() -> dict[str, Any]:
+    rep = store.latest_drift()
+    if rep is None:
+        raise HTTPException(404, "no drift report yet")
+    return rep
+
+
 @app.get("/dashboard", response_class=HTMLResponse)
 def page() -> str:
     return DASHBOARD_HTML.read_text(encoding="utf-8")

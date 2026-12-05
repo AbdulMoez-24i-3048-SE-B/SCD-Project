@@ -31,6 +31,7 @@
   <div class="tiles" id="tiles"></div>
   <section><h2>Mean latency per agent (ms)</h2><div id="latency"></div></section>
   <section><h2>Verdict distribution</h2><div id="verdicts"></div></section>
+  <section><h2>Latest drift report</h2><div id="drift"><p class="empty">No drift report yet.</p></div></section>
 </main>
 <script>
 const fmt = (v, d = 0) => Number(v).toLocaleString(undefined, { maximumFractionDigits: d });
@@ -41,6 +42,20 @@ function bars(el, data, digits) {
   el.innerHTML = entries.map(([k, v]) =>
     `<div class="row"><span>${k}</span><div class="track"><div class="fill" style="width:${(v / max) * 100}%"></div></div><span class="num">${fmt(v, digits)}</span></div>`
   ).join('');
+}
+// Drift text comes from card data, so it is added as text nodes, never as HTML
+async function loadDrift() {
+  const r = await fetch('drift/latest');
+  if (!r.ok) return;
+  const d = await r.json();
+  const el = document.getElementById('drift');
+  el.replaceChildren();
+  const line = (t) => { const p = document.createElement('p'); p.textContent = t; el.appendChild(p); };
+  line(`${d.at}: ${fmt(d.cards)} cards, ${d.niches.length} niches, verdict shift ${d.verdict_shift ?? 'n/a'}`);
+  if (!d.flags.length) { line('No flags.'); return; }
+  const ul = document.createElement('ul');
+  d.flags.forEach(f => { const li = document.createElement('li'); li.textContent = f; ul.appendChild(li); });
+  el.appendChild(ul);
 }
 async function load() {
   try {
@@ -58,6 +73,7 @@ async function load() {
       `<div class="tile"><div class="label">${l}</div><div class="value">${v}</div></div>`).join('');
     bars(document.getElementById('latency'), d.latency_ms_by_agent, 0);
     bars(document.getElementById('verdicts'), d.verdict_distribution, 0);
+    await loadDrift();
     document.getElementById('updated').textContent = 'updated ' + new Date().toLocaleTimeString();
   } catch (e) {
     document.getElementById('updated').textContent = 'could not load metrics';
