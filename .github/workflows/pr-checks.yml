@@ -1,0 +1,119 @@
+# Pull request checks (Guide section 8.1). Every job here is a required check on main.
+name: pr-checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint + types
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-dev.lock }
+      - run: "pip install --require-hashes --only-binary :all: --no-deps -r requirements-dev.lock"
+      - run: ruff check .
+      - run: mypy services
+
+  unit:
+    name: unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-dev.lock }
+      - run: "pip install --require-hashes --only-binary :all: --no-deps -r requirements-dev.lock"
+      # The verdict engine runs first and on its own, so a broken gate is the first failure shown
+      - run: pytest services/verdict
+      - run: pytest --ignore=eval/retrieval --cov=services --cov=jobs --cov-report=xml
+      - uses: actions/upload-artifact@v4
+        with: { name: coverage, path: coverage.xml }
+
+  ui:
+    name: ui component tests
+    runs-on: ubuntu-24.04
+    defaults:
+      run: { working-directory: services/ui }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "20", cache: npm, cache-dependency-path: services/ui/package-lock.json }
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm run build
+
+  retrieval:
+    name: retrieval quality gate
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: requirements-dev.lock }
+      - run: "pip install --require-hashes --only-binary :all: --no-deps -r requirements-dev.lock"
+      # Fails if recall@5 or MRR drops below eval/retrieval/baseline.json
+      - run: pytest eval/retrieval
+
+  manifests:
+    name: manifest validation
+    runs-on: ubuntu-24.04
+    env:
+      KUBECONFORM_VERSION: v0.6.7
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kubeconform
+        run: |
+          curl --proto "=https" --tlsv1.2 -sSLo kc.tgz "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz"
+          tar -xzf kc.tgz kubeconform && sudo mv kubeconform /usr/local/bin/
+      - name: Validate k8s/ and docker-compose.yml
+        run: |
+          touch .env
+          docker compose -f docker-compose.yml config -q
+          if [ -d k8s ]; then
+            kubeconform -strict -summary -kubernetes-version 1.31.0 \
+              -schema-location default \
+              -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+              k8s/
+          else
+            echo "k8s/ not in this branch yet; only docker-compose.yml was checked"
+          fi
+        env:
+          POSTGRES_PASSWORD: ci-only
+
+  docker:
+    name: docker build + scan (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [gateway, profile, orchestrator, verdict, critic, agentops, tools, scouts, kb,
+                analyst, ideation, validators, scorer, ui, ingestion, evaluation]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        id: build
+        run: |
+          df=services/${{ matrix.image }}/Dockerfile
+          [ -f "$df" ] || df=jobs/${{ matrix.image }}/Dockerfile
+          if [ ! -f "$df" ]; then
+            echo "no Dockerfile for ${{ matrix.image }} in this branch yet"; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          docker build -f "$df" -t "${{ matrix.image }}:${{ github.sha }}" .
+      # Trivy is run from its pinned image instead of the marketplace action, so a moved tag
+      # on the action cannot change what runs here
+      - name: Scan (fail on CRITICAL)
+        if: steps.build.outputs.skip != 'true'
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
+            aquasec/trivy:0.58.1 image --exit-code 1 --severity CRITICAL --ignore-unfixed --no-progress \
+            --ignorefile /.trivyignore \
+            "${{ matrix.image }}:${{ github.sha }}"
