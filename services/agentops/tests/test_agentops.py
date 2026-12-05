@@ -55,3 +55,12 @@ def test_calls_recorded_for_replay():
 def test_registry_lists_versions():
     r = client.get("/registry").json()
     assert r["rubrics"]["demand_pain"]["id"] == "demand_pain@v1" and "ideator" in r["prompts"]
+
+
+def test_drift_report_saved_and_served():
+    assert client.get("/drift/latest").status_code == 404
+    assert client.post("/drift", json={"cards": 3}).status_code == 422
+    rep = {"at": "2026-12-05T10:00:00+00:00", "cards": 1600, "flags": ["reddit has not been fetched for 9 days"]}
+    assert client.post("/drift", json=rep).status_code == 200
+    assert client.get("/drift/latest").json()["flags"] == rep["flags"]
+    assert "Latest drift report" in client.get("/dashboard").text

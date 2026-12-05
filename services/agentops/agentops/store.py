@@ -65,3 +65,15 @@ def verdicts() -> list[dict[str, Any]]:
     if not p.exists():
         return []
     return [json.loads(x) for x in p.read_text(encoding="utf-8").splitlines() if x.strip()]
+
+
+def save_drift(report: dict[str, Any]) -> None:
+    """Keeps the latest drift report next to the traces; the report files themselves stay with the job."""
+    TRACE_DIR.mkdir(parents=True, exist_ok=True)
+    with _lock, (TRACE_DIR / "drift-latest.json").open("w", encoding="utf-8") as f:
+        f.write(json.dumps(report))
+
+
+def latest_drift() -> dict[str, Any] | None:
+    p = TRACE_DIR / "drift-latest.json"
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else None
