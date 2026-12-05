@@ -1,0 +1,9 @@
+# CVEs the image scan may skip, each with the reason and when the entry must go.
+# Review on every base-image bump; delete an entry as soon as a fixed image exists.
+
+# ui: nginx 1.30.6 in nginxinc/nginx-unprivileged:1.30.6-alpine. Fixed in nginx 1.30.7, but no
+# 1.30.7 image was published on 2026-12-05. Remove these four when it is, and bump services/ui/Dockerfile.
+CVE-2026-113425
+CVE-2026-121810
+CVE-2026-123007
+CVE-2026-123633
