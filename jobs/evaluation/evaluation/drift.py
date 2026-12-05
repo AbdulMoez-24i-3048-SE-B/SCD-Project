@@ -23,6 +23,8 @@ from typing import Any
 
 import httpx
 
+from evaluation.labels import safe_path
+
 KB_URL = os.getenv("KB_URL", "http://kb:8000")
 AGENTOPS_URL = os.getenv("AGENTOPS_URL", "http://agentops:8000")
 DRIFT_DIR = Path(os.getenv("DRIFT_DIR", "reports/drift"))
@@ -119,19 +121,24 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--dir", type=Path, default=DRIFT_DIR)
     args = ap.parse_args(argv)
     try:
+        out_dir = safe_path(args.dir)
+    except ValueError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    try:
         with httpx.Client(timeout=30) as c:
             stats = c.get(f"{KB_URL}/stats").raise_for_status().json()
             totals = c.get(f"{AGENTOPS_URL}/metrics.json").raise_for_status().json().get("verdict_distribution", {})
     except httpx.HTTPError as exc:
         print(f"drift report could not read the services: {exc}", file=sys.stderr)
         return 1
-    args.dir.mkdir(parents=True, exist_ok=True)
-    latest = args.dir / "latest.json"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    latest = out_dir / "latest.json"
     prev = json.loads(latest.read_text(encoding="utf-8")) if latest.exists() else None
     rep = build(stats, totals, prev)
     stamp = rep["at"].replace(":", "").replace("-", "")[:15]
-    (args.dir / f"drift-{stamp}.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
-    (args.dir / f"drift-{stamp}.md").write_text(markdown(rep), encoding="utf-8")
+    (out_dir / f"drift-{stamp}.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
+    (out_dir / f"drift-{stamp}.md").write_text(markdown(rep), encoding="utf-8")
     latest.write_text(json.dumps(rep, indent=2), encoding="utf-8")
     try:
         httpx.post(f"{AGENTOPS_URL}/drift", json=rep, timeout=5)

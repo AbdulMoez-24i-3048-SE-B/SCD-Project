@@ -10,7 +10,8 @@ STATS = {"cards": 1600, "cards_by_source": {"github": 700, "hackernews": 500, "r
 def test_first_drift_report_flags_a_stale_source_only():
     r = drift.build(STATS, {"GO": 5, "PIVOT": 5}, None)
     assert r["flags"] == ["reddit has not been fetched for 9 days"]
-    assert r["verdict_shift"] is None and r["verdict_window"] == {"GO": 5, "PIVOT": 5}
+    assert r["verdict_shift"] is None
+    assert r["verdict_window"] == {"GO": 5, "PIVOT": 5}
     assert "## Freshness" in drift.markdown(r)
 
 
@@ -21,8 +22,10 @@ def test_drift_compares_with_the_previous_report():
             "verdict_window": {"GO": 10, "NO-GO": 2}}
     r = drift.build(STATS, {"GO": 11, "NO-GO": 14}, prev)
     assert r["cards_added_by_source"]["github"] == 100
-    assert r["niches_added"] == ["devtools"] and r["niches_lost"] == ["fintech"]
+    assert r["niches_added"] == ["devtools"]
+    assert r["niches_lost"] == ["fintech"]
     assert r["newly_thin_tags"] == ["beekeeping"]
     assert r["verdict_window"] == {"GO": 1, "NO-GO": 12}
     assert r["verdict_shift"] > drift.SHIFT_FLAG
-    assert any("producthunt" in f for f in r["flags"]) and any("shifted" in f for f in r["flags"])
+    assert any("producthunt" in f for f in r["flags"])
+    assert any("shifted" in f for f in r["flags"])
