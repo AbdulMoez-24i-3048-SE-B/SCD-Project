@@ -23,3 +23,11 @@ Required by the Description (sections 1.3 and 6) and Guide section 11.2. One row
 | 2026-12-02 | Claude (claude.ai) | M7 niche analyst, M8 idea generator agents, M9 four scorers with computed features | | | Ali Ajmal |
 | 2026-12-02 | Claude (claude.ai) | M10 scoring API with validation, retry and fallback; M10t dataset builder, review tool, split/export, Colab notebook, comparison script | | | Ali Ajmal |
 | 2026-12-02 | Claude (claude.ai) | Retrieval evaluation set (27 fixture queries, 22 real-KB queries), CI quality gate, Dockerfiles for Drop 2 services, compose update | | | Ali Ajmal |
+| 2026-12-03 | Claude (claude.ai) | Check script for migrations, account/profile through the gateway and the verdict cache key | | | Abdul Moez |
+| 2026-12-03 | Claude (claude.ai) | Check script for scouts and ingestion (1,500+ cards, 3+ sources, no duplicates on re-run, snapshot) | | | Ali Ajmal |
+| 2026-12-04 | Claude (claude.ai) | Fixes for SonarCloud findings: sanitiser escaping, hash-locked Docker installs, LF shell scripts, rubric version guard | | | Abdul Moez |
+| 2026-12-05 | Claude (claude.ai) | GitHub Actions pull request checks; base image update after the image scan found CRITICAL CVEs | | | Abdul Moez |
+| 2026-12-05 | Claude (claude.ai) | Labelled tuning set (50 ideas), evaluation harness, verdict tuning script, drift report and dashboard section | | | Abdul Moez |
+| 2026-12-05 | Claude (claude.ai) | Kubernetes manifests, NetworkPolicy and test script, Jenkinsfile and Jenkins image, deploy/push/smoke/eval scripts, README | | | Ali Ajmal |
+| 2026-12-05 | Claude (claude.ai) | Decision records 001-004 (drafts; numbers filled in by us) and retrieval mode comparison script | | | Both |
+| 2026-12-05 | Claude (claude.ai) | Report draft (structure and text; results filled in from our runs) | | | Both |
