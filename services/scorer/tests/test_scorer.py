@@ -4,6 +4,7 @@ import json
 import httpx
 import pytest
 from fastapi.testclient import TestClient
+from idea_schemas import llm as llm_module
 from idea_schemas.llm import LLMClient
 from scorer import main
 
@@ -58,6 +59,36 @@ def test_model_server_down_falls_back():
     make([None, None])
     r = client.post("/score", json=BODY).json()
     assert r["score"] == 3 and main.counters["error_local"] == 2
+
+
+def make_openai_hosted(monkeypatch, content):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(json.loads(request.content))
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}], "model": "gpt-oss-120b",
+                                         "usage": {"prompt_tokens": 10, "completion_tokens": 5}})
+
+    monkeypatch.setattr(llm_module, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(main, "USE_LOCAL", False)
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    return seen
+
+
+def test_hosted_answer_in_openai_format(monkeypatch):
+    seen = make_openai_hosted(
+        monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and r["model"] == "gpt-oss-120b"
+    assert seen["provider"] == "openai" and seen["payload"]["messages"][0]["role"] == "system"
+    assert seen["payload"]["response_format"] == {"type": "json_object"} and "max_completion_tokens" in seen["payload"]
+
+
+def test_hosted_empty_answer_abstains(monkeypatch):
+    make_openai_hosted(monkeypatch, "")
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] is None and "returned no text" in r["reason"]
 
 
 def test_score_without_ids_is_invalid():

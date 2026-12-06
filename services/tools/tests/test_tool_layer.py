@@ -16,6 +16,10 @@ def backend(request: httpx.Request) -> httpx.Response:
     if request.url.host == "generativelanguage.googleapis.com":
         assert request.headers["x-goog-api-key"] == "test-key"
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    if request.url.host == "api.cerebras.ai":
+        assert request.headers["authorization"] == "Bearer llm-key"
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}],
+                                         "echo": json.loads(request.content)})
     if request.url.host == "api.producthunt.com":
         assert request.method == "POST"
         return httpx.Response(200, json={"data": {"echo": json.loads(request.content),
@@ -127,6 +131,29 @@ def test_llm_proxy_adds_key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     r = client.post("/llm", json={"provider": "gemini", "payload": {"contents": []}})
     assert r.status_code == 200 and r.json()["candidates"]
+
+
+def test_llm_proxy_openai_adds_key_and_model(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.cerebras.ai/v1/")
+    monkeypatch.setenv("LLM_API_KEY", "llm-key")
+    monkeypatch.setenv("LLM_MODEL", "gpt-oss-120b")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+    r = client.post("/llm", json={"provider": "openai", "payload": {"messages": []}})
+    assert r.status_code == 200
+    assert r.json()["echo"] == {"messages": [], "model": "gpt-oss-120b", "reasoning_effort": "low"}
+
+
+def test_llm_proxy_openai_refuses_host_not_on_allow_list(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://evil.example.com/v1")
+    monkeypatch.setenv("LLM_API_KEY", "llm-key")
+    monkeypatch.setenv("LLM_MODEL", "gpt-oss-120b")
+    assert client.post("/llm", json={"provider": "openai", "payload": {}}).status_code == 503
+
+
+def test_llm_proxy_openai_not_configured(monkeypatch):
+    for name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    assert client.post("/llm", json={"provider": "openai", "payload": {}}).status_code == 503
 
 
 def test_llm_proxy_without_key(monkeypatch):

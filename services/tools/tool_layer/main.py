@@ -158,7 +158,7 @@ async def fetch(body: FetchIn) -> FetchOut:
 
 
 class LLMIn(BaseModel):
-    provider: str = Field(pattern="^gemini$")
+    provider: str = Field(pattern="^(gemini|openai)$")
     payload: dict[str, Any]
     run_id: str = "none"
 
@@ -166,23 +166,37 @@ class LLMIn(BaseModel):
 GEMINI_HOST = "generativelanguage.googleapis.com"
 
 
+def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], str] | None:
+    if body.provider == "gemini":
+        host, key = GEMINI_HOST, os.getenv("GEMINI_API_KEY")
+        model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
+        url = f"https://{GEMINI_HOST}/v1beta/models/{model}:generateContent"
+        headers, payload = {"x-goog-api-key": key or ""}, body.payload
+    else:
+        base, key, model = os.getenv("LLM_BASE_URL", "").rstrip("/"), os.getenv("LLM_API_KEY"), os.getenv("LLM_MODEL")
+        host, url = urlsplit(base).hostname or "", base + "/chat/completions"
+        headers, payload = {"Authorization": f"Bearer {key}"}, {**body.payload, "model": model}
+        if os.getenv("LLM_REASONING_EFFORT"):
+            payload["reasoning_effort"] = os.environ["LLM_REASONING_EFFORT"]
+    if not key or not model or host not in policy.domains or not url.startswith("https://"):
+        return None
+    return host, url, headers, payload, model
+
+
 @app.post("/llm")
 async def llm(body: LLMIn) -> dict[str, Any]:
     """Forward a hosted-model call. The key is added here, so it exists only in this pod."""
-    rule = policy.domains.get(GEMINI_HOST)
-    key = os.getenv("GEMINI_API_KEY")
-    if rule is None or not key:
+    target = _llm_target(body)
+    if target is None:
         counters["llm_unavailable"] += 1
         raise HTTPException(503, "hosted model not configured")
-    model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-    url = f"https://{GEMINI_HOST}/v1beta/models/{model}:generateContent"
-    await limiter.wait(GEMINI_HOST, rule.min_interval_s)
+    host, url, headers, payload, model = target
+    await limiter.wait(host, policy.domains[host].min_interval_s)
     retries = 0
     while True:
         async with http_client() as c:
             try:
-                r = await c.post(url, json=body.payload, headers={"x-goog-api-key": key,
-                                                                  "User-Agent": policy.user_agent}, timeout=60)
+                r = await c.post(url, json=payload, headers={**headers, "User-Agent": policy.user_agent}, timeout=60)
             except httpx.TimeoutException:
                 r = None
         if r is not None and r.status_code not in (429, 500, 502, 503):
@@ -196,7 +210,7 @@ async def llm(body: LLMIn) -> dict[str, Any]:
     if r.status_code != 200:
         raise HTTPException(r.status_code, r.text[:300])
     data = r.json()
-    data.setdefault("modelVersion", model)
+    data.setdefault("modelVersion" if body.provider == "gemini" else "model", model)
     return data
 
 

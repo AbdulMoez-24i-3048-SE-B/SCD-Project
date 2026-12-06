@@ -23,3 +23,4 @@ data:
   REDIS_URL: redis://redis:6379/0
   QDRANT_URL: http://qdrant:6333
   SCORER_BACKEND: hosted
+  LLM_PROVIDER: openai

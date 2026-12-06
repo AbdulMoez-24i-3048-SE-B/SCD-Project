@@ -87,7 +87,7 @@ async def main(a: argparse.Namespace) -> None:
     if a.tuned:
         results.append(await run_model("fine-tuned (LoRA)", LLMClient(model_url=a.tuned, mode="live"), "local", rows))
     if a.hosted:
-        results.append(await run_model("hosted Gemini", LLMClient(mode="live"), "hosted", rows))
+        results.append(await run_model("hosted model", LLMClient(mode="live"), "hosted", rows))
     worse = []
     if a.base and a.tuned:
         b, t = results[0]["rows"], results[1]["rows"]

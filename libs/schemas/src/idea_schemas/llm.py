@@ -1,7 +1,8 @@
 """Shared model client used by agents.
 
 Two backends:
-  * "hosted"  - Google Gemini, reached only through the tool layer's POST /llm
+  * "hosted"  - Google Gemini, or any OpenAI-compatible provider when LLM_PROVIDER=openai,
+                reached only through the tool layer's POST /llm
                 (the API key lives in M5; no other pod reaches the internet).
   * "local"   - the fine-tuned model server (llama.cpp, OpenAI-compatible API).
 
@@ -23,6 +24,7 @@ import httpx
 TOOLS_URL = os.getenv("TOOLS_URL", "http://tools:8000")
 MODEL_URL = os.getenv("MODEL_URL", "http://scorer-model:8080")
 LLM_MODE = os.getenv("LLM_MODE", "live")  # live | record | replay
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "gemini")  # gemini | openai
 CASSETTE_DIR = Path(os.getenv("LLM_CASSETTE_DIR", "eval/cassettes"))
 
 # Nominal prices per million tokens, used for budgets even on the free tier.
@@ -72,7 +74,8 @@ class LLMClient:
             return LLMResult(**{**data, "from_cassette": True, "latency_ms": 0})
         start = time.perf_counter()
         if backend == "hosted":
-            text, tin, tout, model = await self._gemini(system, user, json_mode, temperature, max_tokens, run_id)
+            hosted = self._gemini if LLM_PROVIDER == "gemini" else self._hosted_chat
+            text, tin, tout, model = await hosted(system, user, json_mode, temperature, max_tokens, run_id)
         else:
             text, tin, tout, model = await self._local(system, user, json_mode, temperature, max_tokens)
         res = LLMResult(text, tin, tout, _cost(backend, tin, tout), model, int((time.perf_counter() - start) * 1000))
@@ -103,6 +106,29 @@ class LLMClient:
         usage = data.get("usageMetadata", {})
         return text, int(usage.get("promptTokenCount", 0)), int(usage.get("candidatesTokenCount", 0)), \
             data.get("modelVersion", "gemini")
+
+    async def _hosted_chat(self, system: str, user: str, json_mode: bool, temperature: float, max_tokens: int,
+                           run_id: str) -> tuple[str, int, int, str]:
+        payload: dict[str, Any] = {
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": temperature, "max_completion_tokens": max_tokens,
+        }
+        if json_mode:
+            payload["response_format"] = {"type": "json_object"}
+        async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=90, transport=self.transport) as c:
+            r = await c.post("/llm", json={"provider": "openai", "payload": payload, "run_id": run_id})
+        if r.status_code != 200:
+            raise LLMError(f"hosted model failed: HTTP {r.status_code} {r.text[:200]}")
+        data = r.json()
+        try:
+            text = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError) as exc:
+            raise LLMError("hosted model returned no text") from exc
+        if not text:
+            raise LLMError("hosted model returned no text")
+        usage = data.get("usage", {})
+        return text, int(usage.get("prompt_tokens", 0)), int(usage.get("completion_tokens", 0)), \
+            data.get("model", "hosted")
 
     async def _local(self, system: str, user: str, json_mode: bool, temperature: float,
                      max_tokens: int) -> tuple[str, int, int, str]:
