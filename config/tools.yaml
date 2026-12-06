@@ -16,4 +16,4 @@ domains:
   api.producthunt.com:        {min_interval_s: 2.0, robots: api_terms, connector: producthunt}
   generativelanguage.googleapis.com: {min_interval_s: 4.0, robots: api_terms, connector: gemini}
   api.cerebras.ai:            {min_interval_s: 2.0, robots: api_terms, connector: none}
-  api.groq.com:               {min_interval_s: 2.0, robots: api_terms, connector: none}
+  api.groq.com:               {min_interval_s: 9.0, robots: api_terms, connector: none}

@@ -28,8 +28,8 @@ Batch 2 with 8 accumulation steps keeps the notebook's effective batch of 16 wit
 Serving both GGUF files locally for step 7:
 
 ```
-docker run --rm -p 8081:8080 -v $PWD/data/models:/models ghcr.io/ggml-org/llama.cpp:server-b4382 -m /models/qwen-base.Q4_K_M.gguf --port 8080 --host 0.0.0.0 -c 4096
-docker run --rm -p 8082:8080 -v $PWD/data/models:/models ghcr.io/ggml-org/llama.cpp:server-b4382 -m /models/scorer-lora-v1.Q4_K_M.gguf --port 8080 --host 0.0.0.0 -c 4096
+docker run --rm -p 8081:8080 -v $PWD/data/models:/models ghcr.io/ggml-org/llama.cpp@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167 -m /models/qwen-base.Q4_K_M.gguf --port 8080 --host 0.0.0.0 -c 4096
+docker run --rm -p 8082:8080 -v $PWD/data/models:/models ghcr.io/ggml-org/llama.cpp@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167 -m /models/scorer-lora-v1.Q4_K_M.gguf --port 8080 --host 0.0.0.0 -c 4096
 ```
 
 Settings and results are recorded in `config.yaml`. Weights never go into git (`*.gguf` is in `.gitignore`).

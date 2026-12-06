@@ -161,7 +161,7 @@ services:
 
   # Fine-tuned model (llama.cpp, CPU). Put the GGUF file from the GitHub release in ./data/models first.
   model-server:
-    image: ghcr.io/ggml-org/llama.cpp:server-b4382
+    image: ghcr.io/ggml-org/llama.cpp@sha256:9e7c030bddeb9cbaff272a4998bae7ddc6fb27fe218046d32be994beb87fe167
     command: ["-m", "/models/scorer-lora-v1.Q4_K_M.gguf", "--host", "0.0.0.0", "--port", "8080", "-c", "4096", "--alias", "scorer-lora@v1"]
     volumes: [./data/models:/models:ro]
     ports: ["8080:8080"]
