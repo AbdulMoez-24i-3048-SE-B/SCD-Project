@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(os.getenv("EVAL_ROOT", Path(__file__).resolve().parents[3]))
+ROOT = Path(os.getenv("EVAL_ROOT") or Path(__file__).resolve().parents[3])
 IDEAS = ROOT / "eval" / "labelled_ideas.jsonl"
 TUNING = ROOT / "eval" / "tuning"
 MEMBERS = {"moez": "Abdul Moez (24i-3048)", "ali": "Ali Ajmal (24i-3049)"}

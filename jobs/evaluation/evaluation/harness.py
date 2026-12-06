@@ -33,7 +33,7 @@ import yaml
 from evaluation import labels as label_store
 from evaluation.metrics import matrix_md, summary
 
-ROOT = Path(os.getenv("EVAL_ROOT", Path(__file__).resolve().parents[3]))
+ROOT = Path(os.getenv("EVAL_ROOT") or Path(__file__).resolve().parents[3])
 ORCHESTRATOR_URL = os.getenv("ORCHESTRATOR_URL", "http://orchestrator:8000")
 PROFILE_URL = os.getenv("PROFILE_URL", "http://profile:8000")
 RUN_TIMEOUT_S = float(os.getenv("EVAL_RUN_TIMEOUT_S", "300"))
