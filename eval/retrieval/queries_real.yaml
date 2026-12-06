@@ -25,3 +25,5 @@ queries:
   - {id: r20, query: "time tracking for freelancers", relevant: [card_3722d1ca48, card_5e7c787e28, card_57c7182f8b]}
   - {id: r21, query: "privacy friendly web analytics", relevant: []}
   - {id: r22, query: "job board for remote developers", relevant: [card_8d846086f5, card_634f770f67, card_062ed8eb6c, card_49a04c68d1]}
+  - {id: r23, query: "open source AI coding agent in the terminal", relevant: [card_edd3f502f5, card_20f94818c7, card_c3d6b79c6a, card_f3975b5b23, card_fd7da297c6, card_d9e5e16e13]}
+  - {id: r24, query: "self-hosted AI tutor for students", relevant: [card_77dfb87020, card_712ab43bf6, card_3007be7df2, card_04724a457b, card_421de6c693, card_2dae3627b3]}
