@@ -25,6 +25,7 @@ spec:
       labels: {app: agentops}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: agentops
         image: localhost:5000/agentops:IMAGE_TAG

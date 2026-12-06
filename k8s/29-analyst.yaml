@@ -25,6 +25,7 @@ spec:
       labels: {app: analyst}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: analyst
         image: localhost:5000/analyst:IMAGE_TAG

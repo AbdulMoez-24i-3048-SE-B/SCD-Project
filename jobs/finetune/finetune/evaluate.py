@@ -28,8 +28,9 @@ def check(text: str, allowed: set[str]) -> tuple[bool, float | None, float]:
     """Returns (valid_json, score, share_of_cited_ids_that_are_real)."""
     try:
         data = parse_json(text)
-        assert isinstance(data, dict)
-    except (ValueError, AssertionError):
+    except ValueError:
+        return False, None, 0.0
+    if not isinstance(data, dict):
         return False, None, 0.0
     ids = data.get("evidence_ids") or []
     real = sum(1 for i in ids if i in allowed) / len(ids) if ids else 1.0

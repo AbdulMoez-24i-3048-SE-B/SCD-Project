@@ -15,6 +15,7 @@ spec:
     spec:
       restartPolicy: Never
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: eval
         image: localhost:5000/evaluation:IMAGE_TAG

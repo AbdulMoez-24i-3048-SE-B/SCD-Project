@@ -25,6 +25,7 @@ spec:
       labels: {app: gateway}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: gateway
         image: localhost:5000/gateway:IMAGE_TAG

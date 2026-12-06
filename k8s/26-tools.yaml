@@ -26,6 +26,7 @@ spec:
       labels: {app: tools, egress: internet}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: tools
         image: localhost:5000/tools:IMAGE_TAG

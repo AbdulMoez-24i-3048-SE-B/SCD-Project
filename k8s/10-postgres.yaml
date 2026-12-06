@@ -32,6 +32,7 @@ spec:
       labels: {app: postgres, tier: data}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 70, fsGroup: 70}
+      automountServiceAccountToken: false
       containers:
       - name: postgres
         image: postgres:16.6-alpine

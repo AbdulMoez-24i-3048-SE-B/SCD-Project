@@ -25,6 +25,7 @@ spec:
       labels: {app: kb}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: kb
         image: localhost:5000/kb:IMAGE_TAG
