@@ -44,6 +44,7 @@ connectors = Connectors(http_client)
 class FetchIn(BaseModel):
     url: str = Field(max_length=2000)
     params: dict[str, Any] | None = None
+    json_body: dict[str, Any] | None = None
     run_id: str = "scheduled"
     agent: str = "scout"
 
@@ -72,12 +73,16 @@ async def _robots_ok(url: str) -> bool:
     return robots.allowed(url, policy.user_agent, None)
 
 
-async def _get_with_backoff(url: str, params: dict | None, headers: dict) -> tuple[httpx.Response, int]:
+async def _request_with_backoff(url: str, params: dict | None, headers: dict,
+                                json_body: dict | None = None) -> tuple[httpx.Response, int]:
     retries = 0
     while True:
         async with http_client() as c:
             try:
-                r = await c.get(url, params=params, headers=headers)
+                if json_body is None:
+                    r = await c.get(url, params=params, headers=headers)
+                else:
+                    r = await c.post(url, params=params, json=json_body, headers=headers)
             except httpx.TimeoutException:
                 r = None
         if r is not None and r.status_code < 500 and r.status_code != 429:
@@ -105,7 +110,7 @@ async def fetch(body: FetchIn) -> FetchOut:
                    error="domain not on allow-list")
         raise HTTPException(403, f"domain not allowed: {host}")
 
-    key = cache.key(body.url, body.params)
+    key = cache.key(body.url, body.params, body.json_body)
     cached = cache.get(key)
     if cached:
         counters["cache_hits"] += 1
@@ -126,7 +131,7 @@ async def fetch(body: FetchIn) -> FetchOut:
         headers = await connectors.headers(rule.connector, policy.user_agent)
     except PermissionError as exc:
         raise HTTPException(503, str(exc)) from exc
-    r, retries = await _get_with_backoff(body.url, body.params, headers)
+    r, retries = await _request_with_backoff(body.url, body.params, headers, body.json_body)
     pages_per_run[body.run_id] += 1
     counters["fetches"] += 1
 

@@ -14,9 +14,11 @@ class ToolClient:
         self.run_id = run_id
         self.transport = transport
 
-    async def fetch(self, url: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    async def fetch(self, url: str, params: dict[str, Any] | None = None,
+                    json_body: dict[str, Any] | None = None) -> dict[str, Any]:
         async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=120.0, transport=self.transport) as c:
-            r = await c.post("/fetch", json={"url": url, "params": params, "run_id": self.run_id, "agent": "scout"})
+            r = await c.post("/fetch", json={"url": url, "params": params, "json_body": json_body,
+                                             "run_id": self.run_id, "agent": "scout"})
         if r.status_code == 402:
             raise BudgetExceeded(r.json().get("detail", "page budget reached"))
         r.raise_for_status()

@@ -10,7 +10,7 @@ from idea_schemas.tracing import emit
 from pydantic import BaseModel, Field
 
 from scouts.client import BudgetExceeded, ToolClient
-from scouts.sources import SOURCES
+from scouts.sources import DEFAULT_SOURCES, SOURCES
 
 app = FastAPI(title="M4 Scouts")
 KB_URL = os.getenv("KB_URL", "http://kb:8000")
@@ -19,7 +19,7 @@ KB_URL = os.getenv("KB_URL", "http://kb:8000")
 class ScoutIn(BaseModel):
     query: str = Field(min_length=2, max_length=200)
     run_id: str
-    sources: list[str] = Field(default_factory=lambda: list(SOURCES))
+    sources: list[str] = Field(default_factory=lambda: list(DEFAULT_SOURCES))
     limit: int = Field(default=30, ge=1, le=100)
 
 

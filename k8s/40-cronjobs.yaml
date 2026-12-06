@@ -72,7 +72,7 @@ spec:
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: scout-reddit
+  name: scout-producthunt
   namespace: idea-validator
 spec:
   schedule: "35 */6 * * *"
@@ -92,7 +92,7 @@ spec:
           containers:
           - name: scout
             image: localhost:5000/scouts:IMAGE_TAG
-            command: ["python", "-m", "scouts.run", "--source", "reddit", "--limit", "300"]
+            command: ["python", "-m", "scouts.run", "--source", "producthunt", "--limit", "300"]
             envFrom: [{configMapRef: {name: service-urls}}]
             env: [{name: RAW_DIR, value: /data/raw}]
             volumeMounts: [{name: raw, mountPath: /data}]

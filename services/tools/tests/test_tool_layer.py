@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +16,10 @@ def backend(request: httpx.Request) -> httpx.Response:
     if request.url.host == "generativelanguage.googleapis.com":
         assert request.headers["x-goog-api-key"] == "test-key"
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    if request.url.host == "api.producthunt.com":
+        assert request.method == "POST"
+        return httpx.Response(200, json={"data": {"echo": json.loads(request.content),
+                                                  "auth": request.headers.get("authorization")}})
     if request.url.path == "/robots.txt":
         return httpx.Response(200, text="User-agent: *\nDisallow: /private\n")
     if request.url.path.endswith("/flaky"):
@@ -67,6 +73,16 @@ def test_json_is_sanitised_and_cached():
     assert "Export is slow" in r1["data"]["items"][0]["description"]
     r2 = client.post("/fetch", json={"url": url, "params": {"q": "planner"}}).json()
     assert r2["from_cache"] is True
+
+
+def test_post_body_is_sent_and_cached_per_body(monkeypatch):
+    monkeypatch.setenv("PRODUCTHUNT_TOKEN", "ph-test")
+    url = "https://api.producthunt.com/v2/api/graphql"
+    r1 = client.post("/fetch", json={"url": url, "json_body": {"query": "q1"}}).json()
+    assert r1["data"]["data"] == {"echo": {"query": "q1"}, "auth": "Bearer ph-test"}
+    assert client.post("/fetch", json={"url": url, "json_body": {"query": "q1"}}).json()["from_cache"] is True
+    r3 = client.post("/fetch", json={"url": url, "json_body": {"query": "q2"}}).json()
+    assert r3["from_cache"] is False and r3["data"]["data"]["echo"] == {"query": "q2"}
 
 
 def test_robots_disallow_respected():
