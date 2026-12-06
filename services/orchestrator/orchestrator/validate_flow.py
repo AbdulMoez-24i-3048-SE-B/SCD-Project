@@ -128,10 +128,10 @@ async def clarify(ctx: RunContext) -> str:
 
 async def _search(ctx: RunContext) -> list[dict[str, Any]]:
     text = idea_text(ctx)
-    a = await ctx.tool("retriever", "kb", "POST", "/search", {"query": text, "k": 12, "run_id": ctx.run_id},
+    a = await ctx.tool("retriever", "kb", "POST", "/search", {"query": text[:400], "k": 12, "run_id": ctx.run_id},
                        timeout=BUDGETS["timeouts_s"]["kb"])
     b = await ctx.tool("retriever", "kb", "POST", "/search",
-                       {"query": "problem complaint " + text, "k": 8, "run_id": ctx.run_id},
+                       {"query": ("problem complaint " + text)[:400], "k": 8, "run_id": ctx.run_id},
                        timeout=BUDGETS["timeouts_s"]["kb"])
     seen, items = set(), []
     for it in a["items"] + b["items"]:
