@@ -116,6 +116,7 @@ def ingest(items: list[dict], source: str = "mixed", run_id: str | None = None) 
     run_id = run_id or f"ing_{datetime.now(UTC):%Y%m%d%H%M%S}_{uuid.uuid4().hex[:4]}"
     added = merged = dropped = 0
     new_chunks: list[tuple[str, str, Card]] = []
+    batch_ids: set[str] = set()
     with session() as s:
         seen_ext = set(s.scalars(select(CardSource.external_id)))
         for it in items:
@@ -129,8 +130,7 @@ def ingest(items: list[dict], source: str = "mixed", run_id: str | None = None) 
             seen_ext.add(ext)
             cid = card_id_for(url)
             fetched = _date(it.get("fetched_at")) or datetime.now(UTC).date()
-            existing = s.get(Card, cid)
-            if existing is not None:
+            if cid in batch_ids or s.get(Card, cid) is not None:
                 # Same product seen on another platform: keep one card, add the source.
                 s.add(CardSource(card_id=cid, platform=it["platform"], external_id=ext, url=url, fetched_at=fetched))
                 merged += 1
@@ -144,6 +144,7 @@ def ingest(items: list[dict], source: str = "mixed", run_id: str | None = None) 
                 published_at=_date(it.get("published_at")), fetched_at=fetched, canonical_url=canonical_url(url),
             )
             s.add(card)
+            batch_ids.add(cid)
             s.add(CardSource(card_id=cid, platform=it["platform"], external_id=ext, url=url, fetched_at=fetched))
             for i, txt in enumerate(chunk(body)):
                 chunk_id = f"{cid}#c{i}"

@@ -42,6 +42,15 @@ def test_same_product_on_two_platforms_is_one_card():
     assert st["cards"] == 1 and st["source_links_by_platform"] == {"github": 1, "hackernews": 1}
 
 
+def test_same_product_twice_in_one_batch_is_one_card():
+    # Two HN posts linking the same repo arrive in the same raw file.
+    r = ingest([item("hn_1", "https://github.com/x/planner", platform="hackernews"),
+                item("hn_2", "https://github.com/x/planner/", platform="hackernews")])
+    assert (r.added, r.merged) == (1, 1)
+    st = kb_stats()
+    assert st["cards"] == 1 and st["source_links_by_platform"] == {"hackernews": 2}
+
+
 def test_bad_items_dropped():
     r = ingest([{"external_id": "x", "url": "", "name": "abc"}, {"url": "https://a.b", "name": "abcd"}])
     assert r.added == 0 and r.dropped == 2
