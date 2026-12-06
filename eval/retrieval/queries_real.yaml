@@ -3,25 +3,27 @@
 # curl, read the top 20 results, and list every card that truly answers the query.
 # Both members label; note disagreements in the report.
 queries:
-  - {id: r01, query: "students struggle to plan exam revision", relevant: []}
-  - {id: r02, query: "teachers export grades from LMS", relevant: []}
-  - {id: r03, query: "freelancers chasing unpaid invoices", relevant: []}
-  - {id: r04, query: "splitting bills with roommates", relevant: []}
-  - {id: r05, query: "async standup tool for remote teams", relevant: []}
-  - {id: r06, query: "tailor resume to job description", relevant: []}
-  - {id: r07, query: "self-hosted alternative to notion", relevant: []}
-  - {id: r08, query: "open source invoicing app", relevant: []}
+  - {id: r01, query: "students struggle to plan exam revision", relevant: [card_edf73305fb, card_712ab43bf6, card_3edfbafb16, card_426af28415, card_dd49ace6d2, card_c9e8336c69, card_adabf18f12, card_6c5f63a6db]}
+  - {id: r02, query: "teachers export grades from LMS", relevant: [card_8156375656, card_0a5fe86da4, card_6d17e56412, card_fd2bb0f541]}
+  - {id: r03, query: "freelancers chasing unpaid invoices", relevant: [card_3e37a82f62, card_85a36cb604, card_563562ef28]}
+  - {id: r04, query: "splitting bills with roommates", relevant: [card_e3d8014c0d]}
+  - {id: r05, query: "async standup tool for remote teams", relevant: [card_e88d5dc544, card_2b0793d518]}
+  - {id: r06, query: "tailor resume to job description", relevant: [card_d76c3a44a2, card_49a04c68d1]}
+  - {id: r07, query: "self-hosted alternative to notion", relevant: [card_9242af034e, card_2b6c6b515d, card_120167b9a7, card_ef09fae246, card_5f34973eee]}
+  - {id: r08, query: "open source invoicing app", relevant: [card_85a36cb604, card_416e54d3c9, card_563562ef28, card_42206bebb6]}
   - {id: r09, query: "flaky tests in CI", relevant: []}
   - {id: r10, query: "postgres backup monitoring", relevant: []}
-  - {id: r11, query: "AI meeting notes action items", relevant: []}
-  - {id: r12, query: "habit tracker accountability", relevant: []}
-  - {id: r13, query: "customer feedback scattered across channels", relevant: []}
-  - {id: r14, query: "accessibility checker for websites", relevant: []}
-  - {id: r15, query: "budgeting app for students", relevant: []}
-  - {id: r16, query: "LLM agent framework for developers", relevant: []}
+  - {id: r11, query: "AI meeting notes action items", relevant: [card_b67fa03491, card_6e24174062, card_62487a4873, card_dc2a33e8ee, card_6a11cde19a, card_f085e72257]}
+  - {id: r12, query: "habit tracker accountability", relevant: [card_d226cc413f, card_d0d19510a1]}
+  - {id: r13, query: "customer feedback scattered across channels", relevant: [card_47279f3296, card_90136c0859]}
+  - {id: r14, query: "accessibility checker for websites", relevant: [card_743065c28e]}
+  - {id: r15, query: "budgeting app for students", relevant: [card_9467a7b4a1]}
+  - {id: r16, query: "LLM agent framework for developers", relevant: [card_2c650dc340, card_0762b7ee2d, card_353a978363, card_9f7b4e02c0, card_d491ab6105, card_407b7ee416]}
   - {id: r17, query: "small business inventory tracking", relevant: []}
-  - {id: r18, query: "churn and subscription analytics for SaaS", relevant: []}
-  - {id: r19, query: "language learning flashcards", relevant: []}
-  - {id: r20, query: "time tracking for freelancers", relevant: []}
+  - {id: r18, query: "churn and subscription analytics for SaaS", relevant: [card_416e54d3c9, card_dd5539d774, card_4b1ff21cea]}
+  - {id: r19, query: "language learning flashcards", relevant: [card_9c9181374c, card_5f113000e8, card_f26ee3a688, card_0764192845, card_c9e8336c69, card_edf73305fb]}
+  - {id: r20, query: "time tracking for freelancers", relevant: [card_3722d1ca48, card_5e7c787e28, card_57c7182f8b]}
   - {id: r21, query: "privacy friendly web analytics", relevant: []}
-  - {id: r22, query: "job board for remote developers", relevant: []}
+  - {id: r22, query: "job board for remote developers", relevant: [card_8d846086f5, card_634f770f67, card_062ed8eb6c, card_49a04c68d1]}
+  - {id: r23, query: "open source AI coding agent in the terminal", relevant: [card_edd3f502f5, card_20f94818c7, card_c3d6b79c6a, card_f3975b5b23, card_fd7da297c6, card_d9e5e16e13]}
+  - {id: r24, query: "self-hosted AI tutor for students", relevant: [card_77dfb87020, card_712ab43bf6, card_3007be7df2, card_04724a457b, card_421de6c693, card_2dae3627b3]}
