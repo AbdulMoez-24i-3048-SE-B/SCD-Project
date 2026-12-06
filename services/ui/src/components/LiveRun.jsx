@@ -51,16 +51,22 @@ export default function LiveRun({ runId, onDone, stream = streamRun }) {
     <section className="card live" aria-label="live run">
       <div className="live-head">
         <span className="pulse" aria-hidden="true" />
-        <strong data-testid="current-agent">{current ? current.agent.replace(/_/g, ' ') : 'starting'}</strong>
+        <div className="live-agent">
+          <span className="eyebrow">Running</span>
+          <strong data-testid="current-agent">{current ? current.agent.replace(/_/g, ' ') : 'starting'}</strong>
+        </div>
         <span className="muted spend" data-testid="spend">
           ${spend.cost_usd.toFixed(4)} spent, {spend.tokens} tokens, {spend.steps} steps
         </span>
       </div>
-      <ul className="calls">
-        {calls.map((c, i) => (
-          <li key={i}><code>{c.agent}</code> called <code>{c.tool}</code></li>
-        ))}
-      </ul>
+      <div className="live-bar" aria-hidden="true"><i /></div>
+      {calls.length > 0 && (
+        <ul className="calls">
+          {calls.map((c, i) => (
+            <li key={i}><code>{c.agent}</code> called <code>{c.tool}</code></li>
+          ))}
+        </ul>
+      )}
 
       {question && (
         <form className="question" onSubmit={sendAnswers}>

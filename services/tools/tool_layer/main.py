@@ -173,7 +173,8 @@ def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], 
         url = f"https://{GEMINI_HOST}/v1beta/models/{model}:generateContent"
         headers, payload = {"x-goog-api-key": key or ""}, body.payload
     else:
-        base, key, model = os.getenv("LLM_BASE_URL", "").rstrip("/"), os.getenv("LLM_API_KEY"), os.getenv("LLM_MODEL")
+        base, key = os.getenv("LLM_BASE_URL", "").rstrip("/"), os.getenv("LLM_API_KEY")
+        model = os.getenv("LLM_MODEL", "")
         host, url = urlsplit(base).hostname or "", base + "/chat/completions"
         headers, payload = {"Authorization": f"Bearer {key}"}, {**body.payload, "model": model}
         if os.getenv("LLM_REASONING_EFFORT"):

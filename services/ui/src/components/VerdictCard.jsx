@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 
 const LABELS = {
   demand_pain: 'Demand and pain',
@@ -15,6 +16,27 @@ const VERDICT_TEXT = {
   'NO-GO': 'NO-GO',
   INSUFFICIENT_EVIDENCE: 'INSUFFICIENT EVIDENCE',
 };
+
+const GATE_ICON = { pass: 'check', fail: 'cross', not_checked: 'dot' };
+
+const clamp = (n) => `${Math.max(0, Math.min(100, n))}%`;
+
+function ScoreTrack({ score, thresholds }) {
+  return (
+    <div className="track-wrap" aria-hidden="true">
+      <div className="track">
+        <span className="zone z-no" style={{ width: clamp(thresholds.T_no) }} />
+        <span className="zone z-pivot" style={{ width: clamp(thresholds.T_go - thresholds.T_no) }} />
+        <span className="zone z-go" />
+        {score !== null && <span className="marker" style={{ left: clamp(score) }} />}
+      </div>
+      <div className="ticks">
+        <span style={{ left: clamp(thresholds.T_no) }}>{thresholds.T_no}</span>
+        <span style={{ left: clamp(thresholds.T_go) }}>{thresholds.T_go}</span>
+      </div>
+    </div>
+  );
+}
 
 function EvidenceLinks({ ids, index }) {
   if (!ids || ids.length === 0) return <span className="muted">no evidence</span>;
@@ -39,7 +61,7 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
   const v = card.verdict;
   const gatesFailed = Object.values(v.gates).some((g) => g === 'fail');
   return (
-    <article className="card verdict-card" aria-label="verdict card">
+    <article className={`card verdict-card tone-${v.verdict}`} aria-label="verdict card">
       <header className="verdict-head">
         <div>
           <h2>{card.title}</h2>
@@ -52,16 +74,31 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
       </header>
 
       <dl className="facts">
-        <div><dt>Score</dt><dd>{v.score === null ? '-' : `${v.score} / 100`}</dd></div>
-        <div><dt>Confidence</dt><dd>{Math.round(v.confidence * 100)}%</dd></div>
-        <div><dt>Thresholds</dt><dd>GO at {v.thresholds.T_go}, NO-GO below {v.thresholds.T_no}</dd></div>
+        <div className="stat">
+          <dt>Score</dt>
+          <dd className="big">{v.score === null ? '-' : `${v.score} / 100`}</dd>
+        </div>
+        <div className="stat">
+          <dt>Confidence</dt>
+          <dd className="big">{Math.round(v.confidence * 100)}%</dd>
+          <span className="meter" aria-hidden="true"><i style={{ width: clamp(v.confidence * 100) }} /></span>
+        </div>
+        <div className="stat">
+          <dt>Thresholds</dt>
+          <dd>GO at {v.thresholds.T_go}, NO-GO below {v.thresholds.T_no}</dd>
+        </div>
       </dl>
+      <ScoreTrack score={v.score} thresholds={v.thresholds} />
 
-      <section>
+      <section className="vsec">
         <h3>Gates</h3>
         <ul className="gates">
           {Object.entries(v.gates).map(([name, state]) => (
-            <li key={name} className={`gate g-${state}`}>{name}: {state.replace('_', ' ')}</li>
+            <li key={name} className={`gate g-${state}`}>
+              <Icon name={GATE_ICON[state] || 'dot'} size={14} />
+              <span>{name}</span>
+              <em>{state.replace('_', ' ')}</em>
+            </li>
           ))}
         </ul>
         {v.gate_messages.length > 0 && (
@@ -70,71 +107,81 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
       </section>
 
       {v.verdict === 'INSUFFICIENT_EVIDENCE' && (
-        <section className="missing" data-testid="missing">
+        <section className="vsec missing callout" data-testid="missing">
           <h3>What was missing</h3>
           <p>The system does not guess. It needs:</p>
           <ul>{v.missing.map((m) => <li key={m}>{m}</li>)}</ul>
         </section>
       )}
 
-      <section>
+      <section className="vsec">
         <h3>Six dimensions</h3>
-        <table className="scores">
-          <thead>
-            <tr><th>Dimension</th><th>Score (0-5)</th><th>Weight</th><th>Confidence</th><th>Evidence</th><th /></tr>
-          </thead>
-          <tbody>
-            {v.scores.map((s) => (
-              <tr key={s.dimension}>
-                <td>{LABELS[s.dimension]}</td>
-                <td>{s.score === null ? 'abstained' : s.score}</td>
-                <td>{v.weights[s.dimension]}</td>
-                <td>{Math.round(s.confidence * 100)}%</td>
-                <td>
-                  <EvidenceLinks ids={s.evidence_ids} index={card.evidence_index} />
-                  {s.reason && <p className="reason">{s.reason}</p>}
-                </td>
-                <td>
-                  {onChallenge && s.score !== null && s.reason && !gatesFailed && (
-                    <button
-                      type="button"
-                      className="link"
-                      disabled={busy}
-                      onClick={() => {
-                        setOpenDim(s.dimension);
-                        onChallenge(s.dimension, s.reason);
-                      }}
-                    >
-                      Challenge
-                    </button>
-                  )}
-                  {openDim === s.dimension && busy && <span className="muted"> checking</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="table-wrap">
+          <table className="scores">
+            <thead>
+              <tr><th>Dimension</th><th>Score (0-5)</th><th>Weight</th><th>Confidence</th><th>Evidence</th><th /></tr>
+            </thead>
+            <tbody>
+              {v.scores.map((s) => (
+                <tr key={s.dimension}>
+                  <td className="dim-name">{LABELS[s.dimension]}</td>
+                  <td>
+                    <div className="dimscore">
+                      <span>{s.score === null ? 'abstained' : s.score}</span>
+                      {s.score !== null && (
+                        <span className="meter" aria-hidden="true"><i style={{ width: clamp((s.score / 5) * 100) }} /></span>
+                      )}
+                    </div>
+                  </td>
+                  <td>{v.weights[s.dimension]}</td>
+                  <td>{Math.round(s.confidence * 100)}%</td>
+                  <td>
+                    <EvidenceLinks ids={s.evidence_ids} index={card.evidence_index} />
+                    {s.reason && <p className="reason">{s.reason}</p>}
+                  </td>
+                  <td>
+                    {onChallenge && s.score !== null && s.reason && !gatesFailed && (
+                      <button
+                        type="button"
+                        className="secondary small"
+                        disabled={busy}
+                        onClick={() => {
+                          setOpenDim(s.dimension);
+                          onChallenge(s.dimension, s.reason);
+                        }}
+                      >
+                        Challenge
+                      </button>
+                    )}
+                    {openDim === s.dimension && busy && <span className="muted checking"> checking</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
 
       {v.sensitivity.runs > 0 && (
-        <section>
+        <section className="vsec">
           <h3>Stability</h3>
-          <p>
+          <p className={`stability ${v.sensitivity.flipped === 0 ? 'stable' : 'shaky'}`}>
             {v.sensitivity.flipped === 0
               ? `Stable: the verdict held in all ${v.sensitivity.runs} sensitivity runs.`
               : `Borderline: ${v.sensitivity.flipped} of ${v.sensitivity.runs} runs changed the verdict.`}
           </p>
-          {v.sensitivity.flips.length > 0 && <ul>{v.sensitivity.flips.map((f) => <li key={f}>{f}</li>)}</ul>}
+          {v.sensitivity.flips.length > 0 && <ul className="flips">{v.sensitivity.flips.map((f) => <li key={f}>{f}</li>)}</ul>}
         </section>
       )}
 
       {card.objections && card.objections.length > 0 && (
-        <section>
+        <section className="vsec">
           <h3>Skeptic objections</h3>
           <ul className="objections">
             {card.objections.map((o, i) => (
               <li key={i} className={o.accepted ? 'accepted' : 'rejected'}>
-                <strong>{o.accepted ? 'Accepted' : 'Discarded'}</strong> ({LABELS[o.dimension] || o.dimension}): {o.claim}
+                <strong>{o.accepted ? 'Accepted' : 'Discarded'}</strong>
+                <span><span className="muted">{LABELS[o.dimension] || o.dimension}:</span> {o.claim}</span>
               </li>
             ))}
           </ul>
@@ -142,13 +189,19 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
       )}
 
       {v.what_would_make_go.length > 0 && (
-        <section>
+        <section className="vsec">
           <h3>What would make this GO?</h3>
           <ol className="whatif">
             {v.what_would_make_go.map((w, i) => (
               <li key={w.change}>
-                {w.change}
-                {w.new_score !== null && w.new_score !== undefined && ` (score ${w.new_score}, ${w.new_verdict}${w.new_stability ? ', ' + w.new_stability.toLowerCase() : ''})`}
+                <div className="grow">
+                  <p>{w.change}</p>
+                  {w.new_score !== null && w.new_score !== undefined && (
+                    <p className="muted">
+                      Score {w.new_score}, {w.new_verdict}{w.new_stability ? ', ' + w.new_stability.toLowerCase() : ''}
+                    </p>
+                  )}
+                </div>
                 {onWhatIf && (
                   <button type="button" className="secondary" disabled={busy} onClick={() => onWhatIf(i)}>
                     Apply as version {card.version + 1}
