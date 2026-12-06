@@ -25,6 +25,7 @@ spec:
       labels: {app: profile}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: profile
         image: localhost:5000/profile:IMAGE_TAG

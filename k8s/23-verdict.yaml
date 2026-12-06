@@ -25,6 +25,7 @@ spec:
       labels: {app: verdict}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: verdict
         image: localhost:5000/verdict:IMAGE_TAG

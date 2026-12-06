@@ -17,6 +17,7 @@ spec:
     spec:
       restartPolicy: Never
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: import
         image: localhost:5000/ingestion:IMAGE_TAG
@@ -57,6 +58,7 @@ spec:
     spec:
       restartPolicy: Never
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: import
         image: busybox:1.37.0

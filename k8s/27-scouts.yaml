@@ -25,6 +25,7 @@ spec:
       labels: {app: scouts}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: scouts
         image: localhost:5000/scouts:IMAGE_TAG

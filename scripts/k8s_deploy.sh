@@ -31,7 +31,7 @@ for d in $(kubectl get deploy -n "$ns" -o jsonpath='{range .items[?(@.spec.repli
     failed+=("$d")
   fi
 done
-if [ ${#failed[@]} -gt 0 ]; then
+if [[ ${#failed[@]} -gt 0 ]]; then
   for d in "${failed[@]}"; do kubectl rollout undo "deploy/$d" -n "$ns"; done
   echo "rollout failed and was undone for: ${failed[*]}" >&2
   exit 1

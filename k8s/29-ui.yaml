@@ -25,6 +25,7 @@ spec:
       labels: {app: ui}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 101, fsGroup: 101}
+      automountServiceAccountToken: false
       containers:
       - name: ui
         image: localhost:5000/ui:IMAGE_TAG

@@ -19,6 +19,7 @@ spec:
         spec:
           restartPolicy: OnFailure
           securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          automountServiceAccountToken: false
           containers:
           - name: scout
             image: localhost:5000/scouts:IMAGE_TAG
@@ -54,6 +55,7 @@ spec:
         spec:
           restartPolicy: OnFailure
           securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          automountServiceAccountToken: false
           containers:
           - name: scout
             image: localhost:5000/scouts:IMAGE_TAG
@@ -89,6 +91,7 @@ spec:
         spec:
           restartPolicy: OnFailure
           securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+          automountServiceAccountToken: false
           containers:
           - name: scout
             image: localhost:5000/scouts:IMAGE_TAG
@@ -142,6 +145,7 @@ spec:
             resources:
               requests: {cpu: 200m, memory: 512Mi}
               limits: {cpu: 1000m, memory: 1536Mi}
+          automountServiceAccountToken: false
           containers:
           - name: drift
             image: localhost:5000/evaluation:IMAGE_TAG

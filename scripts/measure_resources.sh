@@ -9,7 +9,7 @@ n=${1:-10}
 out=$(mktemp)
 for i in $(seq 1 "$n"); do
   kubectl top pods -n "$ns" --containers --no-headers >> "$out" || true
-  echo "sample $i/$n"; [ "$i" -lt "$n" ] && sleep 30
+  echo "sample $i/$n"; [[ "$i" -lt "$n" ]] && sleep 30
 done
 echo; echo "POD CONTAINER PEAK_CPU(m) PEAK_MEM(Mi)"
 awk '{cpu=$3; mem=$4; sub("m","",cpu); sub("Mi","",mem);

@@ -25,6 +25,7 @@ spec:
       labels: {app: scorer}
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
+      automountServiceAccountToken: false
       containers:
       - name: scorer
         image: localhost:5000/scorer:IMAGE_TAG
