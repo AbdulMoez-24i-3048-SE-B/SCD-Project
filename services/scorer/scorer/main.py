@@ -78,7 +78,7 @@ async def score(body: ScoreIn) -> DimensionScore:
 
     system, user = scorer_messages(body.dimension, body.idea, body.evidence, body.features, body.profile)
     attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else []
-    attempts.append(("hosted", "gemini"))
+    attempts.append(("hosted", "hosted"))
     last_error = ""
     for i, (backend, label) in enumerate(attempts):
         try:

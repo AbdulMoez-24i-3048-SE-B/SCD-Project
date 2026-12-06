@@ -3,7 +3,7 @@
 CS4032 Software Construction and Design, Fall 2026. Abdul Moez (24i-3048) and Ali Ajmal (24i-3049).
 
 A student describes their skills and time. The system finds problems people are complaining about
-(GitHub, Hacker News, Reddit), suggests project ideas that fit, and gives each idea a GO, PIVOT, NO-GO or
+(GitHub, Hacker News, Product Hunt), suggests project ideas that fit, and gives each idea a GO, PIVOT, NO-GO or
 INSUFFICIENT EVIDENCE verdict with the evidence behind it. Language models score; the verdict itself is
 decided by plain code (M11) from rules in `config/verdict.yaml`.
 

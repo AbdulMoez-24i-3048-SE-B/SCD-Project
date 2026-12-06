@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from fastapi.testclient import TestClient
@@ -14,6 +16,14 @@ def backend(request: httpx.Request) -> httpx.Response:
     if request.url.host == "generativelanguage.googleapis.com":
         assert request.headers["x-goog-api-key"] == "test-key"
         return httpx.Response(200, json={"candidates": [{"content": {"parts": [{"text": "{}"}]}}]})
+    if request.url.host == "api.cerebras.ai":
+        assert request.headers["authorization"] == "Bearer llm-key"
+        return httpx.Response(200, json={"choices": [{"message": {"content": "OK"}}],
+                                         "echo": json.loads(request.content)})
+    if request.url.host == "api.producthunt.com":
+        assert request.method == "POST"
+        return httpx.Response(200, json={"data": {"echo": json.loads(request.content),
+                                                  "auth": request.headers.get("authorization")}})
     if request.url.path == "/robots.txt":
         return httpx.Response(200, text="User-agent: *\nDisallow: /private\n")
     if request.url.path.endswith("/flaky"):
@@ -69,6 +79,16 @@ def test_json_is_sanitised_and_cached():
     assert r2["from_cache"] is True
 
 
+def test_post_body_is_sent_and_cached_per_body(monkeypatch):
+    monkeypatch.setenv("PRODUCTHUNT_TOKEN", "ph-test")
+    url = "https://api.producthunt.com/v2/api/graphql"
+    r1 = client.post("/fetch", json={"url": url, "json_body": {"query": "q1"}}).json()
+    assert r1["data"]["data"] == {"echo": {"query": "q1"}, "auth": "Bearer ph-test"}
+    assert client.post("/fetch", json={"url": url, "json_body": {"query": "q1"}}).json()["from_cache"] is True
+    r3 = client.post("/fetch", json={"url": url, "json_body": {"query": "q2"}}).json()
+    assert r3["from_cache"] is False and r3["data"]["data"]["echo"] == {"query": "q2"}
+
+
 def test_robots_disallow_respected():
     assert client.post("/fetch", json={"url": "https://www.reddit.com/private/x"}).status_code == 403
     assert client.post("/fetch", json={"url": "https://www.reddit.com/r/SaaS.json"}).status_code == 200
@@ -111,6 +131,29 @@ def test_llm_proxy_adds_key(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", "test-key")
     r = client.post("/llm", json={"provider": "gemini", "payload": {"contents": []}})
     assert r.status_code == 200 and r.json()["candidates"]
+
+
+def test_llm_proxy_openai_adds_key_and_model(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://api.cerebras.ai/v1/")
+    monkeypatch.setenv("LLM_API_KEY", "llm-key")
+    monkeypatch.setenv("LLM_MODEL", "gpt-oss-120b")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+    r = client.post("/llm", json={"provider": "openai", "payload": {"messages": []}})
+    assert r.status_code == 200
+    assert r.json()["echo"] == {"messages": [], "model": "gpt-oss-120b", "reasoning_effort": "low"}
+
+
+def test_llm_proxy_openai_refuses_host_not_on_allow_list(monkeypatch):
+    monkeypatch.setenv("LLM_BASE_URL", "https://evil.example.com/v1")
+    monkeypatch.setenv("LLM_API_KEY", "llm-key")
+    monkeypatch.setenv("LLM_MODEL", "gpt-oss-120b")
+    assert client.post("/llm", json={"provider": "openai", "payload": {}}).status_code == 503
+
+
+def test_llm_proxy_openai_not_configured(monkeypatch):
+    for name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+        monkeypatch.delenv(name, raising=False)
+    assert client.post("/llm", json={"provider": "openai", "payload": {}}).status_code == 503
 
 
 def test_llm_proxy_without_key(monkeypatch):

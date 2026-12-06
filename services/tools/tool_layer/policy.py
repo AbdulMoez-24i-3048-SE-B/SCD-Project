@@ -91,8 +91,10 @@ class ResponseCache:
             self.redis = redis.Redis.from_url(url, decode_responses=True)
 
     @staticmethod
-    def key(url: str, params: dict[str, Any] | None) -> str:
+    def key(url: str, params: dict[str, Any] | None, json_body: dict[str, Any] | None = None) -> str:
         raw = url + "?" + json.dumps(params or {}, sort_keys=True)
+        if json_body is not None:
+            raw += "#" + json.dumps(json_body, sort_keys=True)
         return "fetch:" + hashlib.sha256(raw.encode()).hexdigest()
 
     def get(self, key: str) -> dict | None:

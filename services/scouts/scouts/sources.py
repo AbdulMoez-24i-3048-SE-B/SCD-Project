@@ -10,12 +10,24 @@ from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime
 from typing import Any
 
-Fetch = Callable[[str, dict[str, Any] | None], Awaitable[dict[str, Any]]]
+Fetch = Callable[..., Awaitable[dict[str, Any]]]
 
 HN_TAGS = ["show_hn", "ask_hn"]
 GITHUB_TOPICS = ["saas", "productivity", "education", "developer-tools", "edtech", "automation", "ai-tools",
                  "self-hosted", "finance", "health"]
 REDDIT_SUBS = ["SaaS", "SideProject", "startups", "Entrepreneur", "indiehackers", "smallbusiness", "edtech"]
+PH_PAGE_SIZE = 20
+PH_QUERY = """
+query ($first: Int!, $after: String, $postedAfter: DateTime) {
+  posts(first: $first, after: $after, order: VOTES, postedAfter: $postedAfter) {
+    pageInfo { hasNextPage endCursor }
+    edges { node {
+      id name tagline description url votesCount commentsCount createdAt
+      topics(first: 5) { edges { node { slug } } }
+    } }
+  }
+}
+"""
 
 
 def _iso(ts: float | int | str | None) -> str | None:
@@ -134,4 +146,34 @@ async def reddit(fetch: Fetch, limit: int, query: str = "", months: int = 12) ->
     return items[:limit]
 
 
-SOURCES = {"hn": hackernews, "github": github, "reddit": reddit}
+async def producthunt(fetch: Fetch, limit: int, query: str = "", months: int = 12) -> list[dict]:
+    """Product Hunt API v2 (GraphQL): the most voted launches of the last year, filtered by the query if given."""
+    since = datetime.fromtimestamp(time.time() - months * 30 * 86400, UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    items: list[dict] = []
+    after = None
+    for _ in range(50):
+        variables = {"first": PH_PAGE_SIZE, "after": after, "postedAfter": since}
+        resp = (await fetch("https://api.producthunt.com/v2/api/graphql", None,
+                            json_body={"query": PH_QUERY, "variables": variables}))["data"] or {}
+        posts = (resp.get("data") or {}).get("posts") or {}
+        for edge in posts.get("edges", []):
+            n = edge.get("node") or {}
+            name, tagline, desc = (n.get("name") or "").strip(), n.get("tagline") or "", n.get("description") or ""
+            if not name or (query and query.lower() not in f"{name} {tagline} {desc}".lower()):
+                continue
+            items.append(_item(
+                source="producthunt", platform="producthunt", external_id=f"ph_{n['id']}",
+                name=name[:200], summary=tagline[:500], text=desc[:4000], url=n["url"],
+                published_at=_iso(n.get("createdAt")),
+                topics=[t["node"]["slug"] for t in (n.get("topics") or {}).get("edges", [])],
+                counts={"votes": n.get("votesCount") or 0, "comments": n.get("commentsCount") or 0},
+            ))
+        info = posts.get("pageInfo") or {}
+        after = info.get("endCursor")
+        if len(items) >= limit or not info.get("hasNextPage") or not after:
+            break
+    return items[:limit]
+
+
+SOURCES = {"hn": hackernews, "github": github, "producthunt": producthunt, "reddit": reddit}
+DEFAULT_SOURCES = ["hn", "github", "producthunt"]

@@ -19,7 +19,7 @@ from pathlib import Path
 import httpx
 
 from scouts.client import BudgetExceeded, ToolClient
-from scouts.sources import SOURCES
+from scouts.sources import DEFAULT_SOURCES, SOURCES
 
 RAW_DIR = Path(os.getenv("RAW_DIR", "data/raw"))
 
@@ -60,7 +60,7 @@ def cli() -> None:
     ap.add_argument("--source", choices=[*SOURCES, "all"], default="all")
     ap.add_argument("--limit", type=int, default=500)
     a = ap.parse_args()
-    sources = list(SOURCES) if a.source == "all" else [a.source]
+    sources = DEFAULT_SOURCES if a.source == "all" else [a.source]
     sys.exit(asyncio.run(main(sources, a.limit)))
 
 
