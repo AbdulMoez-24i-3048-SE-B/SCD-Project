@@ -50,6 +50,10 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     ids = data.get("evidence_ids") or []
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise InvalidOutput("evidence_ids must be a list of strings")
+    first_chunk: dict[str, str] = {}
+    for a in sorted(allowed_ids):
+        first_chunk.setdefault(a.split("#")[0], a)
+    ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
     unknown = [i for i in ids if i not in allowed_ids]
     if unknown:
         raise InvalidOutput(f"cited ids not in the evidence: {unknown[:3]}")
@@ -77,7 +81,7 @@ async def score(body: ScoreIn) -> DimensionScore:
         return DimensionScore(**base, score=None, confidence=0.0, reason="no evidence retrieved", model="none")
 
     system, user = scorer_messages(body.dimension, body.idea, body.evidence, body.features, body.profile)
-    attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else []
+    attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else [("hosted", "hosted")]
     attempts.append(("hosted", "hosted"))
     last_error = ""
     for i, (backend, label) in enumerate(attempts):
