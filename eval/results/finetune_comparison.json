@@ -1,0 +1,3024 @@
+{
+  "results": [
+    {
+      "model": "base Qwen2.5-1.5B",
+      "n": 132,
+      "mae": 3.86,
+      "within_1": 0.159,
+      "valid_json": 0.932,
+      "real_ids": 0.825,
+      "latency_ms": 8143.3,
+      "cost_per_score_usd": 0.0,
+      "rows": [
+        {
+          "id": "card_add11d6ca4:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.5, \"evidence_ids\": [\"card_2833b08538#c0\", \"card_3722d1ca48#c0\", \"card_2833b08538#c1\", \"card_e1947c99aa#c0\", \"card_1360ce313c#c0\", \"card_073c29182a#c0\", \"card_c474b15f26#c0\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_add11d6ca4:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_d637a4ef04#c1\", \"card_6afa617863#c0\", \"card_9949e29ce3#c0\", \"card_a870afb0ab#c0\", \"card_2a92e8f73f#c0\"], \"reason\": \"The idea of Lighthouse is not directly competing with any existing tools or products in the market, and it does not have any dire"
+        },
+        {
+          "id": "card_add11d6ca4:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_2833b08538#c0\", \"card_3722d1ca48#c0\", \"card_2833b08538#c1\", \"card_e1947c99aa#c0\", \"card_1360ce313c#c0\", \"card_073c29182a#c0\", \"card_c474b15f26#c0\"], \"reason\": \"The idea of Lighthouse is a clear, evidenced gap that no existing product addresses, as"
+        },
+        {
+          "id": "card_add11d6ca4:feasibility",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_2833b08538#c0\", \"card_3722d1ca48#c0\", \"card_2833b08538#c1\", \"card_e1947c99aa#c0\", \"card_1360ce313c#c0\", \"card_073c29182a#c0\", \"card_c474b15f26#c0\"], \"reason\": \"The idea is feasible as it can be implemented using free GPU compute resources, and t"
+        },
+        {
+          "id": "card_add11d6ca4:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 100, \"evidence_ids\": [\"card_2833b08538#c0\"], \"reason\": \"The evidence supports a score of 5 as the idea of Lighthouse is an open-source tool for web auditing, performance metrics, and best practices, which aligns with the profile's interests in developer tools and finance.\""
+        },
+        {
+          "id": "card_add11d6ca4:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_2833b08538#c0\"], \"reason\": \"The evidence suggests the idea is about an open-source web application framework, which is related to the profile's interests in developer tools and finance. However, it does not provide skills or a demoable CV projec"
+        },
+        {
+          "id": "card_3ea54a743d:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_b98f0699b0\", \"card_34a33631eb\", \"card_d4ea0211e8\", \"card_0327766b09\", \"card_61628e1cfe\", \"card_64a024599e\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_3ea54a743d:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_b98f0699b0\", \"card_0327766b09\", \"card_61628e1cfe\", \"card_64a024599e\"], \"reason\": \"The IDEA of a decentralized web and distributing computing projects has no direct competitor found in the knowledge base, and it is an adjacent tool to existing proj"
+        },
+        {
+          "id": "card_3ea54a743d:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 0.95, \"evidence_ids\": [\"card_b98f0699b0\", \"card_34a33631eb\", \"card_d4ea0211e8\", \"card_0327766b09\", \"card_61628e1cfe\", \"card_64a024599e\"], \"reason\": \"The idea presents a completely new concept of a decentralized computing environment running on static GitHub Pages, which is"
+        },
+        {
+          "id": "card_3ea54a743d:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea is feasible as it involves developing a decentralized "
+        },
+        {
+          "id": "card_3ea54a743d:risk",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_6584b70895#c2\", \"card_b191148c2b#c0\", \"card_819844584c#c1\", \"card_e7c613854f#c0\"], \"reason\": \"The idea of a decentralized internet and SDK for distributing computing projects is innovative and has potential for growth. Howe"
+        },
+        {
+          "id": "card_3ea54a743d:learning",
+          "gold": 3.5,
+          "pred": 5.0,
+          "error": 1.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_b98f0699b0#c2\", \"card_34a33631eb#c0\"], \"reason\": \"The idea provides a decentralized web and distributing computing project using a SDK/library, which aligns with the profile's goal of a portfolio and interest in education and AI. The project also "
+        },
+        {
+          "id": "card_273457a0cf:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": 5, \"confidence\": 0.95, \"evidence_ids\": [\"card_712ab43bf6\", \"card_77dfb87020\", \"card_77dfb87020\", \"card_77dfb87020\"], \"reason\": \"The evidence provides multiple independent sources (github links) showing the same recurring problem of AI tutors and study apps, with clear growth in the last 6 "
+        },
+        {
+          "id": "card_273457a0cf:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_6584b70895#c2\", \"card_b191148c2b#c0\"], \"reason\": \"The provided evidence includes multiple open-source projects related to robotics and AI, which suggests a competitive landscape with a high number of direct competitors. The e"
+        },
+        {
+          "id": "card_273457a0cf:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_6584b70895#c2\", \"card_b191148c2b#c0\"], \"reason\": \"The idea of a Tutors Reader application addresses a clear gap in the market by providing a comprehensive and user-friendly tutoring platform, which is not currently addressed "
+        },
+        {
+          "id": "card_273457a0cf:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_712ab43bf6#c0\", \"card_77dfb87020#c0\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712"
+        },
+        {
+          "id": "card_273457a0cf:risk",
+          "gold": 5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_712ab43bf6#c0\", \"card_77dfb87020#c0\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712ab43bf6#c1\", \"card_712a"
+        },
+        {
+          "id": "card_273457a0cf:learning",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_712ab43bf6#c0\", \"card_77dfb87020#c0\", \"card_77dfb87020#c1\"], \"reason\": \"The idea of a core Tutors Reader application that turns notes, slides, and past exams into lessons, quizzes, flashcards, and mock exams aligns with the student's goal of a cou"
+        },
+        {
+          "id": "card_bc952658f7:demand_pain",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_37c9b6c440#c0\", \"card_9c8a03e5eb#c0\", \"card_085bf51538#c0\", \"card_5e00283fcb#c0\", \"card_c591b7c6c6#c0\", \"card_073c29182a#c0\", \"card_cc7c22fbbe#c0\"], \"reason\": \"The idea of a step-by-step fuzzing tutorial on GitHub Security Lab is supported by mult"
+        },
+        {
+          "id": "card_bc952658f7:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_37c9b6c440#c0\", \"card_9c8a03e5eb#c0\", \"card_085bf51538#c0\", \"card_5e00283fcb#c0\", \"card_c591b7c6c6#c0\", \"card_073c29182a#c0\", \"card_cc7c22fbbe#c0\"], \"reason\": \"The idea of Fuzzing101 is a step-by-step tutorial on fuzzing, which is a topic that is"
+        },
+        {
+          "id": "card_bc952658f7:differentiation",
+          "gold": 4.5,
+          "pred": 5.0,
+          "error": 0.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_37c9b6c440#c0\", \"card_9c8a03e5eb#c0\", \"card_085bf51538#c0\"], \"reason\": \"The idea of Fuzzing101 provides a step-by-step tutorial on fuzzing, which is a topic not addressed by existing products. The GitHub Security Lab initiative suggests a unique a"
+        },
+        {
+          "id": "card_bc952658f7:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_37c9b6c440#c0\", \"card_9c8a03e5eb#c0\", \"card_085bf51538#c0\", \"card_5e00283fcb#c0\", \"card_c591b7c6c6#c0\", \"card_073c29182a#c0\", \"card_cc7c22fbbe#c0\"], \"reason\": \"The idea is feasible as it can be developed on a laptop with a 5-hour per week commit"
+        },
+        {
+          "id": "card_bc952658f7:risk",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_37c9b6c440\", \"card_9c8a03e5eb\", \"card_085bf51538\", \"card_5e00283fcb\", \"card_c591b7c6c6\", \"card_073c29182a\", \"card_cc7c22fbbe\"], \"reason\": \"The idea of creating a step-by-step fuzzing tutorial is generally safe and does not involve significant ri"
+        },
+        {
+          "id": "card_bc952658f7:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_37c9b6c440#c0\"], \"reason\": \"The GitHubDaily list provides a variety of projects that align with the student's interests and skills, including Java and GitHub, which are relevant to the course project. The step-by-step tutorial on fuzzing is also r"
+        },
+        {
+          "id": "card_4017f587a3:demand_pain",
+          "gold": 1,
+          "pred": 5.0,
+          "error": 4.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_4efb5fa6ff#c0\"], \"reason\": \"Multiple independent sources (Product Hunt) show the recurring problem of a 24/7 AI teammate for paid ad performance, with growth in the last 6 months.\"}"
+        },
+        {
+          "id": "card_4017f587a3:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea of Maxma, a 24/7 AI teammate for paid ad performance, is"
+        },
+        {
+          "id": "card_4017f587a3:differentiation",
+          "gold": 1,
+          "pred": 5.0,
+          "error": 4.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_4efb5fa6ff#c0\"], \"reason\": \"The idea presents a clear, evidenced gap that no existing product addresses, central to the idea.\"}"
+        },
+        {
+          "id": "card_4017f587a3:feasibility",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_4efb5fa6ff#c0\", \"card_4763467e61#c0\", \"card_dfadd4a9bc#c0\"], \"reason\": \"The idea is feasible as it involves a laptop (compute), a portfolio goal, 10 hours per week, skills in Python and React, a team size of 2, and 12 weeks available. The produc"
+        },
+        {
+          "id": "card_4017f587a3:risk",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_4efb5fa6ff#c0\"], \"reason\": \"The product is described as a 24/7 AI teammate for paid ad performance, which aligns with the idea of scaling ad performance. The evidence suggests that the product is designed to handle strategy, creation, and launch,"
+        },
+        {
+          "id": "card_4017f587a3:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 5, \"evidence_ids\": [\"card_4efb5fa6ff#c0\", \"card_4763467e61#c0\", \"card_dfadd4a9bc#c0\", \"card_468f5274d5#c0\", \"card_87ea69c4a0#c0\", \"card_8519d403af#c0\", \"card_87ea69c4a0#c0\", \"card_8519d403af#c0\", \"card_87ea69c4a0#c0\", \"card_87ea69c4a0#c0\", \"card_87ea69c4a0#c0\", \"card_87ea6"
+        },
+        {
+          "id": "card_47ba747d69:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_e888989200#c0\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_47ba747d69:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_e888989200#c0\", \"card_e4dd5e97e5#c0\", \"card_03fcb6a8a2#c0\"], \"reason\": \"The idea of Bebox is not directly competing with any existing tools or products mentioned in the evidence. It is a new concept of a back-end service in a box, which is not a"
+        },
+        {
+          "id": "card_47ba747d69:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e888989200\", \"card_e4dd5e97e5\", \"card_03fcb6a8a2\", \"card_7538406ad6\", \"card_e97e8d84fa\", \"card_763e343ce1\", \"card_9e65a1577b\"], \"reason\": \"All the evidence provided is for similar products that offer a single process for back-end development, whic"
+        },
+        {
+          "id": "card_47ba747d69:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_e888989200#c0\", \"card_03fcb6a8a2#c0\", \"card_7538406ad6#c0\", \"card_e97e8d84fa#c0\", \"card_763e343ce1#c0\", \"card_9e65a1577b#c0\"], \"reason\": \"The idea is feasible as it involves a single process for the back end, which can be implemented on a laptop"
+        },
+        {
+          "id": "card_47ba747d69:risk",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.75, \"evidence_ids\": [\"card_e888989200#c0\", \"card_03fcb6a8a2#c0\", \"card_7538406ad6#c0\", \"card_e97e8d84fa#c0\", \"card_763e343ce1#c0\", \"card_9e65a1577b#c0\"], \"reason\": \"The idea involves self-hosting and self-hosted software, which is not suitable for HN due to the regulated"
+        },
+        {
+          "id": "card_47ba747d69:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e888989200#c0\", \"card_e4dd5e97e5#c0\", \"card_03fcb6a8a2#c0\", \"card_03fcb6a8a2#c0\"], \"reason\": \"The idea of Bebox, a back end in a box, aligns with the profile's goal of a course project and the skills of Java. The evidence provided includes a HN po"
+        },
+        {
+          "id": "card_945d96810b:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1667, \"evidence_ids\": [\"card_1a5d51e8d2#c0\", \"card_1fe8fb2a17#c0\", \"card_b0355f9b70#c0\"], \"reason\": \"No evidence of recurring problem or growth in the last 6 months.\"}"
+        },
+        {
+          "id": "card_945d96810b:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.75, \"evidence_ids\": [\"card_1a5d51e8d2#c0\"], \"reason\": \"The evidence does not support a direct competitor for Platen Reader.\"}"
+        },
+        {
+          "id": "card_945d96810b:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_1a5d51e8d2#c0\", \"card_1fe8fb2a17#c0\", \"card_b0355f9b70#c0\", \"card_5079b5002f#c0\", \"card_7d007189eb#c0\", \"card_88a5daac85#c0\", \"card_02edb15407#c0\", \"card_02edb15407#c0\"], \"reason\": \"All the evidence points to a free and open-source EPUB reader, wh"
+        },
+        {
+          "id": "card_945d96810b:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"The idea is feasible as it is estimated to require 20% of the a"
+        },
+        {
+          "id": "card_945d96810b:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_1a5d51e8d2#c0\", \"card_b0355f9b70#c0\", \"card_5079b5002f#c0\", \"card_7d007189eb#c0\", \"card_88a5daac85#c0\", \"card_02edb15407#c0\", \"card_1fe8fb2a17#c0\", \"card_5079b5002f#c0\", \"card_88a5daac85#c0\", \"card_02edb15407#c0\", \"card_1a5d51e8d2#c0\", \"card_b03"
+        },
+        {
+          "id": "card_945d96810b:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea does not align with the profile's goals, skills, or in"
+        },
+        {
+          "id": "card_3be8eecf06:demand_pain",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"edd3f502f5\"], \"reason\": \"The evidence provides a clear definition of the idea, describing it as an open-source AI coding agent that lives in the terminal, which aligns with the concept of a modern API client that lives in your terminal.\"}"
+        },
+        {
+          "id": "card_3be8eecf06:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_edd3f502f5#c0\", \"card_212cc5c7c9#c0\", \"card_08035bd98d#c0\"], \"reason\": \"The IDEA is unique as it combines the concept of a modern API client that lives in the terminal with the idea of an AI coding agent, which is not a direct competitor found in "
+        },
+        {
+          "id": "card_3be8eecf06:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_edd3f502f5\", \"card_212cc5c7c9\", \"card_08035bd98d\", \"card_3da4c4a707\", \"card_ff1b98d5b0\", \"card_4ad77e437b\", \"card_680f50e02f\"], \"reason\": \"The idea presents a unique concept of an AI-powered terminal-based client for developers, which is not addre"
+        },
+        {
+          "id": "card_3be8eecf06:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea is feasible as it can be developed using the skills an"
+        },
+        {
+          "id": "card_3be8eecf06:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_edd3f502f5#c0\"], \"reason\": \"The idea of an open-source AI coding agent that lives in the terminal aligns with the profile's interests in productivity and skills in Java, which can be beneficial for a course project.\"}"
+        },
+        {
+          "id": "card_3be8eecf06:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_edd3f502f5#c0\", \"card_212cc5c7c9#c0\", \"card_08035bd98d#c0\"], \"reason\": \"The idea provides an open-source AI coding agent that lives in the terminal, which aligns with the student's goal of a course project and interest in productivity. The evidenc"
+        },
+        {
+          "id": "card_a944ba03dd:demand_pain",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 4.5, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_819844584c#c0\", \"card_6584b70895#c2\", \"card_b191148c2b#c0\", \"card_e7c613854f#c0\"], \"reason\": \"The idea mentions tracking advertising across podcasts, which is a recurring problem. There are multiple sources supporting this "
+        },
+        {
+          "id": "card_a944ba03dd:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_01ca88f3a1\", \"card_9bb17aac20\", \"card_4efb5fa6ff\", \"card_16a43c8924\", \"card_7a6e11f89f\", \"card_6c5f63a6db\", \"card_416e54d3c9\"], \"reason\": \"The idea of SpotsNow is not competing with any existing product or service found in the evidence provided."
+        },
+        {
+          "id": "card_a944ba03dd:differentiation",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_01ca88f3a1\", \"card_9bb17aac20\", \"card_4efb5fa6ff\", \"card_16a43c8924\", \"card_7a6e11f89f\", \"card_6c5f63a6db\", \"card_416e54d3c9\"], \"reason\": \"All evidence points to existing products or services, none address the gap of tracking podcast advertising"
+        },
+        {
+          "id": "card_a944ba03dd:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_01ca88f3a1#c0\", \"card_9bb17aac20#c0\", \"card_4efb5fa6ff#c0\", \"card_16a43c8924#c0\", \"card_7a6e11f89f#c0\", \"card_6c5f63a6db#c0\", \"card_416e54d3c9#c0\"], \"reason\": \"The idea is feasible as it involves tracking podcast ads, which can be done using Pyt"
+        },
+        {
+          "id": "card_a944ba03dd:risk",
+          "gold": null,
+          "pred": 1.0,
+          "error": 5.0,
+          "output": "{\"score\": 1, \"confidence\": 0.9, \"evidence_ids\": [\"card_d637a4ef04#c1\", \"card_6afa617863#c0\", \"card_9949e29ce3#c0\", \"card_a870afb0ab#c0\", \"card_2a92e8f73f#c0\"], \"reason\": \"The idea involves tracking advertising across podcasts, which could potentially lead to privacy concerns, as it may require acces"
+        },
+        {
+          "id": "card_a944ba03dd:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_01ca88f3a1#c0\", \"card_9bb17aac20#c0\", \"card_4efb5fa6ff#c0\"], \"reason\": \"The idea of SpotsNow tracks campaign insights across podcasts, which aligns with the profile's goal of a startup and interest in developer tools, finance, Python, ML, and DevO"
+        },
+        {
+          "id": "card_9c9181374c:demand_pain",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 0.95, \"evidence_ids\": [\"card_f26ee3a688#c0\", \"card_0764192845#c0\", \"card_db612bbe29#c0\"], \"reason\": \"The evidence provides multiple sources (three) that describe AI-enhanced language learning platforms, including freelingo, LibreLingo, and eduadapt-ai. These platforms are "
+        },
+        {
+          "id": "card_9c9181374c:competition",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_f26ee3a688\", \"card_0764192845\", \"card_db612bbe29\", \"card_cd21de0051\", \"card_f108b1efc4\", \"card_cddde0c667\", \"card_b5ca8ed873\"], \"reason\": \"The IDEA is highly innovative and combines practical language practice, learning habits, AI assistance, and "
+        },
+        {
+          "id": "card_9c9181374c:differentiation",
+          "gold": 2.5,
+          "pred": 5.0,
+          "error": 2.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_f26ee3a688#c0\"], \"reason\": \"The idea introduces a unique combination of practical language practice, learning habits, AI assistance, and social interaction, which is not addressed by existing products.\"}"
+        },
+        {
+          "id": "card_9c9181374c:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_f26ee3a688#c0\", \"card_0764192845#c0\", \"card_db612bbe29#c0\"], \"reason\": \"The idea combines practical language practice, learning habits, AI assistance, and social interaction, which are all feasible with the given compute and skills. The project "
+        },
+        {
+          "id": "card_9c9181374c:risk",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_f26ee3a688\", \"card_0764192845\", \"card_db612bbe29\", \"card_cd21de0051\", \"card_f108b1efc4\", \"card_cddde0c667\", \"card_b5ca8ed873\"], \"reason\": \"The idea combines AI and language learning, which is a growing field. The platform is open-source and self"
+        },
+        {
+          "id": "card_9c9181374c:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 4, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"The idea combines practical language practice, learning habits, A"
+        },
+        {
+          "id": "card_5e3363298a:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_172b295d71#c1\", \"card_172b295d71#c0\", \"card_f297ee04fb#c0\", \"card_7b0712627f#c0\", \"card_04b1654f5f#c0\", \"card_a58dba5449#c0\", \"card_17a4ad2c30#c0\", \"card_172b295d71#c0\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_5e3363298a:competition",
+          "gold": 2,
+          "pred": 5.0,
+          "error": 3.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_172b295d71#c1\", \"card_172b295d71#c0\", \"card_f297ee04fb#c0\", \"card_7b0712627f#c0\", \"card_04b1654f5f#c0\", \"card_a58dba5449#c0\", \"card_17a4ad2c30#c0\", \"card_172b295d71#c0\"], \"reason\": \"The IDEA is a platform for authoring, scheduling, and monitoring "
+        },
+        {
+          "id": "card_5e3363298a:differentiation",
+          "gold": 1.5,
+          "pred": 5.0,
+          "error": 3.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_172b295d71#c1\", \"card_172b295d71#c0\", \"card_f297ee04fb#c0\", \"card_7b0712627f#c0\", \"card_04b1654f5f#c0\", \"card_a58dba5449#c0\", \"card_17a4ad2c30#c0\", \"card_172b295d71#c0\"], \"reason\": \"The idea introduces a new low-code platform (IlloBuilder) that su"
+        },
+        {
+          "id": "card_5e3363298a:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_d637a4ef04#c1\", \"card_6afa617863#c0\", \"card_9949e29ce3#c0\", \"card_a870afb0ab#c0\", \"card_2a92e8f73f#c0\"], \"reason\": \"The idea of using Apache Airflow for a developer tool project is feasible as it is a well-known platform that can be used for sch"
+        },
+        {
+          "id": "card_5e3363298a:risk",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"The idea involves using a platform for scheduling and monitorin"
+        },
+        {
+          "id": "card_5e3363298a:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_172b295d71#c1\", \"card_172b295d71#c0\", \"card_f297ee04fb#c0\"], \"reason\": \"The idea of Apache Airflow aligns with the student's goals of being a developer, having a team size of 3, and having 16 weeks available. It covers skills like Python, ML, and "
+        },
+        {
+          "id": "card_62c84741f6:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"No evidence of recurring problem or growth in the last 6 months"
+        },
+        {
+          "id": "card_62c84741f6:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 4, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea of Drawdy, a fast, extensible whiteboard for people and "
+        },
+        {
+          "id": "card_62c84741f6:differentiation",
+          "gold": 2.5,
+          "pred": 5.0,
+          "error": 2.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e5a251078a#c0\", \"card_04724a457b#c0\"], \"reason\": \"Drawdy addresses a clear gap in the market by combining a fast, extensible whiteboard for people with AI capabilities, which no existing product does.\"}"
+        },
+        {
+          "id": "card_62c84741f6:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_e5a251078a#c0\", \"card_04724a457b#c0\"], \"reason\": \"The idea is feasible as it involves using a laptop for the compute and the student has skills in Python and React. The project is also open-source, which is a good indicator of the feasibility.\"}"
+        },
+        {
+          "id": "card_62c84741f6:risk",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea involves AI and music generation, which are not direct"
+        },
+        {
+          "id": "card_62c84741f6:learning",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e5a251078a#c0\", \"card_04724a457b#c0\"], \"reason\": \"The idea introduces a fast, extensible whiteboard tool that can be used by people and AI, which aligns with the goal of a portfolio. The project also includes an open-source whiteboard AI tutor wit"
+        },
+        {
+          "id": "card_50405b99c1:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_8ee04958c0#c0\", \"card_405edefb14#c0\", \"card_e170dfe8bd#c0\", \"card_2139a63b2c#c0\", \"card_78338b493f#c0\", \"card_0efdce19f0#c0\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_50405b99c1:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_8ee04958c0#c0\"], \"reason\": \"AutoHotkey is not directly competing with any known tools, as it is a scripting utility for Windows that is not mentioned in the provided evidence.\"}"
+        },
+        {
+          "id": "card_50405b99c1:differentiation",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"All evidence points to existing products or services, none addr"
+        },
+        {
+          "id": "card_50405b99c1:feasibility",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_8ee04958c0#c0\"], \"reason\": \"The idea of using AutoHotkey for course project is feasible as it is a scripting utility for Windows, which can be run on a laptop. The student has a goal of 5 hours per week, which is within the available hours. The st"
+        },
+        {
+          "id": "card_50405b99c1:risk",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_8ee04958c0#c0\", \"card_405edefb14#c0\", \"card_e170dfe8bd#c0\"], \"reason\": \"The idea of using AutoHotkey for course project goals is not inherently risky. However, the lack of evidence supporting the feasibility and potential risks associated with u"
+        },
+        {
+          "id": "card_50405b99c1:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_8ee04958c0#c0\", \"card_405edefb14#c0\", \"card_e170dfe8bd#c0\", \"card_2139a63b2c#c0\", \"card_78338b493f#c0\", \"card_5bd14f859b#c0\", \"card_0efdce19f0#c0\"], \"reason\": \"The idea focuses on AutoHotkey, which is a scripting utility for Windows, and does no"
+        },
+        {
+          "id": "card_db716a59d5:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_f20f02896b#c0\", \"card_17b935c33d#c0\", \"card_e31fa6f7e7#c0\", \"card_2db11fa62b#c0\", \"card_709698469a#c0\", \"card_c37e65a8fa#c0\", \"card_c37e65a8fa#c2\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_db716a59d5:competition",
+          "gold": 2.0,
+          "pred": 5.0,
+          "error": 3.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"Cloudflare Drop is not found in the knowledge base, and it is a direct competitor to Vercel Drop, which is a small direct competitor.\"}"
+        },
+        {
+          "id": "card_db716a59d5:differentiation",
+          "gold": 1,
+          "pred": 0.0,
+          "error": 1.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_f20f02896b#c0\", \"card_17b935c33d#c0\", \"card_e31fa6f7e7#c0\", \"card_2db11fa62b#c0\", \"card_709698469a#c0\", \"card_c37e65a8fa#c0\", \"card_c37e65a8fa#c2\"], \"reason\": \"All evidence supports that the idea is a copy of an existing product.\"}"
+        },
+        {
+          "id": "card_db716a59d5:feasibility",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea is feasible as it runs on the student's compute (free_gpu), all core skills are present (python, ml, devops), and it runs on the student's browser.\"}"
+        },
+        {
+          "id": "card_db716a59d5:risk",
+          "gold": 4.5,
+          "pred": 3.0,
+          "error": 1.5,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_f20f02896b#c0\", \"card_17b935c33d#c0\", \"card_e31fa6f7e7#c0\", \"card_2db11fa62b#c0\", \"card_709698469a#c0\", \"card_c37e65a8fa#c0\", \"card_c37e65a8fa#c2\", \"card_709698469a#c2\"], \"reason\": \"The idea involves deploying files to Cloudflare, which could po"
+        },
+        {
+          "id": "card_db716a59d5:learning",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea teaches several skills the student wants, including developer tools, finance, and Python, ML, and DevOps. It also makes a strong, demoable CV project by providing a live example of deploying a file or folder on"
+        },
+        {
+          "id": "card_417df9fea1:demand_pain",
+          "gold": 2,
+          "pred": 5.0,
+          "error": 3.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\"], \"reason\": \"The idea of a lightweight, no-fuss Hacker News client for the terminal is recurring, with growth in the last 6 months, as evidenced by multiple sources on Hacker News, Hup, an"
+        },
+        {
+          "id": "card_417df9fea1:competition",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"The idea of a lightweight, no-fuss Hacker News client for the terminal is not found in "
+        },
+        {
+          "id": "card_417df9fea1:differentiation",
+          "gold": 1.5,
+          "pred": 5.0,
+          "error": 3.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"The idea presents a unique solution (a lightweight, no-fuss Hacker News client for the "
+        },
+        {
+          "id": "card_417df9fea1:feasibility",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 100, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"The idea is feasible as it can be developed using a laptop with Java skills, and runs"
+        },
+        {
+          "id": "card_417df9fea1:risk",
+          "gold": 5,
+          "pred": 5.0,
+          "error": 0.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"All evidence supports a score of 5, as it is a lightweight, no-fuss client for Hacker "
+        },
+        {
+          "id": "card_417df9fea1:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea focuses on a terminal-based Hacker News client, which "
+        },
+        {
+          "id": "card_d752d52509:demand_pain",
+          "gold": 1,
+          "pred": 5.0,
+          "error": 4.0,
+          "output": "{\"score\": 5, \"confidence\": 0.9, \"evidence_ids\": [\"card_e820947671#c0\"], \"reason\": \"The evidence shows that Google Workspace CLI is a CLI for Google Workspace APIs, which is a recurring problem and has been growing in recent months.\"}"
+        },
+        {
+          "id": "card_d752d52509:competition",
+          "gold": 2,
+          "pred": 5.0,
+          "error": 3.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e820947671#c0\", \"card_212cc5c7c9#c0\", \"card_b5eda19436#c0\"], \"reason\": \"The IDEA is unique as it is a CLI for Google Workspace APIs, which is not a direct competitor found in the knowledge base. It is also not a small direct competitor, as it is n"
+        },
+        {
+          "id": "card_d752d52509:differentiation",
+          "gold": 1.5,
+          "pred": 5.0,
+          "error": 3.5,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_e820947671#c0\"], \"reason\": \"The idea introduces a CLI for Google Workspace APIs, which is a clear gap not addressed by existing products.\"}"
+        },
+        {
+          "id": "card_d752d52509:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_e820947671#c0\", \"card_212cc5c7c9#c0\", \"card_b5eda19436#c0\"], \"reason\": \"The idea is feasible as it can be developed using free GPU compute, and the student has skills in Python, ML, and DevOps. The project can be built using the Google Workspace"
+        },
+        {
+          "id": "card_d752d52509:risk",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_0f9145b3ed#c0\", \"card_cb1a8787bc#c0\", \"card_f7c503b388#c0\"], \"reason\": \"The idea involves using a CLI for Google Workspace APIs, which could potentially expose sensitive data or heavily depend on one platform's API or terms"
+        },
+        {
+          "id": "card_d752d52509:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 4, \"evidence_ids\": [\"card_e820947671#c0\", \"card_212cc5c7c9#c0\", \"card_b5eda19436#c0\", \"card_d747ecb589#c0\", \"card_40b1bb8d31#c0\", \"card_8268e36693#c0\", \"card_909786c769#c1\", \"card_5464944666#c0\", \"card_5464944666#c1\", \"card_5464944666#c2\", \"card_5464944666#c3\", \"card_54649"
+        },
+        {
+          "id": "card_1ecffff4df:demand_pain",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_49772044df#c0\", \"card_8ac821f6a2#c0\", \"card_1360ce313c#c0\", \"card_afe54cbe36#c0\", \"card_47cec2b8e4#c0\", \"card_67a36b7823#c0\", \"card_3da4c4a707#c0\"], \"reason\": \"The idea of a testing playground that encourages good testing practices is supported by"
+        },
+        {
+          "id": "card_1ecffff4df:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea of a testing playground is not directly competing with"
+        },
+        {
+          "id": "card_1ecffff4df:differentiation",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_49772044df#c0\", \"card_8ac821f6a2#c0\", \"card_1360ce313c#c0\"], \"reason\": \"The idea of a testing playground that encourages good testing practices addresses a gap in existing products by providing a comprehensive and user-friendly environment for tes"
+        },
+        {
+          "id": "card_1ecffff4df:feasibility",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_49772044df#c0\", \"card_8ac821f6a2#c0\", \"card_1360ce313c#c0\"], \"reason\": \"The idea of a testing playground that encourages good testing practices is feasible. The student has a laptop, which is sufficient for the project. The skills of Python and Re"
+        },
+        {
+          "id": "card_1ecffff4df:risk",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_6584b70895#c2\", \"card_b191148c2b#c0\", \"card_e7c613854f#c0\"], \"reason\": \"The idea of a testing playground that encourages good testing practices is generally safe and does not involve any significant legal, privacy, safety, "
+        },
+        {
+          "id": "card_1ecffff4df:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 4.5, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_819844584c#c0\", \"card_6584b70895#c2\", \"card_69da7e090d#c0\", \"card_b191148c2b#c0\", \"card_e7c613854f#c0\"], \"reason\": \"The idea of a testing playground that encourages good testing practices aligns with the profile's goals of "
+        },
+        {
+          "id": "card_86778b7ecd:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_dea2185724#c1\", \"card_dea2185724#c0\", \"card_c178d03072#c0\", \"card_2e07aef14a#c0\", \"card_9d8c49e258#c0\", \"card_919952e088#c0\", \"card_a5569d4668#c0\"], \"reason\": \"No evidence of the problem.\"}"
+        },
+        {
+          "id": "card_86778b7ecd:competition",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_dea2185724#c1\", \"card_dea2185724#c0\", \"card_c178d03072#c0\"], \"reason\": \"The provided evidence does not support any direct competitor for Silex.\"}"
+        },
+        {
+          "id": "card_86778b7ecd:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"The idea presents a unique and innovative approach to creating st"
+        },
+        {
+          "id": "card_86778b7ecd:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_dea2185724#c1\", \"card_dea2185724#c0\", \"card_c178d03072#c0\", \"card_2e07aef14a#c0\", \"card_9d8c49e258#c0\", \"card_919952e088#c0\", \"card_a5569d4668#c0\"], \"reason\": \"The idea of using Silex for creating static sites with dynamic data is feasible given"
+        },
+        {
+          "id": "card_86778b7ecd:risk",
+          "gold": 4,
+          "pred": 3.0,
+          "error": 1.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_dea2185724#c1\", \"card_dea2185724#c0\", \"card_c178d03072#c0\", \"card_2e07aef14a#c0\", \"card_9d8c49e258#c0\", \"card_919952e088#c0\", \"card_a5569d4668#c0\"], \"reason\": \"The idea involves using a static site generator tool (Silex) and a static analysis to"
+        },
+        {
+          "id": "card_86778b7ecd:learning",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_ed02c4ad90#c0\", \"card_819844584c#c0\", \"card_6584b70895#c2\", \"card_69da7e090d#c0\", \"card_b191148c2b#c0\", \"card_e7c613854f#c0\"], \"reason\": \"The idea of creating a static site with dynamic data using Silex aligns with the profile's goals of startup"
+        },
+        {
+          "id": "card_841bb79dec:demand_pain",
+          "gold": 1.5,
+          "pred": 0.0,
+          "error": 1.5,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [], \"reason\": \"No evidence of recurring problem or growth in demand.\"}"
+        },
+        {
+          "id": "card_841bb79dec:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_bdd984b806#c0\", \"card_674bdc360e#c1\", \"card_b77d01b4c2#c0\"], \"reason\": \"The idea of Dedistock is directly competing with the cheapest CPU Vms, AI tools that run in browser via WebGPU with no uploads, and GameFound, which are all direct competitors"
+        },
+        {
+          "id": "card_841bb79dec:differentiation",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"All evidence points to a different product or service, not a di"
+        },
+        {
+          "id": "card_841bb79dec:feasibility",
+          "gold": 0.5,
+          "pred": 0.0,
+          "error": 0.5,
+          "output": "{\"score\": 0, \"confidence\": 0, \"evidence_ids\": [\"card_bdd984b806#c0\"], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:risk",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_bdd984b806\", \"card_674bdc360e\", \"card_b77d01b4c2\", \"card_e46ffdf243\", \"card_8f3e1b9212\", \"card_8082cea815\", \"card_eeeae72531\"], \"reason\": \"The idea involves ordering cheap dedicated servers, which may pose risks such as data security, privacy co"
+        },
+        {
+          "id": "card_841bb79dec:learning",
+          "gold": 2,
+          "pred": 3.0,
+          "error": 1.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_bdd984b806\", \"card_674bdc360e\", \"card_b77d01b4c2\", \"card_e46ffdf243\", \"card_8f3e1b9212\", \"card_8082cea815\", \"card_eeeae72531\"], \"reason\": \"The idea focuses on a portfolio project, which is not aligned with the profile's goal of learning and skil"
+        },
+        {
+          "id": "card_79b9cc7e5c:demand_pain",
+          "gold": 1.5,
+          "pred": 0.0,
+          "error": 1.5,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_34aa13c855#c0\", \"card_ee9a16b1a3#c0\", \"card_cc5d4a1014#c0\"], \"reason\": \"No evidence of recurring problem or growth in the last 6 months related to AI-era RCE vulnerabilities.\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_34aa13c855\", \"card_ee9a16b1a3\", \"card_cc5d4a1014\", \"card_763e343ce1\", \"card_909786c769\", \"card_a4e52b56c2\", \"card_79f1a9c60a\"], \"reason\": \"The IDEA is a catalog of named AI-era RCE vulns, which is not a direct competitor in the knowledge base but "
+        },
+        {
+          "id": "card_79b9cc7e5c:differentiation",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.9, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"All evidence points to a product that is either a copy of an ex"
+        },
+        {
+          "id": "card_79b9cc7e5c:feasibility",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_a30631ecdb#c0\", \"card_85a36cb604#c0\", \"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The idea is feasible as it involves creating a catalog of named"
+        },
+        {
+          "id": "card_79b9cc7e5c:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_34aa13c855#c0\", \"card_ee9a16b1a3#c0\", \"card_cc5d4a1014#c0\", \"card_763e343ce1#c0\", \"card_909786c769#c1\", \"card_a4e52b56c2#c1\", \"card_79f1a9c60a#c0\"], \"reason\": \"The idea presents a catalog of named AI-era RCE vulnerabilities, which is a significa"
+        },
+        {
+          "id": "card_79b9cc7e5c:learning",
+          "gold": 2,
+          "pred": 3.0,
+          "error": 1.0,
+          "output": "{\"score\": 3, \"confidence\": 0.9, \"evidence_ids\": [\"card_34aa13c855#c0\", \"card_ee9a16b1a3#c0\", \"card_cc5d4a1014#c0\"], \"reason\": \"The idea is to create a catalog of named AI-era RCE vulnerabilities, which is a relevant skill for the profile's interests in developer tools and AI coding. The profile has "
+        },
+        {
+          "id": "card_32e0edbfe9:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_06ce023901#c0\", \"card_ed02c4ad90#c0\", \"card_0f9145b3ed#c0\", \"card_47b57b00d8#c4\", \"card_47b57b00d8#c0\", \"card_cb1a8787bc#c0\", \"card_b7c0a88a78#c0\", \"card_f7c503b388#c0\"], \"reason\": \"No evidence of recurring problem or growth in demand_pain.\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_61628e1cfe#c0\"], \"reason\": \"The evidence shows that the idea is a curated list of companies that offer their services for free to Open Source projects, which is a popular marketing tool and add-on used by 10,000+ of the top e-commerce stores.\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:differentiation",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_61628e1cfe#c0\", \"card_69da7e090d#c0\", \"card_07b9d5c6bb#c0\"], \"reason\": \"The idea of an awesome-ecommerce-stack addresses a gap in the market by providing popular marketing tools and add-ons used by 10,000+ of the top e-commerce stores, which is no"
+        },
+        {
+          "id": "card_32e0edbfe9:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_61628e1cfe#c0\", \"card_69da7e090d#c0\", \"card_07b9d5c6bb#c0\", \"card_5e00283fcb#c1\", \"card_197759cc3c#c0\", \"card_d287d451bd#c0\", \"card_2b226d79ae#c0\"], \"reason\": \"The idea is feasible as it involves popular marketing tools and add-ons used by 10,00"
+        },
+        {
+          "id": "card_32e0edbfe9:risk",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_61628e1cfe#c0\", \"card_69da7e090d#c0\", \"card_07b9d5c6bb#c0\", \"card_5e00283fcb#c1\", \"card_197759cc3c#c0\", \"card_d287d451bd#c0\", \"card_2b226d79ae#c0\"], \"reason\": \"The idea is based on popular marketing tools and add-ons used by 10,000+ of the top e-"
+        },
+        {
+          "id": "card_32e0edbfe9:learning",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_61628e1cfe#c0\"], \"reason\": \"The idea provides a comprehensive list of popular marketing tools and add-ons used by e-commerce stores, which aligns with the student's goal of a startup and interest in developer tools and finance. The profile also me"
+        },
+        {
+          "id": "card_e27fc8747c:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\": 0, \"confidence\": 0.1, \"evidence_ids\": [\"card_909786c769#c0\"], \"reason\": \"No evidence of recurring problem or growth in complaints.\"}"
+        },
+        {
+          "id": "card_e27fc8747c:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_909786c769#c0\"], \"reason\": \"The evidence directly supports the idea by mentioning 3,000+ reusable AI agent skills for Claude Code, Codex, Cursor and Gemini CLI, indicating a large number of direct competitors.\"}"
+        },
+        {
+          "id": "card_e27fc8747c:differentiation",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 1, \"evidence_ids\": [\"card_909786c769#c0\"], \"reason\": \"The evidence strongly indicates that the idea is for a product that addresses a clear gap in the market by providing a comprehensive set of AI agent skills for Claude Code, Codex, and other agents, which no existing pro"
+        },
+        {
+          "id": "card_e27fc8747c:feasibility",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_909786c769#c0\", \"card_b145c01d75#c0\", \"card_2c650dc340#c0\", \"card_1be7015b57#c0\", \"card_c8e96d025b#c0\", \"card_294bad98dc#c1\", \"card_291527d2e1#c1\"], \"reason\": \"The idea is feasible as it involves embedding AI agents as a collaborator in an Obsidi"
+        },
+        {
+          "id": "card_e27fc8747c:risk",
+          "gold": 3,
+          "pred": 5.0,
+          "error": 2.0,
+          "output": "{\"score\": 5, \"confidence\": 10, \"evidence_ids\": [\"card_909786c769#c0\", \"card_b145c01d75#c0\", \"card_2c650dc340#c0\", \"card_1be7015b57#c0\", \"card_c8e96d025b#c0\", \"card_294bad98dc#c1\", \"card_291527d2e1#c1\"], \"reason\": \"The idea presents a comprehensive and well-structured plugin for AI collaboration in O"
+        },
+        {
+          "id": "card_e27fc8747c:learning",
+          "gold": 4,
+          "pred": 5.0,
+          "error": 1.0,
+          "output": "{\"score\": 5, \"confidence\": 4, \"evidence_ids\": [\"card_909786c769#c0\", \"card_b145c01d75#c0\", \"card_2c650dc340#c0\", \"card_1be7015b57#c0\", \"card_c8e96d025b#c0\", \"card_294bad98dc#c1\", \"card_291527d2e1#c1\"], \"reason\": \"The idea provides a comprehensive solution with a wide range of skills and a strong, de"
+        }
+      ]
+    },
+    {
+      "model": "fine-tuned (LoRA)",
+      "n": 132,
+      "mae": 1.614,
+      "within_1": 0.667,
+      "valid_json": 0.992,
+      "real_ids": 0.992,
+      "latency_ms": 5662.5,
+      "cost_per_score_usd": 0.0,
+      "rows": [
+        {
+          "id": "card_add11d6ca4:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_2833b08538#c0\", \"card_3722d1ca48#c0\", \"card_2833b08538#c1\", \"card_1360ce313c#c0\", \"card_073c29182a#c0\", \"card_c474b15f26#c0\"], \"reason\": \"The student has the required skills (Python, ML, DevOps) and the compute is free GPU, fitting the 80-100% e"
+        },
+        {
+          "id": "card_add11d6ca4:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:feasibility",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_7d792afc7d#c6\", \"card_7d792afc7d#c5\", \"card_7d792afc7d#c1\", \"card_0b9233e480#c0\", \"card_702e2a2314#c1\", \"card_e8298ea58e#c0\"], \"reason\": \"The student has limited compute (laptop) and only 10 hours/week (120 hours total) for a 12-week project. Th"
+        },
+        {
+          "id": "card_3ea54a743d:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:learning",
+          "gold": 3.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_712ab43bf6#c0\"], \"reason\": \"The idea involves building a self-hosted AI tutor application, which is a complex but not extremely resource-intensive task. The student has Java skills and 5 hours/week, fitting the 80-100% effort range. The evidence"
+        },
+        {
+          "id": "card_273457a0cf:risk",
+          "gold": 5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:learning",
+          "gold": 3,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:differentiation",
+          "gold": 4.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:learning",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_37c9b6c440#c0\"], \"reason\": \"The idea is a step-by-step fuzzing tutorial, which is a specific skill that the student has (Java) and is likely to be familiar with. However, the evidence shows that the student has only Java skills and no other rele"
+        },
+        {
+          "id": "card_4017f587a3:demand_pain",
+          "gold": 1,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_4017f587a3:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_4017f587a3:differentiation",
+          "gold": 1,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_4017f587a3:feasibility",
+          "gold": 3,
+          "pred": 2.0,
+          "error": 1.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_4efb5fa6ff#c0\"], \"reason\": \"The idea requires building a 24/7 AI teammate for paid ad performance, which is a complex task involving AI engineering, ad targeting, and integration with ad platforms. The student has only 10 hours/week (120 hours t"
+        },
+        {
+          "id": "card_4017f587a3:risk",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_4efb5fa6ff#c0\"], \"reason\": \"The idea involves AI teammate for paid ads, which is a standard AI integration for marketing tools. There are no indications of regulated domains, personal data handling, or platform dependency issues. The evidence sh"
+        },
+        {
+          "id": "card_4017f587a3:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:risk",
+          "gold": null,
+          "pred": 1.0,
+          "error": 5.0,
+          "output": "{\"score\": 1, \"confidence\": 0.9, \"evidence_ids\": [\"card_edd3f502f5#c0\"], \"reason\": \"The idea involves posting content, which is a regulated domain (health, finance, minors) without a compliance plan.\"}"
+        },
+        {
+          "id": "card_3be8eecf06:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_01ca88f3a1#c0\", \"card_9bb17aac20#c0\", \"card_4efb5fa6ff#c0\", \"card_16a43c8924#c0\", \"card_7a6e11f89f#c0\", \"card_6c5f63a6db#c0\", \"card_416e54d3c9#c0\"], \"reason\": \"The idea requires building a platform to track and analyze advertising across podcast"
+        },
+        {
+          "id": "card_a944ba03dd:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:learning",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_01ca88f3a1#c0\", \"card_9bb17aac20#c0\", \"card_4efb5fa6ff#c0\"], \"reason\": \"The idea involves tracking podcast ads, which is a specific domain that may not align closely with the student's broader developer tools or finance interests. The evidence s"
+        },
+        {
+          "id": "card_9c9181374c:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:competition",
+          "gold": 3,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:differentiation",
+          "gold": 2.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_f26ee3a688#c0\"], \"reason\": \"The idea involves building an AI-enhanced community English learning platform, which requires significant ML and DevOps skills. The student has Python and ML skills, and the evidence shows existing open\u2011source platfor"
+        },
+        {
+          "id": "card_9c9181374c:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:competition",
+          "gold": 2,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:differentiation",
+          "gold": 1.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:feasibility",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_d637a4ef04#c1\"], \"reason\": \"The idea involves building a workflow scheduling platform, which requires significant backend development and orchestration logic. The student has only 20 hours/week (160 total) and a team of 3, leaving insufficient t"
+        },
+        {
+          "id": "card_5e3363298a:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:differentiation",
+          "gold": 2.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_e5a251078a#c0\", \"card_04724a457b#c0\"], \"reason\": \"The idea involves building a fast, extensible whiteboard for people and AI, which aligns with the student's interests in education and AI. The student has skills in Python and React, which are su"
+        },
+        {
+          "id": "card_62c84741f6:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:feasibility",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_8ee04958c0#c0\"], \"reason\": \"The student has only 40 total hours (80 hours total / 2) and no evidence of existing AutoHotkey projects or skills, indicating the effort is close to the available time and likely requires learning a new scripting lan"
+        },
+        {
+          "id": "card_50405b99c1:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_db716a59d5:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_db716a59d5:competition",
+          "gold": 2.0,
+          "pred": 4.0,
+          "error": 2.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea is a direct competitor to Vercel Drop, which is a small, active product with a live feature. There are no other large, dominant competitors in the space.\"}"
+        },
+        {
+          "id": "card_db716a59d5:differentiation",
+          "gold": 1,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_db716a59d5:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea involves deploying a folder to Cloudflare, which is a cloud service, and the student has skills in Python, ML, and DevOps. The evidence shows that Vercel has a similar feature, indicating that the core concep"
+        },
+        {
+          "id": "card_db716a59d5:risk",
+          "gold": 4.5,
+          "pred": 4.0,
+          "error": 0.5,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea involves deploying files to Cloudflare, which is a standard developer tool for static and static+React/JS projects. There are no indications of sensitive personal data, regulated domains, or platform dependen"
+        },
+        {
+          "id": "card_db716a59d5:learning",
+          "gold": 4,
+          "pred": 2.0,
+          "error": 2.0,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea involves deploying files to Cloudflare, which is a different cloud provider than Vercel. While it teaches developer tools and possibly DevOps skills, it does not align with the student's goal of building a st"
+        },
+        {
+          "id": "card_417df9fea1:demand_pain",
+          "gold": 2,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_417df9fea1:competition",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"The idea of a lightweight, no-fuss Hacker News client for the terminal is a niche fea"
+        },
+        {
+          "id": "card_417df9fea1:differentiation",
+          "gold": 1.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_417df9fea1:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_04a336481d#c0\", \"card_b0355f9b70#c0\", \"card_67305ab224#c0\", \"card_4164874e0b#c0\", \"card_ac0a79c5a3#c0\", \"card_acdfe57413#c0\", \"card_3be8eecf06#c0\"], \"reason\": \"The student has 40 total hours (5/week * 8 weeks) and 1 Java skill. Evidence shows ex"
+        },
+        {
+          "id": "card_417df9fea1:risk",
+          "gold": 5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_417df9fea1:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:demand_pain",
+          "gold": 1,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:competition",
+          "gold": 2,
+          "pred": 4.0,
+          "error": 2.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_e820947671#c0\", \"card_212cc5c7c9#c0\", \"card_b5eda19436#c0\"], \"reason\": \"The idea of a community CLI for Google Workspace APIs is a niche product that appears to have only a few direct competitors, fitting the criteria of one or two small direct "
+        },
+        {
+          "id": "card_d752d52509:differentiation",
+          "gold": 1.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_e820947671#c0\", \"card_212cc5c7c9#c0\", \"card_b5eda19436#c0\"], \"reason\": \"The idea requires building a CLI for Google Workspace APIs, which is a standard developer tool category. The student has Python, ML, and DevOps skills, and has 160 total hou"
+        },
+        {
+          "id": "card_d752d52509:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:differentiation",
+          "gold": 3,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_49772044df#c0\"], \"reason\": \"The idea requires building a DOM testing playground, which is a specific testing tool. The evidence shows that 'karate' is a test automation tool that focuses on DOM testing, indicating that building a similar playgro"
+        },
+        {
+          "id": "card_1ecffff4df:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:demand_pain",
+          "gold": 1.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:feasibility",
+          "gold": 0.5,
+          "pred": 2.0,
+          "error": 1.5,
+          "output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_bdd984b806#c0\"], \"reason\": \"The idea requires building a dedicated server order platform, which is a complex backend system that the student lacks the skills for and likely needs a significant amount of compute. The evidence shows that Hetzner i"
+        },
+        {
+          "id": "card_841bb79dec:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:learning",
+          "gold": 2,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:demand_pain",
+          "gold": 1.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:learning",
+          "gold": 2,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": ""
+        },
+        {
+          "id": "card_32e0edbfe9:risk",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_61628e1cfe#c0\"], \"reason\": \"The idea involves popular marketing tools and add-ons for e-commerce, which is a standard developer tool category with no specific legal, privacy, safety, or platform-dependency concerns. The evidence shows a curated "
+        },
+        {
+          "id": "card_32e0edbfe9:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:differentiation",
+          "gold": 3,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:feasibility",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_909786c769#c0\", \"card_2c650dc340#c0\", \"card_1be7015b57#c0\", \"card_294bad98dc#c1\", \"card_291527d2e1#c1\"], \"reason\": \"The student has 160 total hours (20/week * 8 weeks) and 3 open-source plugins (3,000+ skills) that can be integrated into an Obsi"
+        },
+        {
+          "id": "card_e27fc8747c:risk",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\": 4, \"confidence\": 0.9, \"evidence_ids\": [\"card_909786c769#c0\", \"card_2c650dc340#c0\", \"card_1be7015b57#c0\", \"card_294bad98dc#c1\", \"card_291527d2e1#c1\"], \"reason\": \"The idea involves embedding AI agents (Claude Code, Codex, etc.) as collaborators in a developer tool (Obsidian vault). There are"
+        },
+        {
+          "id": "card_e27fc8747c:learning",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        }
+      ]
+    },
+    {
+      "model": "hosted model",
+      "n": 132,
+      "mae": 1.481,
+      "within_1": 0.689,
+      "valid_json": 1.0,
+      "real_ids": 0.841,
+      "latency_ms": 8992.6,
+      "cost_per_score_usd": 0.000131,
+      "rows": [
+        {
+          "id": "card_add11d6ca4:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_add11d6ca4:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.78,\"evidence_ids\":[\"card_e1947c99aa#c0\",\"card_1360ce313c#c0\"],\"reason\":\"The student has 320 hours available; building a Lighthouse-like tool will likely require learning Node.js/web tooling, but core skills in Python, ML, and DevOps cover automation and performance analysis"
+        },
+        {
+          "id": "card_add11d6ca4:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.9,\"evidence_ids\":[],\"reason\":\"The idea involves automated web performance auditing and best practices, which does not involve personal data, regulated domains, or platform\u2011specific dependencies that raise legal, privacy, safety, or compliance concerns.\"}"
+        },
+        {
+          "id": "card_add11d6ca4:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:competition",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\":3,\"confidence\":0.7,\"evidence_ids\":[\"card_b98f0699b0#c2\",\"card_d4ea0211e8#c0\",\"card_0327766b09#c0\"],\"reason\":\"There are a few existing projects related to decentralized or distributed computing environments (e.g., Plan 9-inspired environment on GitHub Pages, Vagrant for dev environments, sur"
+        },
+        {
+          "id": "card_3ea54a743d:differentiation",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\":3,\"confidence\":0.7,\"evidence_ids\":[\"card_b98f0699b0#c2\",\"card_d4ea0211e8#c0\",\"card_0327766b09#c0\"],\"reason\":\"Existing projects like a Plan\u202f9\u2011inspired environment on GitHub Pages, Vagrant, and SurrealDB address decentralized or distributed computing, but they target specific runtimes or data"
+        },
+        {
+          "id": "card_3ea54a743d:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3ea54a743d:learning",
+          "gold": 3.5,
+          "pred": 3.0,
+          "error": 0.5,
+          "output": "{\"score\":3,\"confidence\":0.8,\"evidence_ids\":[\"card_b98f0699b0#c2\",\"card_b98f0699b0#c0\",\"card_34a33631eb#c0\"],\"reason\":\"The evidence shows existing projects on decentralized/distributed computing and a React-based SDK, which provide useful but not extensive new skills for the student\u2019s portfolio. The "
+        },
+        {
+          "id": "card_273457a0cf:demand_pain",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\":2,\"confidence\":0.8,\"evidence_ids\":[\"card_712ab43bf6#c0\",\"card_77dfb87020#c0\"],\"reason\":\"Two GitHub projects mention AI tutoring needs, but evidence is limited to a single platform and lacks multiple independent sources or clear growth trends.\"}"
+        },
+        {
+          "id": "card_273457a0cf:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_273457a0cf:feasibility",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\":2,\"confidence\":0.7,\"evidence_ids\":[\"card_712ab43bf6#c0\",\"card_77dfb87020#c0\"],\"reason\":\"Existing open\u2011source AI tutor projects (e.g., aula, ai\u2011tutor) provide a ready base, reducing implementation effort. However the student only knows Java, while the referenced projects use Python/fastapi a"
+        },
+        {
+          "id": "card_273457a0cf:risk",
+          "gold": 5,
+          "pred": 3.0,
+          "error": 2.0,
+          "output": "{\"score\":3,\"confidence\":0.9,\"evidence_ids\":[\"card_712ab43bf6#c0\",\"card_77dfb87020#c0\"],\"reason\":\"The project involves handling personal study materials (notes, PDFs) which are personal data, and depends on external LLM APIs (e.g., ChatGPT, Claude) but can be self\u2011hosted. This presents some privacy c"
+        },
+        {
+          "id": "card_273457a0cf:learning",
+          "gold": 3,
+          "pred": 2.0,
+          "error": 1.0,
+          "output": "{\"score\":2,\"confidence\":0.8,\"evidence_ids\":[\"card_712ab43bf6#c0\",\"card_77dfb87020#c0\"],\"reason\":\"Existing open-source AI tutor projects already cover turning notes into lessons and quizzes, so the idea largely repeats skills the student likely already has and would result in a weak demo.\"}"
+        },
+        {
+          "id": "card_bc952658f7:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:competition",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_9c8a03e5eb\"],\"reason\":\"Hacker101 provides a free online security tutorial similar to Fuzzing101, representing a small direct competitor; no other dominant competitors identified.\"}"
+        },
+        {
+          "id": "card_bc952658f7:differentiation",
+          "gold": 4.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_bc952658f7:feasibility",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\":2,\"confidence\":0.7,\"evidence_ids\":[\"card_9c8a03e5eb\"],\"reason\":\"The student has only 40\u202fhours total (5\u202fh\u202f\u00d7\u202f8\u202fweeks). Creating a step\u2011by\u2011step fuzzing tutorial comparable to existing security tutorials (e.g., Hacker101) would likely require more time and additional skills such as content auth"
+        },
+        {
+          "id": "card_bc952658f7:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.95,\"evidence_ids\":[\"card_9c8a03e5eb#c0\"],\"reason\":\"The idea is an educational fuzzing tutorial similar to existing open-source security education projects (e.g., Hacker101) and does not involve personal, sensitive, or regulated data, nor does it depend on restricted platfor"
+        },
+        {
+          "id": "card_bc952658f7:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\":3,\"confidence\":0.7,\"evidence_ids\":[\"card_37c9b6c440#c0\"],\"reason\":\"The tutorial aligns with learning a new security skill (fuzzing) beyond the student's current Java focus, offering a demonstrable project, but evidence only shows general tutorial sharing on GitHub, not specific fuzzing cont"
+        },
+        {
+          "id": "card_4017f587a3:demand_pain",
+          "gold": 1,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_4017f587a3:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_4017f587a3:differentiation",
+          "gold": 1,
+          "pred": 1.0,
+          "error": 0.0,
+          "output": "{\"score\":1,\"confidence\":0.95,\"evidence_ids\":[\"card_4efb5fa6ff#c0\"],\"reason\":\"The idea mirrors the existing product Creatify Max, offering the same core features of AI\u2011driven ad creation and campaign management, differing only by name, which aligns with a score of 1.\"}"
+        },
+        {
+          "id": "card_4017f587a3:feasibility",
+          "gold": 3,
+          "pred": 2.0,
+          "error": 1.0,
+          "output": "{\"score\":2,\"confidence\":0.7,\"evidence_ids\":[\"card_4efb5fa6ff#c0\",\"card_4763467e61#c0\",\"card_dfadd4a9bc#c0\"],\"reason\":\"Existing products like Max and Kaily demonstrate the concept but building a 24/7 AI ad teammate requires significant effort beyond the student's 120\u202fhour limit and additional skills "
+        },
+        {
+          "id": "card_4017f587a3:risk",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_4efb5fa6ff#c0\"],\"reason\":\"The idea involves using Meta and TikTok advertising APIs, creating ads and monitoring performance. This introduces platform dependency but no regulated data or illegal activity. Standard mitigations (e.g., secure handling of"
+        },
+        {
+          "id": "card_4017f587a3:learning",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_4efb5fa6ff\",\"card_dfadd4a9bc\"],\"reason\":\"The idea aligns with the student's interests in AI and education and leverages their Python and React skills to build a demoable SaaS product similar to existing AI ad teammates, teaching valuable integration "
+        },
+        {
+          "id": "card_47ba747d69:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.8,\"evidence_ids\":[\"card_e888989200#c0\",\"card_e4dd5e97e5#c0\",\"card_03fcb6a8a2#c0\"],\"reason\":\"Evidence shows only adjacent tools (Clerkbox, MarginCue, OpenCode Subagent Router) with different focuses, no direct competitor to a single-process backend solution.\"}"
+        },
+        {
+          "id": "card_47ba747d69:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_47ba747d69:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_945d96810b:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.95,\"evidence_ids\":[\"card_1a5d51e8d2\",\"card_1fe8fb2a17\",\"card_b0355f9b70\",\"card_5079b5002f\",\"card_7d007189eb\",\"card_88a5daac85\",\"card_02edb15407\"],\"reason\":\"The idea is a free, open-source EPUB reader with no handling of personal, sensitive, or regulated data and no platform"
+        },
+        {
+          "id": "card_945d96810b:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:competition",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\":2,\"confidence\":0.8,\"evidence_ids\":[\"card_212cc5c7c9#c0\"],\"reason\":\"HTTPie is a well-known modern CLI API client with active development, indicating a strong existing competitor; other terminal-based agents exist, suggesting a competitive landscape.\"}"
+        },
+        {
+          "id": "card_3be8eecf06:differentiation",
+          "gold": null,
+          "pred": 1.0,
+          "error": 5.0,
+          "output": "{\"score\":1,\"confidence\":0.9,\"evidence_ids\":[\"card_212cc5c7c9\",\"card_4ad77e437b\"],\"reason\":\"Existing terminal API clients like HTTPie and Hoppscotch CLI already provide modern API client functionality in the terminal, indicating the idea offers the same core features under a new name without a clear "
+        },
+        {
+          "id": "card_3be8eecf06:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_3be8eecf06:risk",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.95,\"evidence_ids\":[\"card_edd3f502f5#c0\"],\"reason\":\"The idea is an open-source terminal-based API client with no indication of handling personal, sensitive, or regulated data, and no platform dependency concerns, matching the criteria for a score of 5.\"}"
+        },
+        {
+          "id": "card_3be8eecf06:learning",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\":3,\"confidence\":0.8,\"evidence_ids\":[\"card_212cc5c7c9#c0\",\"card_edd3f502f5#c0\"],\"reason\":\"Existing terminal API clients (HTTPie) and AI coding agents demonstrate relevance of building a CLI API client, offering useful skills like CLI development and HTTP handling, but the idea overlaps existi"
+        },
+        {
+          "id": "card_a944ba03dd:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.9,\"evidence_ids\":[],\"reason\":\"No evidence of direct competitors for podcast ad tracking found in the provided sources; only unrelated marketing tools are listed.\"}"
+        },
+        {
+          "id": "card_a944ba03dd:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_a944ba03dd:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_9c9181374c:competition",
+          "gold": 3,
+          "pred": 3.0,
+          "error": 0.0,
+          "output": "{\"score\":3,\"confidence\":0.9,\"evidence_ids\":[\"card_f26ee3a688#c0\",\"card_0764192845#c0\",\"card_db612bbe29#c0\",\"card_cd21de0051#c0\",\"card_f108b1efc4#c0\"],\"reason\":\"Multiple existing open\u2011source AI\u2011enhanced language learning platforms (freelingo, LibreLingo, eduadapt\u2011ai, learnhouse, MindTrain) indicate s"
+        },
+        {
+          "id": "card_9c9181374c:differentiation",
+          "gold": 2.5,
+          "pred": 1.0,
+          "error": 1.5,
+          "output": "{\"score\":1,\"confidence\":0.9,\"evidence_ids\":[\"card_f26ee3a688#c0\"],\"reason\":\"The idea closely matches the existing open\u2011source platform Freelingo, which already offers AI\u2011enhanced language practice, study plans, AI tutor, voice conversations, flashcards and spaced repetition, indicating only a name c"
+        },
+        {
+          "id": "card_9c9181374c:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\":4,\"confidence\":0.85,\"evidence_ids\":[\"card_f26ee3a688\",\"card_0764192845\",\"card_db612bbe29\"],\"reason\":\"Existing open-source AI language learning platforms (freelingo, LibreLingo, eduadapt-ai) demonstrate that the core functionality can be built with Python and ML skills the student already ha"
+        },
+        {
+          "id": "card_9c9181374c:risk",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_f26ee3a688#c0\"],\"reason\":\"The platform deals with personal language practice data but not regulated domains; open\u2011source self\u2011hosted examples indicate standard privacy measures suffice, yielding minor concerns that can be fixed (e.g., secure storage)"
+        },
+        {
+          "id": "card_9c9181374c:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\":0,\"confidence\":1,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:competition",
+          "gold": 2,
+          "pred": 2.0,
+          "error": 0.0,
+          "output": "{\"score\":2,\"confidence\":0.9,\"evidence_ids\":[\"card_172b295d71#c1\",\"card_f297ee04fb#c0\",\"card_7b0712627f#c0\",\"card_a58dba5449#c0\",\"card_17a4ad2c30#c0\"],\"reason\":\"Multiple existing workflow orchestration and low-code platforms (e.g., Retool, Sim, Golutra, Trigger.dev, Kestra) indicate a crowded market "
+        },
+        {
+          "id": "card_5e3363298a:differentiation",
+          "gold": 1.5,
+          "pred": 1.0,
+          "error": 0.5,
+          "output": "{\"score\":1,\"confidence\":0.9,\"evidence_ids\":[\"card_172b295d71#c0\",\"card_f297ee04fb#c0\",\"card_7b0712627f#c0\",\"card_a58dba5449#c0\",\"card_17a4ad2c30#c0\"],\"reason\":\"Airflow offers workflow scheduling and monitoring, but evidence shows many existing open-source platforms (e.g., illa-builder, Sim, Golutra,"
+        },
+        {
+          "id": "card_5e3363298a:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_5e3363298a:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.7,\"evidence_ids\":[],\"reason\":\"The provided evidence does not mention any existing whiteboard tools or platforms that directly compete with Drawdy, indicating no direct competitors identified in the knowledge base.\"}"
+        },
+        {
+          "id": "card_62c84741f6:differentiation",
+          "gold": 2.5,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:feasibility",
+          "gold": null,
+          "pred": 3.0,
+          "error": 5.0,
+          "output": "{\"score\":3,\"confidence\":0.78,\"evidence_ids\":[\"card_e5a251078a#c0\",\"card_04724a457b#c0\"],\"reason\":\"The student has 120 hours total and relevant skills (python, react). Similar whiteboard AI projects exist (evidence), but building a fast, extensible platform with AI integration likely requires learnin"
+        },
+        {
+          "id": "card_62c84741f6:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_62c84741f6:learning",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.78,\"evidence_ids\":[\"card_e5a251078a#c0\",\"card_04724a457b#c0\"],\"reason\":\"The idea aligns with the student's interests in education and AI and leverages their Python and React skills. Evidence shows existing whiteboard AI projects, indicating the feasibility of building an ex"
+        },
+        {
+          "id": "card_50405b99c1:demand_pain",
+          "gold": null,
+          "pred": 0.0,
+          "error": 5.0,
+          "output": "{\"score\":0,\"confidence\":1,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_50405b99c1:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_db716a59d5:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_db716a59d5:competition",
+          "gold": 2.0,
+          "pred": 4.0,
+          "error": 2.0,
+          "output": "{\"score\":4,\"confidence\":0.95,\"evidence_ids\":[\"card_f20f02896b#c0\"],\"reason\":\"Vercel Drop is a direct competitor offering similar drag\u2011and\u2011drop deployment, representing one small competitor; no other major competitors identified.\"}"
+        },
+        {
+          "id": "card_db716a59d5:differentiation",
+          "gold": 1,
+          "pred": 1.0,
+          "error": 0.0,
+          "output": "{\"score\":1,\"confidence\":0.9,\"evidence_ids\":[\"card_f20f02896b#c0\"],\"reason\":\"The idea replicates Vercel Drop's core functionality of dragging a folder to deploy, offering no distinct gap beyond platform branding, matching the criteria for a score of 1.\"}"
+        },
+        {
+          "id": "card_db716a59d5:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.93,\"evidence_ids\":[\"card_f20f02896b\"],\"reason\":\"The evidence shows a similar product (Vercel Drop) exists, indicating the core concept is viable. Implementing on Cloudflare requires learning its deployment APIs (one new skill) but fits within the student's 20\u202fhrs/week over "
+        },
+        {
+          "id": "card_db716a59d5:risk",
+          "gold": 4.5,
+          "pred": 5.0,
+          "error": 0.5,
+          "output": "{\"score\":5,\"confidence\":0.95,\"evidence_ids\":[\"card_f20f02896b#c0\"],\"reason\":\"The idea mirrors Vercel Drop, which involves deploying code without handling personal or regulated data. No legal, privacy, safety, or platform\u2011dependency concerns are evident.\"}"
+        },
+        {
+          "id": "card_db716a59d5:learning",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_f20f02896b#c0\"],\"reason\":\"The idea teaches deployment and devops skills relevant to the student's interests and goals, similar to Vercel Drop, and results in a demonstrable project, though it may not cover multiple new skills beyond deployment.\"}"
+        },
+        {
+          "id": "card_417df9fea1:demand_pain",
+          "gold": 2,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_417df9fea1:competition",
+          "gold": 3,
+          "pred": 3.0,
+          "error": 0.0,
+          "output": "{\"score\":3,\"confidence\":0.9,\"evidence_ids\":[\"card_04a336481d\",\"card_ac0a79c5a3\"],\"reason\":\"There are several existing terminal or lightweight Hacker News readers such as the modern reader (card_04a336481d) and Horizontal News (card_ac0a79c5a3), indicating a competitive space but no single dominant p"
+        },
+        {
+          "id": "card_417df9fea1:differentiation",
+          "gold": 1.5,
+          "pred": 2.0,
+          "error": 0.5,
+          "output": "{\"score\":2,\"confidence\":0.4,\"evidence_ids\":[\"card_04a336481d\"],\"reason\":\"Existing evidence shows a modern Hacker News reader (card_04a336481d) which likely offers similar functionality, suggesting only minor differences such as UI tweaks for the new idea.\"}"
+        },
+        {
+          "id": "card_417df9fea1:feasibility",
+          "gold": 4,
+          "pred": 3.0,
+          "error": 1.0,
+          "output": "{\"score\":3,\"confidence\":0.8,\"evidence_ids\":[\"card_04a336481d#c0\",\"card_3be8eecf06#c0\"],\"reason\":\"Existing terminal HN clients demonstrate that the project is doable, but the student only knows Java and would need to learn a new language or libraries (e.g., Go or Python) to build a CLI tool. With 40 "
+        },
+        {
+          "id": "card_417df9fea1:risk",
+          "gold": 5,
+          "pred": 5.0,
+          "error": 0.0,
+          "output": "{\"score\":5,\"confidence\":0.9,\"evidence_ids\":[\"card_04a336481d#c0\",\"card_b0355f9b70#c0\",\"card_3be8eecf06#c0\"],\"reason\":\"The idea involves building a terminal client for publicly available Hacker News content, which poses no legal, privacy, safety, or platform\u2011dependency concerns according to the evide"
+        },
+        {
+          "id": "card_417df9fea1:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:demand_pain",
+          "gold": 1,
+          "pred": 1.0,
+          "error": 0.0,
+          "output": "{\"score\":1,\"confidence\":0.9,\"evidence_ids\":[\"card_e820947671#c0\"],\"reason\":\"Only a single mention of the CLI on Product Hunt, providing limited evidence of demand pain.\"}"
+        },
+        {
+          "id": "card_d752d52509:competition",
+          "gold": 2,
+          "pred": 4.0,
+          "error": 2.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_e820947671\"],\"reason\":\"A direct competitor (Google Workspace CLI) is listed on Product Hunt, indicating one small existing tool; few competitors suggest a score of 4.\"}"
+        },
+        {
+          "id": "card_d752d52509:differentiation",
+          "gold": 1.5,
+          "pred": 1.0,
+          "error": 0.5,
+          "output": "{\"score\":1,\"confidence\":0.95,\"evidence_ids\":[\"card_e820947671#c0\"],\"reason\":\"Existing product (Google Workspace CLI) already provides a CLI for Google Workspace APIs, so the idea offers no novel core features beyond a rebranding.\"}"
+        },
+        {
+          "id": "card_d752d52509:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_e820947671#c0\"],\"reason\":\"A similar Google Workspace CLI already exists, indicating core functionality is feasible with Python and devops skills. With 320 available hours, the effort likely fits under 80% of time, requiring only minor new learning (e"
+        },
+        {
+          "id": "card_d752d52509:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_d752d52509:learning",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_e820947671\"],\"reason\":\"The idea aligns with the student's interest in developer tools and builds on Python/DevOps skills by creating a CLI for Google Workspace APIs. Evidence of an existing Google Workspace CLI shows feasibility and relevance, indica"
+        },
+        {
+          "id": "card_1ecffff4df:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.7,\"evidence_ids\":[],\"reason\":\"No evidence in the provided sources mentions existing DOM testing playgrounds or direct competitors, indicating the idea faces little direct competition.\"}"
+        },
+        {
+          "id": "card_1ecffff4df:differentiation",
+          "gold": 3,
+          "pred": 1.0,
+          "error": 2.0,
+          "output": "{\"score\":1,\"confidence\":0.4,\"evidence_ids\":[\"card_1360ce313c\"],\"reason\":\"Existing tools like Cypress already provide DOM testing; the idea appears to offer similar core features with a new name, lacking evidence of a distinct gap.\"}"
+        },
+        {
+          "id": "card_1ecffff4df:feasibility",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.78,\"evidence_ids\":[\"card_1360ce313c\"],\"reason\":\"A simple DOM testing playground can be built with React (frontend) and Python (backend) within the 120\u202fhours available (10\u202fh/week\u202f\u00d7\u202f12\u202fweeks). The student already has both core skills, and only a modest amount of new learning "
+        },
+        {
+          "id": "card_1ecffff4df:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_1ecffff4df:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:competition",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_dea2185724#c0\",\"card_dea2185724#c1\"],\"reason\":\"EduAgent (card_dea2185724#c0) and a related GitHub project (card_dea2185724#c1) are AI-driven platforms that convert static documents into dynamic, personalized environments, which are direct competitors"
+        },
+        {
+          "id": "card_86778b7ecd:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:feasibility",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\":4,\"confidence\":0.78,\"evidence_ids\":[\"card_a5569d4668#c0\"],\"reason\":\"The student has 320 hours available and relevant skills (python, devops). Similar online developer tools (it-tools) have been built with comparable effort, suggesting the project is feasible within 80% of the time budget, r"
+        },
+        {
+          "id": "card_86778b7ecd:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_86778b7ecd:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:demand_pain",
+          "gold": 1.5,
+          "pred": 1.0,
+          "error": 0.5,
+          "output": "{\"score\":1,\"confidence\":0.7,\"evidence_ids\":[\"card_bdd984b806\"],\"reason\":\"Only a single weak mention on Hacker News about shortage of cheap CPU VMs, indicating limited evidence of demand pain.\"}"
+        },
+        {
+          "id": "card_841bb79dec:competition",
+          "gold": null,
+          "pred": 2.0,
+          "error": 5.0,
+          "output": "{\"score\":2,\"confidence\":0.8,\"evidence_ids\":[\"card_bdd984b806\"],\"reason\":\"Evidence shows existing discussion about cheap CPU VM providers (e.g., Hetzner) indicating multiple competitors in the cheap dedicated server space, suggesting a crowded market with established players.\"}"
+        },
+        {
+          "id": "card_841bb79dec:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:feasibility",
+          "gold": 0.5,
+          "pred": 1.0,
+          "error": 0.5,
+          "output": "{\"score\":1,\"confidence\":0.7,\"evidence_ids\":[\"card_bdd984b806#c0\"],\"reason\":\"The evidence only discusses cheap CPU VM availability, not the ability to create a dedicated server ordering platform. The student has only a laptop, 10\u202fhours/week, and skills in python and react, which are insufficient for "
+        },
+        {
+          "id": "card_841bb79dec:risk",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_841bb79dec:learning",
+          "gold": 2,
+          "pred": 2.0,
+          "error": 0.0,
+          "output": "{\"score\":2,\"confidence\":0.7,\"evidence_ids\":[\"card_b77d01b4c2#c0\",\"card_e46ffdf243#c1\",\"card_8f3e1b9212#c1\"],\"reason\":\"The idea involves provisioning dedicated servers, which overlaps with existing server\u2011deployment projects (e.g., GameFound on a VPS, Subscriber.dev). It repeats skills the student al"
+        },
+        {
+          "id": "card_79b9cc7e5c:demand_pain",
+          "gold": 1.5,
+          "pred": 3.0,
+          "error": 1.5,
+          "output": "{\"score\":3,\"confidence\":0.9,\"evidence_ids\":[\"card_34aa13c855\",\"card_ee9a16b1a3\"],\"reason\":\"Two Hacker News posts discuss fatigue over numerous AI-generated CVEs/RCEs, indicating a recurring problem but without clear evidence of recent growth.\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:competition",
+          "gold": null,
+          "pred": 5.0,
+          "error": 5.0,
+          "output": "{\"score\":5,\"confidence\":0.8,\"evidence_ids\":[],\"reason\":\"No evidence of direct competitors; only unrelated AI tooling posts are present, indicating the idea occupies a niche with adjacent tools only.\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_79b9cc7e5c:learning",
+          "gold": 2,
+          "pred": 2.0,
+          "error": 0.0,
+          "output": "{\"score\":2,\"confidence\":0.7,\"evidence_ids\":[\"card_ee9a16b1a3\",\"card_34aa13c855\"],\"reason\":\"The idea aligns with the student's interests in developer tools and security (evidence of CVE discussion) and could teach some Python/devops skills, but the evidence does not show a strong, demoable project or"
+        },
+        {
+          "id": "card_32e0edbfe9:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:competition",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:differentiation",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:feasibility",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:risk",
+          "gold": 4,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_32e0edbfe9:learning",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:demand_pain",
+          "gold": null,
+          "pred": null,
+          "error": 0.0,
+          "output": "{\"score\":null,\"confidence\":0,\"evidence_ids\":[],\"reason\":\"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:competition",
+          "gold": null,
+          "pred": 4.0,
+          "error": 5.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_909786c769\"],\"reason\":\"Evidence shows a related project (agentic-awesome-skills) offering reusable AI agent skills, but it is a CLI/plugin ecosystem rather than a direct Obsidian plugin, indicating only a small number of direct competitors.\"}"
+        },
+        {
+          "id": "card_e27fc8747c:differentiation",
+          "gold": 3,
+          "pred": null,
+          "error": 5.0,
+          "output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+        },
+        {
+          "id": "card_e27fc8747c:feasibility",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\":4,\"confidence\":0.78,\"evidence_ids\":[\"card_909786c769\",\"card_b145c01d75\",\"card_2c650dc340\",\"card_1be7015b57\"],\"reason\":\"Existing open-source plugins and frameworks for Claude Code, Codex, and other agents (evidence cards) reduce development effort. The student\u2019s skills (python, ml, devops) a"
+        },
+        {
+          "id": "card_e27fc8747c:risk",
+          "gold": 3,
+          "pred": 4.0,
+          "error": 1.0,
+          "output": "{\"score\":4,\"confidence\":0.9,\"evidence_ids\":[\"card_909786c769\",\"card_2c650dc340\"],\"reason\":\"The plugin integrates external AI agents (Claude Code, Codex) via open\u2011source frameworks, posing only minor platform\u2011dependency and API\u2011terms concerns. No personal, regulated, or illegal data is involved, so t"
+        },
+        {
+          "id": "card_e27fc8747c:learning",
+          "gold": 4,
+          "pred": 4.0,
+          "error": 0.0,
+          "output": "{\"score\":4,\"confidence\":0.8,\"evidence_ids\":[\"card_909786c769\",\"card_2c650dc340\",\"card_1be7015b57\"],\"reason\":\"The evidence shows existing open\u2011source projects for AI agent skills, orchestration frameworks, and plugin interfaces (cards 909786c769, 2c650dc340, 1be7015b57). Building an Obsidian plugin t"
+        }
+      ]
+    }
+  ],
+  "tuned_worse_than_base": [
+    {
+      "id": "card_3ea54a743d:learning",
+      "gold": 3.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_273457a0cf:feasibility",
+      "gold": null,
+      "base": null,
+      "tuned": 4.0,
+      "tuned_output": "{\"score\": 4, \"confidence\": 0.8, \"evidence_ids\": [\"card_712ab43bf6#c0\"], \"reason\": \"The idea involves building a self-hosted AI tutor application, which is a complex but not extremely resource-intensive task. The student has Java skills and 5 hours/week, fitting the 80-100% effort range. The evidence"
+    },
+    {
+      "id": "card_273457a0cf:learning",
+      "gold": 3,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_bc952658f7:differentiation",
+      "gold": 4.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_4017f587a3:demand_pain",
+      "gold": 1,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_4017f587a3:differentiation",
+      "gold": 1,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_9c9181374c:competition",
+      "gold": 3,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_9c9181374c:differentiation",
+      "gold": 2.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_9c9181374c:risk",
+      "gold": 4,
+      "base": 4.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_5e3363298a:competition",
+      "gold": 2,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_5e3363298a:differentiation",
+      "gold": 1.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_5e3363298a:feasibility",
+      "gold": null,
+      "base": null,
+      "tuned": 2.0,
+      "tuned_output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_d637a4ef04#c1\"], \"reason\": \"The idea involves building a workflow scheduling platform, which requires significant backend development and orchestration logic. The student has only 20 hours/week (160 total) and a team of 3, leaving insufficient t"
+    },
+    {
+      "id": "card_62c84741f6:differentiation",
+      "gold": 2.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_62c84741f6:learning",
+      "gold": 4,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_db716a59d5:differentiation",
+      "gold": 1,
+      "base": 0.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_db716a59d5:learning",
+      "gold": 4,
+      "base": 5.0,
+      "tuned": 2.0,
+      "tuned_output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_f20f02896b#c0\"], \"reason\": \"The idea involves deploying files to Cloudflare, which is a different cloud provider than Vercel. While it teaches developer tools and possibly DevOps skills, it does not align with the student's goal of building a st"
+    },
+    {
+      "id": "card_417df9fea1:demand_pain",
+      "gold": 2,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_417df9fea1:differentiation",
+      "gold": 1.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_417df9fea1:risk",
+      "gold": 5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_d752d52509:demand_pain",
+      "gold": 1,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_d752d52509:differentiation",
+      "gold": 1.5,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_1ecffff4df:differentiation",
+      "gold": 3,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_86778b7ecd:risk",
+      "gold": 4,
+      "base": 3.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_841bb79dec:demand_pain",
+      "gold": 1.5,
+      "base": 0.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_841bb79dec:feasibility",
+      "gold": 0.5,
+      "base": 0.0,
+      "tuned": 2.0,
+      "tuned_output": "{\"score\": 2, \"confidence\": 0.8, \"evidence_ids\": [\"card_bdd984b806#c0\"], \"reason\": \"The idea requires building a dedicated server order platform, which is a complex backend system that the student lacks the skills for and likely needs a significant amount of compute. The evidence shows that Hetzner i"
+    },
+    {
+      "id": "card_841bb79dec:learning",
+      "gold": 2,
+      "base": 3.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_79b9cc7e5c:demand_pain",
+      "gold": 1.5,
+      "base": 0.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_79b9cc7e5c:learning",
+      "gold": 2,
+      "base": 3.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_e27fc8747c:differentiation",
+      "gold": 3,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    },
+    {
+      "id": "card_e27fc8747c:learning",
+      "gold": 4,
+      "base": 5.0,
+      "tuned": null,
+      "tuned_output": "{\"score\": null, \"confidence\": 0, \"evidence_ids\": [], \"reason\": \"no evidence\"}"
+    }
+  ]
+}
