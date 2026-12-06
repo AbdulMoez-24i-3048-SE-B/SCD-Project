@@ -87,14 +87,16 @@ class VerdictRepo:
         self.s = s
 
     def add(self, version_id: str, payload: dict) -> m.VerdictRow:
+        # The orchestrator sends the whole card, with the verdict fields nested under "verdict".
+        v = payload["verdict"] if isinstance(payload.get("verdict"), dict) else payload
         row = m.VerdictRow(
             id=new_id("v"),
             version_id=version_id,
             run_id=payload.get("run_id", ""),
-            verdict=payload["verdict"],
-            stability=payload["stability"],
-            score=payload.get("score"),
-            confidence=payload.get("confidence", 0.0),
+            verdict=v["verdict"],
+            stability=v["stability"],
+            score=v.get("score"),
+            confidence=v.get("confidence", 0.0),
             payload=payload,
         )
         self.s.add(row)
