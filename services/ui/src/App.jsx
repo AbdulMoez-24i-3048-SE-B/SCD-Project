@@ -1,38 +1,80 @@
 import { useState } from 'react';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { isLoggedIn, setToken } from './api.js';
+import Icon from './components/Icon.jsx';
 import Discover from './pages/Discover.jsx';
 import History from './pages/History.jsx';
 import Idea from './pages/Idea.jsx';
 import Login from './pages/Login.jsx';
 import Profile from './pages/Profile.jsx';
 import Validate from './pages/Validate.jsx';
+import { getTheme, setTheme } from './theme.js';
+
+const LINKS = [
+  { to: '/discover', label: 'Discover', icon: 'discover' },
+  { to: '/validate', label: 'Validate', icon: 'validate' },
+  { to: '/history', label: 'History', icon: 'history' },
+  { to: '/profile', label: 'Profile', icon: 'profile' },
+];
+
+function ThemeToggle() {
+  const [theme, setLocal] = useState(getTheme());
+  const next = theme === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      className="ghost icon-btn"
+      aria-label={`Switch to ${next} mode`}
+      title={`Switch to ${next} mode`}
+      onClick={() => { setTheme(next); setLocal(next); }}
+    >
+      <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
+    </button>
+  );
+}
 
 export default function App() {
   const [logged, setLogged] = useState(isLoggedIn());
   const [fresh, setFresh] = useState(false);
 
   if (!logged) {
-    return <Login onLogin={(isNew) => { setFresh(isNew); setLogged(true); }} />;
+    return <Login onLogin={(isNew) => { setFresh(isNew); setLogged(true); }} toggle={<ThemeToggle />} />;
   }
   return (
     <BrowserRouter>
-      <nav className="top">
-        <span className="brand">Idea Validator</span>
-        <NavLink to="/discover">Discover</NavLink>
-        <NavLink to="/validate">Validate</NavLink>
-        <NavLink to="/history">History</NavLink>
-        <NavLink to="/profile">Profile</NavLink>
-        <button type="button" className="link" onClick={() => { setToken(null); setLogged(false); }}>Log out</button>
-      </nav>
-      <Routes>
-        <Route path="/" element={<Navigate to={fresh ? '/profile' : '/discover'} />} />
-        <Route path="/discover" element={<Discover />} />
-        <Route path="/validate" element={<Validate />} />
-        <Route path="/history" element={<History />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/ideas/:ideaId" element={<Idea />} />
-      </Routes>
+      <div className="shell">
+        <aside className="sidebar">
+          <div className="brand">
+            <span className="brand-mark"><Icon name="logo" size={20} /></span>
+            <span className="brand-name">Idea Validator</span>
+          </div>
+          <nav className="side-nav" aria-label="main">
+            {LINKS.map((l) => (
+              <NavLink key={l.to} to={l.to}>
+                <Icon name={l.icon} />
+                <span>{l.label}</span>
+              </NavLink>
+            ))}
+          </nav>
+          <div className="side-foot">
+            <ThemeToggle />
+            <button type="button" className="ghost logout" onClick={() => { setToken(null); setLogged(false); }}>
+              <Icon name="logout" />
+              <span>Log out</span>
+            </button>
+          </div>
+        </aside>
+        <div className="content">
+          <Routes>
+            <Route path="/" element={<Navigate to={fresh ? '/profile' : '/discover'} />} />
+            <Route path="/discover" element={<Discover />} />
+            <Route path="/validate" element={<Validate />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/ideas/:ideaId" element={<Idea />} />
+          </Routes>
+        </div>
+      </div>
     </BrowserRouter>
   );
 }

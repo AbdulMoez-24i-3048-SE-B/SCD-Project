@@ -56,8 +56,11 @@ export default function Idea() {
   const current = versions.find((v) => v.version === shown);
   return (
     <main>
-      <div className="row between">
-        <h1>Idea</h1>
+      <header className="page-head row between">
+        <div>
+          <p className="eyebrow">Verdict</p>
+          <h1>Idea</h1>
+        </div>
         {versions.length > 1 && (
           <label className="inline">
             Version
@@ -68,8 +71,8 @@ export default function Idea() {
             </select>
           </label>
         )}
-      </div>
-      {notice && <p className="ok">{notice}</p>}
+      </header>
+      {notice && <p className="notice ok">{notice}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {runId && (
         <LiveRun
@@ -81,9 +84,10 @@ export default function Idea() {
           }}
         />
       )}
+      {!current && !error && <div className="card skeleton" aria-label="Loading idea" />}
       {current && current.verdict && (
         <>
-          <p className="idea-text">{current.text}</p>
+          <blockquote className="pitch idea-text">{current.text}</blockquote>
           <VerdictCard card={current.verdict} onChallenge={challenge} onWhatIf={whatif} busy={busy} />
         </>
       )}

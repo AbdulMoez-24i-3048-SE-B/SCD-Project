@@ -31,3 +31,4 @@ Required by the Description (sections 1.3 and 6) and Guide section 11.2. One row
 | 2026-12-05 | Claude (claude.ai) | Kubernetes manifests, NetworkPolicy and test script, Jenkinsfile and Jenkins image, deploy/push/smoke/eval scripts, README | | | Ali Ajmal |
 | 2026-12-05 | Claude (claude.ai) | Decision records 001-004 (drafts; numbers filled in by us) and retrieval mode comparison script | | | Both |
 | 2026-12-05 | Claude (claude.ai) | Report draft (structure and text; results filled in from our runs) | | | Both |
+| 2026-12-06 | Claude (claude.ai) | UI restyle: navy and amber dark theme with a light-mode toggle, sidebar navigation, score track and bars on the verdict card, empty and loading states, bundled Inter font | | | Abdul Moez |
