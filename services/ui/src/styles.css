@@ -610,10 +610,14 @@ table.mini td.ok { color: var(--go); font-weight: 700; }
 .r-val { font-weight: 500; fill: var(--muted); font-size: 11px; }
 
 /* stacked score */
-.st-bar { display: flex; gap: 2px; height: 46px; }
-.st-slot { position: relative; background: color-mix(in srgb, var(--wire) 16%, transparent); border-radius: 4px; overflow: hidden; }
-.st-slot i { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: 0.8; transition: width 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
-.st-slot em { position: relative; font-style: normal; font-size: 10.5px; font-weight: 600; padding: 3px 4px; display: block; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st-rows { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 9px; }
+.st-rows li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-areas: "name track got" "calc track got"; column-gap: 12px; align-items: center; animation: panel-in 0.3s ease-out both; }
+.st-name { grid-area: name; font-size: 13px; font-weight: 600; color: var(--ink); }
+.st-calc { grid-area: calc; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.st-track { grid-area: track; display: block; height: 10px; border-radius: 5px; background: color-mix(in srgb, var(--wire) 14%, transparent); overflow: hidden; }
+.st-track i { display: block; height: 100%; border-radius: 5px; background: color-mix(in srgb, var(--accent) 75%, transparent); transition: width 0.9s cubic-bezier(0.3, 0.8, 0.3, 1); }
+.st-got { grid-area: got; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; min-width: 62px; }
+.st-got b { color: var(--ink); }
 .st-sum { font-size: 13.5px; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
 .st-note { font-size: 12px; }
 
@@ -661,7 +665,8 @@ table.mini td.ok { color: var(--go); font-weight: 700; }
 .schematic { width: 100%; height: auto; display: block; }
 .grid-line { fill: none; stroke: var(--grid); stroke-width: 1; }
 .wire { fill: none; stroke: color-mix(in srgb, var(--wire) 45%, transparent); stroke-width: 2; }
-.wire.lit { stroke: var(--accent); }
+.wire.lit { stroke: color-mix(in srgb, var(--accent) 80%, var(--line)); animation: wire-on 0.4s ease both; }
+@keyframes wire-on { from { stroke-opacity: 0.3; } }
 .wire.spine { stroke-width: 3.5; stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw linear forwards; stroke-linecap: round; }
 .wire-label { font-size: 11px; fill: var(--muted); }
 .node { cursor: pointer; outline: none; }
@@ -670,18 +675,21 @@ table.mini td.ok { color: var(--go); font-weight: 700; }
 .node-box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
 .node-led { fill: var(--thin); }
 .node-text { font-size: 14px; fill: var(--ink); font-weight: 600; }
-.n-pass .node-box, .n-fail .node-box, .n-warn .node-box, .n-info .node-box { animation: box-on 0.5s ease both; animation-delay: inherit; }
-.n-pass .node-text, .n-fail .node-text, .n-warn .node-text, .n-info .node-text { animation: text-on 0.35s ease both; animation-delay: inherit; }
-@keyframes box-on { from { stroke: var(--line); } 40% { stroke-width: 4; } }
-@keyframes text-on { from { opacity: 0.4; } }
-.n-pass .node-box { stroke: color-mix(in srgb, var(--go) 70%, transparent); }
-.n-pass .node-led { fill: var(--go); }
-.n-fail .node-box { stroke: var(--nogo); }
-.n-fail .node-led { fill: var(--nogo); }
-.n-warn .node-box { stroke: var(--pivot); }
-.n-warn .node-led { fill: var(--pivot); }
-.n-info .node-box { stroke: var(--accent); }
-.n-info .node-led { fill: var(--accent); }
+/* a node takes its colour only when the reveal reaches it (delay set per node) */
+.n-pass { --nc: var(--go); }
+.n-fail { --nc: var(--nogo); }
+.n-warn { --nc: var(--pivot); }
+.n-info { --nc: var(--accent); }
+.n-pass .node-box, .n-fail .node-box, .n-warn .node-box, .n-info .node-box {
+  stroke: var(--nc); stroke-opacity: 0.55; animation: box-on 0.6s ease both; animation-delay: inherit;
+}
+.n-fail .node-box { stroke-opacity: 0.8; }
+.n-pass .node-led, .n-fail .node-led, .n-warn .node-led, .n-info .node-led { fill: var(--nc); animation: led-on 0.45s ease both; animation-delay: inherit; }
+.n-pass .node-text, .n-fail .node-text, .n-warn .node-text, .n-info .node-text { animation: text-on 0.4s ease both; animation-delay: inherit; }
+@keyframes box-on { from { stroke: var(--line-strong); stroke-opacity: 1; } }
+@keyframes led-on { from { fill: var(--line-strong); transform: scale(0.6); } 60% { transform: scale(1.25); } }
+@keyframes text-on { from { opacity: 0.45; } }
+.node-led { transform-box: fill-box; transform-origin: center; }
 .node.sel .node-box, .node:focus-visible .node-box, .node:hover .node-box { stroke-width: 3; }
 .node.sel .node-box { fill: color-mix(in srgb, var(--accent) 18%, var(--surface)); }
 .exit { --c: var(--thin); cursor: pointer; outline: none; opacity: 0.32; }
@@ -691,10 +699,13 @@ table.mini td.ok { color: var(--go); font-weight: 700; }
 .exit .out-box { fill: transparent; stroke: var(--line-strong); stroke-dasharray: 4 3; }
 .exit .out-text { font-size: 13px; font-weight: 700; fill: var(--ink-soft); }
 .exit .out-why { font-size: 12px; font-weight: 500; fill: var(--muted); }
-.exit.on { opacity: 1; animation: out-on 0.5s ease both; }
-.exit.on .out-box { stroke: var(--c); stroke-dasharray: none; stroke-width: 2; fill: color-mix(in srgb, var(--c) 16%, transparent); }
+.exit.on { opacity: 1; animation: out-on 0.6s ease both; animation-delay: inherit; }
+.exit.on .out-box { stroke: color-mix(in srgb, var(--c) 75%, var(--line)); stroke-dasharray: none; stroke-width: 1.8; fill: color-mix(in srgb, var(--c) 10%, transparent); animation: out-color 0.6s ease both; animation-delay: inherit; }
+.exit.on .out-text { animation: out-text 0.6s ease both; animation-delay: inherit; }
+@keyframes out-color { from { stroke-opacity: 0.4; fill-opacity: 0; } }
+@keyframes out-text { from { fill-opacity: 0.4; } }
 .exit.on .out-text { fill: var(--c); }
-.exit.on .wire { stroke: var(--c); }
+.exit.on .wire { stroke: color-mix(in srgb, var(--c) 75%, var(--line)); animation: wire-on 0.5s ease both; animation-delay: inherit; }
 .exit:hover, .exit:focus-visible { opacity: 0.8; }
 .pulse { --c: var(--pulse); fill: var(--c); filter: drop-shadow(0 0 6px var(--c)); }
 .pulse.v-GO { --c: var(--go); }
@@ -704,12 +715,12 @@ table.mini td.ok { color: var(--go); font-weight: 700; }
 
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes node-on { from { opacity: 0.4; } to { opacity: 1; } }
-@keyframes out-on { 0% { opacity: 0.32; } 60% { opacity: 1; filter: drop-shadow(0 0 10px var(--c)); } 100% { opacity: 1; filter: none; } }
+@keyframes out-on { 0% { opacity: 0.32; } 60% { opacity: 1; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--c) 60%, transparent)); } 100% { opacity: 1; filter: none; } }
 @keyframes node-arrive { from { transform: scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes panel-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .schematic *, .rose *, .verdict-node, .panel-body, .scorebar *, .gauge *, .st-slot i, .pipe * { animation: none !important; transition: none !important; }
+  .schematic *, .rose *, .verdict-node, .panel-body, .scorebar *, .gauge *, .st-track i, .st-rows li, .pipe * { animation: none !important; transition: none !important; }
   .wire.spine { stroke-dashoffset: 0; }
 }
 
@@ -1479,7 +1490,7 @@ tr.picked td { transition: background 0.2s; }
 .schematic.show-all .exit .wire { stroke: color-mix(in srgb, var(--c) 40%, var(--line)); }
 .schematic.show-all .exit .wire-label { fill: var(--ink-soft); }
 .schematic.show-all .n-idle .node-text, .schematic.show-all .n-idle .node-led { opacity: 0.85; }
-.schematic.show-all .exit.on .out-box { stroke: var(--c); stroke-width: 2; fill: color-mix(in srgb, var(--c) 18%, transparent); }
+.schematic.show-all .exit.on .out-box { stroke: color-mix(in srgb, var(--c) 75%, var(--line)); stroke-width: 1.8; fill: color-mix(in srgb, var(--c) 12%, transparent); }
 .jt { display: grid; gap: 8px; animation: tab-in 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .jt h3 { margin: 0; font-size: 17px; }
 .jt p { margin: 0; color: var(--ink-soft); font-size: 14px; line-height: 1.55; }

@@ -7,7 +7,80 @@ A student describes their skills and time. The system finds problems people are 
 INSUFFICIENT EVIDENCE verdict with the evidence behind it. Language models score; the verdict itself is
 decided by plain code (M11) from rules in `config/verdict.yaml`.
 
-See `COLD-START.md` for bringing everything back up after a restart.
+## Requirements
+
+| Needed for | What | Notes |
+| --- | --- | --- |
+| Everything | Git, and **Git Bash** on Windows | Every command below runs in Git Bash (or any bash on Linux/macOS) |
+| Everything | **Docker Desktop**, running | Give it at least 4 CPUs and 8 GB of memory (Settings, Resources) |
+| Everything | One language-model API key | Groq (free tier) or Gemini. Without one the scorers cannot run and Validate ends with INSUFFICIENT EVIDENCE |
+| Better evidence (optional) | `GITHUB_TOKEN`, `PRODUCTHUNT_TOKEN` | Raises rate limits for deep search |
+| Kubernetes | **minikube** and **kubectl** | Plus an Administrator PowerShell window for `minikube tunnel` and for editing the hosts file |
+| Running the tests | Python 3.12, Node 20 | Not needed just to run the app |
+
+## Quick start
+
+### Option A: Docker Compose (simplest, about 10 minutes)
+
+```
+git clone https://github.com/AbdulMoez-24i-3048-SE-B/SCD-Project.git
+cd SCD-Project
+cp .env.example .env
+```
+
+Open `.env` and fill in:
+
+- `POSTGRES_PASSWORD` and `JWT_SECRET`: any long random text.
+- A language model. For Groq: `LLM_PROVIDER=openai`, `LLM_BASE_URL=https://api.groq.com/openai/v1`,
+  `LLM_API_KEY=<your key>`, `LLM_MODEL=openai/gpt-oss-120b`. For Gemini: `GEMINI_API_KEY=<your key>`.
+
+Then:
+
+```
+docker compose up --build -d
+docker compose --profile jobs run --rm ingestion snapshot-in --file /data/snapshot/cards.jsonl
+```
+
+Open http://localhost:5173, choose **Sign up**, fill in your **Profile**, then try **Validate** or **Discover**.
+The **How it works** tab explains the whole system with animations.
+
+### Option B: Kubernetes on minikube
+
+The first time, follow section 3 below once (start minikube, registry forwarder, secrets, hosts entry).
+After that, the scripts in `scripts/ops/` do the work. Run them from the project folder in Git Bash:
+
+| When | Command |
+| --- | --- |
+| Turned the laptop on, want the app back | `bash scripts/ops/cold_start.sh` |
+| Pulled or merged new code, want it live | `bash scripts/ops/redeploy.sh` |
+| Try a branch before merging it | `bash scripts/ops/redeploy.sh <branch>` |
+| Changed only one or two services | `bash scripts/ops/rollout.sh ui tools` |
+| Changed `config/*.yaml` or `k8s/01-config.yaml` | `bash scripts/ops/rollout.sh config` |
+| Clear the orchestrator's cache | `bash scripts/ops/rollout.sh restart orchestrator` |
+| A rollout broke something | `bash scripts/ops/rollout.sh undo <service>` |
+| What is running, and is it healthy? | `bash scripts/ops/status.sh` |
+| Why is a service failing? | `bash scripts/ops/logs.sh <service>` (add `-f` to follow, `--previous` after a crash) |
+| Fetch new evidence now | `bash scripts/ops/ingest.sh` |
+| Run the evaluation | `bash scripts/ops/eval.sh` |
+| Done for the day | `bash scripts/ops/stop.sh` |
+| Changed `.env` (new keys) | `bash scripts/k8s_secrets.sh`, then `bash scripts/ops/rollout.sh restart tools` |
+
+Keep `minikube tunnel` running in an Administrator PowerShell window, then open http://idea-validator.local.
+`scripts/ops/README.md` explains each script; `scripts/ops/TESTING.md` lists ideas and searches to try.
+`COLD-START.md` covers bringing everything back after a restart and what to do when something does not come back.
+
+### Everyday commands
+
+| Task | Command |
+| --- | --- |
+| Start or stop the Compose stack | `docker compose up -d` / `docker compose down` |
+| See Compose logs for one service | `docker compose logs -f gateway` |
+| List the Kubernetes pods | `kubectl get pods -n idea-validator` |
+| Restart one Kubernetes service | `kubectl rollout restart deploy/<service> -n idea-validator` |
+| Smoke test the cluster | `bash scripts/smoke_test.sh` |
+| Run all checks before a pull request | `ruff check . && mypy services && pytest`, then `cd services/ui && npm test` |
+
+There is no built-in account: each stack has its own database, so sign up once on each.
 
 ## Layout
 

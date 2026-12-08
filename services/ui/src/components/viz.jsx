@@ -170,24 +170,29 @@ export function StackedScore({ scores, weights }) {
   const parts = DIMS.map((d) => {
     const s = scores.find((x) => x.dimension === d);
     const w = weights[d] || 0;
-    const got = s && s.score !== null ? (w * s.score) / 5 : 0;
-    return { d, w, got };
+    const score = s && s.score !== null ? s.score : null;
+    return { d, w, score, got: score === null ? 0 : (w * score) / 5 };
   });
+  const maxW = Math.max(...parts.map((p) => p.w), 1);
   const total = parts.reduce((a, p) => a + p.got, 0);
   return (
-    <div className="stack" data-testid="stacked-score">
-      <div className="st-bar">
-        {parts.map((p) => (
-          <span key={p.d} className="st-slot" style={{ width: `${p.w}%` }} title={`${SHORT[p.d]}: ${p.got.toFixed(1)} of ${p.w}`}>
-            <i style={{ width: on ? `${(p.got / (p.w || 1)) * 100}%` : 0 }} />
-            <em>{SHORT[p.d]}</em>
-          </span>
+    <div className="st-wrap" data-testid="stacked-score">
+      <ul className="st-rows">
+        {parts.map((p, i) => (
+          <li key={p.d} style={{ animationDelay: `${i * 0.06}s` }}>
+            <span className="st-name">{SHORT[p.d]}</span>
+            <span className="st-calc">{p.score === null ? 'no score' : `${p.score} × ${p.w} ÷ 5`}</span>
+            <span className="st-track" style={{ width: `${(p.w / maxW) * 100}%` }}>
+              <i style={{ width: on && p.w ? `${(p.got / p.w) * 100}%` : 0 }} />
+            </span>
+            <span className="st-got"><b>{p.got.toFixed(1)}</b> of {p.w}</span>
+          </li>
         ))}
-      </div>
+      </ul>
       <p className="st-sum">
-        {parts.map((p, i) => <span key={p.d}>{i ? ' + ' : ''}{p.got.toFixed(1)}</span>)} = <strong>{total.toFixed(1)}</strong>
+        {parts.map((p, i) => <span key={p.d}>{i ? ' + ' : ''}{p.got.toFixed(1)}</span>)} = <strong>{total.toFixed(1)}</strong> out of 100
       </p>
-      <p className="muted st-note">Each slot is a dimension's weight; the filled part is weight x score / 5. The filled total is the weighted score.</p>
+      <p className="muted st-note">Each bar is as long as the dimension's weight; the filled part is what its score earned.</p>
     </div>
   );
 }

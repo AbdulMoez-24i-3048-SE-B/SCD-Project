@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChallengeWorking, decisionPath, RunFacts } from './DecisionFlow.jsx';
 import Schematic from './Schematic.jsx';
 import {
-  ConfLine, EvidenceCheck, FeasibilityCheck, ReachTable, ScoreLine, ScoreTable, ThresholdCheck,
+  ConfLine, EvidenceCheck, FeasibilityCheck, ReachTable, ScoreLine, ThresholdCheck,
 } from './Working.jsx';
 import {
   DIMS, FLOOR_DIMS, Gauge, LONG, Meter, Pair, ScoreBar, SHORT, Slots, StackedScore, VERDICT_TEXT, WeightedRose,
@@ -173,7 +173,7 @@ function StepDetail({ k, card }) {
       <div className="panel-body">
         <h3>Weighted score</h3>
         <StackedScore scores={v.scores} weights={v.weights} />
-        <ScoreTable v={v} />
+        {v.weakest_dimension && <p className="muted small">Weakest: {SHORT[v.weakest_dimension]}, the lowest score (a tie goes to the heavier weight).</p>}
       </div>
     );
   }

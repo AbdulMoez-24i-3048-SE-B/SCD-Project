@@ -37,30 +37,6 @@ export function ScoreLine({ v }) {
   );
 }
 
-// Full table for the weighted-score step
-export function ScoreTable({ v }) {
-  if (v.score === null) return <p className="muted">{stopReason(v)}</p>;
-  const terms = scoreTerms(v);
-  const total = terms.reduce((a, t) => a + t.pts, 0);
-  return (
-    <div className="working" data-testid="score-working">
-      <h4>Score × weight ÷ 5, added up</h4>
-      <table className="mini">
-        <thead><tr><th>Dimension</th><th>Score</th><th>Weight</th><th>Points</th></tr></thead>
-        <tbody>
-          {terms.map((t) => (
-            <tr key={t.d} className={v.weakest_dimension === t.d ? 'weakest' : ''}>
-              <td>{SHORT[t.d]}</td><td>{n1(t.score)}</td><td>{n1(t.w)}</td><td>{n2(t.pts)}</td>
-            </tr>
-          ))}
-          <tr className="total"><td>Total</td><td /><td>100</td><td>{n1(total)}</td></tr>
-        </tbody>
-      </table>
-      {v.weakest_dimension && <p className="muted small">Weakest: {SHORT[v.weakest_dimension]}, the lowest score (a tie goes to the heavier weight).</p>}
-    </div>
-  );
-}
-
 export function confParts(v, nSources) {
   const mean = v.scores.reduce((a, s) => a + (s.confidence || 0), 0) / (v.scores.length || 1);
   const src = Math.min(1, nSources / 5);

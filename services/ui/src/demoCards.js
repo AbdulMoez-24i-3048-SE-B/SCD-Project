@@ -44,3 +44,17 @@ export const SAMPLES = [
       [null, null, null, null, null, null], { n_sources: 1, n_platforms: 1 }),
   },
 ];
+
+// What happens to each sample, in plain words, for the home page
+export function sampleStory(key, card) {
+  const v = card.verdict;
+  const g = card.gate_inputs;
+  const stories = {
+    go: `It passes all four gates and every dimension is scored. The weighted score is ${v.score}, at least 70, with nothing below the floor, and the sensitivity check never flips it: a stable GO.`,
+    borderline: `It passes the gates and scores ${v.score}, just over 70. Moving the feasibility weight down 20% drops the score below 70, so it is a GO marked borderline.`,
+    pivot: `The gates pass, but the score of ${v.score} is between 50 and 70. The verdict is PIVOT, naming differentiation as the weakest dimension to work on.`,
+    nogo: `It needs about ${g.estimated_hours} hours and the student has ${card.available_hours}. The feasibility gate stops it as NO-GO before any score is added up.`,
+    thin: `Only ${g.n_sources} source on ${g.n_platforms} platform. Deep search runs once, the evidence is still too thin, and the engine says INSUFFICIENT EVIDENCE instead of guessing.`,
+  };
+  return stories[key];
+}

@@ -6,7 +6,7 @@ import { decisionPath } from '../components/DecisionFlow.jsx';
 import WorkflowSteps, { WORKFLOWS } from '../components/WorkflowSteps.jsx';
 import { GlowRun } from '../components/viz.jsx';
 import { StepPanel, TimerBar, useAutoPlay, useClickOutside } from '../components/autoplay.jsx';
-import { SAMPLES } from '../demoCards.js';
+import { sampleStory, SAMPLES } from '../demoCards.js';
 
 const NODES = {
   ui: { x: 6, y: 172, t: 'You', s: 'the web app' },
@@ -205,42 +205,60 @@ function Workflows() {
   );
 }
 
-// Figure 4 on sample verdicts: choosing one replays the path the engine takes.
+const DECISION_MS = 9000;
+
+// Figure 4 on sample verdicts, played one after another. Choosing a sample or
+// a box holds it; a click outside the chart carries on.
 function Decision() {
-  const [pick, setPick] = useState(SAMPLES[0].key);
+  const ap = useAutoPlay(SAMPLES.length, DECISION_MS);
   const [node, setNode] = useState(null);
   const box = useRef(null);
-  useClickOutside(box, () => setNode(null));
-  const sample = SAMPLES.find((s) => s.key === pick);
+  useClickOutside(box, () => {
+    setNode(null);
+    ap.release();
+  });
+  const sample = SAMPLES[ap.idx];
   const step = node ? decisionPath(sample.card).find((s) => s.key === node) : null;
+
+  function pickNode(k) {
+    ap.pick(ap.idx);
+    setNode(k);
+  }
+
   return (
-    <section className="card" aria-label="decision flow">
+    <section className="card" aria-label="decision flow" ref={box}>
       <div className="card-head">
         <h2>How the verdict is decided (Figure 4)</h2>
-        <div className="seg" role="tablist" aria-label="sample verdict">
-          {SAMPLES.map((s) => (
-            <button key={s.key} type="button" role="tab" aria-selected={pick === s.key} className={pick === s.key ? 'on' : ''} onClick={() => { setPick(s.key); setNode(null); }}>{s.label}</button>
-          ))}
+        <div className="row">
+          <div className="seg" role="tablist" aria-label="sample verdict">
+            {SAMPLES.map((s, i) => (
+              <button key={s.key} type="button" role="tab" aria-selected={ap.idx === i} className={ap.idx === i ? 'on' : ''} onClick={() => { ap.pick(i); setNode(null); }}>{s.label}</button>
+            ))}
+          </div>
+          <button type="button" className="small-btn" onClick={ap.toggle}>{ap.playing ? 'Pause' : 'Play'}</button>
         </div>
       </div>
-      <div className="decision-split" ref={box}>
-        <Schematic key={pick} card={sample.card} selected={node} onSelect={setNode} showAll />
+      <div className="decision-split">
+        <Schematic key={sample.key} card={sample.card} selected={node} onSelect={pickNode} showAll />
         <aside className="journey-text" aria-live="polite">
-          <div className="jt" key={`${pick}${node}`}>
+          <div className="jt" key={`${sample.key}${node}`}>
             {step && step.title ? (
               <>
+                <p className="eyebrow">{sample.label} sample</p>
                 <h3>{step.title}</h3>
                 <p>{step.detail}</p>
-                <p className="muted small">Click outside the chart to go back to the overview.</p>
               </>
             ) : (
               <>
-                <h3>Gates first, then the score</h3>
-                <p>The engine stops at the first gate that fails. Only an idea that passes all four gates and has all six dimensions scored gets a weighted score, and only a GO gets the sensitivity check.</p>
-                <p className="muted small">These are sample verdicts. Select a box to read what it checks.</p>
+                <p className="eyebrow">Sample {ap.idx + 1} of {SAMPLES.length}</p>
+                <h3>{sample.label}</h3>
+                <p>{sampleStory(sample.key, sample.card)}</p>
+                <p className="muted small">The engine stops at the first gate that fails; only an idea that passes all four and has every dimension scored gets a weighted score.</p>
               </>
             )}
           </div>
+          <TimerBar key={`t${ap.idx}`} ms={DECISION_MS} running={ap.playing} />
+          <p className="muted small jt-hint">{ap.held ? 'Held. Click outside to carry on.' : 'Select a sample or a box to hold it.'}</p>
         </aside>
       </div>
     </section>

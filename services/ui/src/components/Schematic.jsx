@@ -9,6 +9,7 @@ const LANE = { x: 8, w: 92 };
 const LEFT = { x: 120, w: 322 };
 const RIGHT = { x: 474, w: 266 };
 const rowY = (r) => 16 + r * ROW;
+const STEP_S = 0.42;
 
 const NODES = [
   { key: 'start', row: 0, col: LEFT, text: 'Idea + profile + six scored dimensions' },
@@ -46,8 +47,8 @@ export default function Schematic({ card, selected, onSelect, showAll = false })
   const order = ['start', ...steps.filter((s) => !s.outcome).map((s) => s.key)];
   const reached = outcomeKey(steps);
   const outV = (steps.find((s) => s.outcome) || {}).outcome;
-  const delay = (key) => `${Math.max(0, order.indexOf(key)) * 0.22}s`;
-  const endDelay = `${order.length * 0.22}s`;
+  const delay = (key) => `${Math.max(0, order.indexOf(key)) * STEP_S}s`;
+  const endDelay = `${order.length * STEP_S}s`;
   const motion = !reducedMotion();
   const height = rowY(11.4);
   const spineX = LEFT.x + LEFT.w / 2;
@@ -83,7 +84,7 @@ export default function Schematic({ card, selected, onSelect, showAll = false })
       {pathPts.length > 1 && <path d={pulsePath} pathLength={1} className="wire lit spine" style={{ animationDuration: endDelay }} />}
 
       {motion && pathPts.length > 1 && (
-        <GlowRun d={pulsePath} tone={outV} loop calm duration={`${Math.max(4, order.length * 0.6)}s`} delay={endDelay} />
+        <GlowRun d={pulsePath} tone={outV} loop calm duration={`${Math.max(4, order.length * 0.7)}s`} delay={endDelay} />
       )}
 
       <DeepLane deep={Boolean(card.deep_searched)} selected={selected} keyProps={keyProps} delay={delay('evidence')} motion={motion} />
