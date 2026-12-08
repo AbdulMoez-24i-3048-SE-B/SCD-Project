@@ -93,6 +93,9 @@ class IdeaService:
             )
         return out
 
+    def delete_ideas(self, user_id: str, idea_ids: list[str]) -> dict:
+        return {"deleted": self.ideas.delete_owned(user_id, idea_ids)}
+
     def owned(self, idea_id: str, user_id: str) -> m.Idea:
         idea = self.ideas.get(idea_id)
         if idea is None or idea.user_id != user_id:

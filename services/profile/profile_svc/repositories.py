@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from profile_svc import models as m
@@ -80,6 +80,19 @@ class IdeaRepo:
     def version(self, idea_id: str, version: int) -> m.IdeaVersion | None:
         q = select(m.IdeaVersion).where(m.IdeaVersion.idea_id == idea_id, m.IdeaVersion.version == version)
         return self.s.scalar(q)
+
+    def delete_owned(self, user_id: str, idea_ids: list[str]) -> int:
+        ids = list(self.s.scalars(select(m.Idea.id).where(m.Idea.id.in_(idea_ids), m.Idea.user_id == user_id)))
+        if not ids:
+            return 0
+        version_ids = select(m.IdeaVersion.id).where(m.IdeaVersion.idea_id.in_(ids))
+        verdict_ids = select(m.VerdictRow.id).where(m.VerdictRow.version_id.in_(version_ids))
+        self.s.execute(delete(m.DimensionScoreRow).where(m.DimensionScoreRow.verdict_id.in_(verdict_ids)))
+        self.s.execute(delete(m.VerdictRow).where(m.VerdictRow.version_id.in_(version_ids)))
+        self.s.execute(delete(m.IdeaVersion).where(m.IdeaVersion.idea_id.in_(ids)))
+        self.s.execute(delete(m.Conversation).where(m.Conversation.idea_id.in_(ids)))
+        self.s.execute(delete(m.Idea).where(m.Idea.id.in_(ids)))
+        return len(ids)
 
 
 class VerdictRepo:
