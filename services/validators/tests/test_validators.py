@@ -169,3 +169,9 @@ def test_failed_kb_search_is_traced(capsys):
     client.post("/validate", json={**body(), "evidence": KB})
     out = capsys.readouterr().out
     assert '"tool": "search_kb"' in out and "ConnectError: kb down" in out
+
+
+def test_merge_keeps_one_chunk_per_card():
+    first = [{"evidence_id": "card_a#c0", "card_id": "card_a"}, {"evidence_id": "card_b#c0", "card_id": "card_b"}]
+    second = [{"evidence_id": "card_a#c1", "card_id": "card_a"}, {"evidence_id": "card_c#c0", "card_id": "card_c"}]
+    assert [e["evidence_id"] for e in main._merge(first, second)] == ["card_a#c0", "card_b#c0", "card_c#c0"]

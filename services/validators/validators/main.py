@@ -82,8 +82,9 @@ def _merge(*lists: list[dict]) -> list[dict]:
     seen, out = set(), []
     for lst in lists:
         for e in lst:
-            if e["evidence_id"] not in seen:
-                seen.add(e["evidence_id"])
+            key = e.get("card_id") or e["evidence_id"]
+            if key not in seen:
+                seen.add(key)
                 out.append(e)
     return out
 

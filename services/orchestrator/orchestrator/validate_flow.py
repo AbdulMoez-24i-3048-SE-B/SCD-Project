@@ -135,8 +135,9 @@ async def _search(ctx: RunContext) -> list[dict[str, Any]]:
                        timeout=BUDGETS["timeouts_s"]["kb"])
     seen, items = set(), []
     for it in a["items"] + b["items"]:
-        if it["evidence_id"] not in seen:
-            seen.add(it["evidence_id"])
+        key = it.get("card_id") or it["evidence_id"]
+        if key not in seen:
+            seen.add(key)
             items.append(it)
     guarded = await ctx.tool("critic", "critic", "POST", "/guard-evidence", {"items": items})
     return guarded["items"]
