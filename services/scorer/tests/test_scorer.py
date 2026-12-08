@@ -192,4 +192,26 @@ def test_hosted_prompt_asks_for_every_supporting_id(monkeypatch):
     seen = make_openai_hosted(
         monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
     client.post("/score", json=BODY)
-    assert "Cite every EVIDENCE id that supports the score" in seen["payload"]["messages"][1]["content"]
+    content = seen["payload"]["messages"][1]["content"]
+    assert '"relevant"' in content and "every id marked true" in content
+
+
+def test_relevance_map_adds_citations_and_drops_unrelated_items():
+    out = main.validate_output(
+        '{"score": 2, "confidence": 0.7, "evidence_ids": ["card_a#c0"], '
+        '"relevant": {"card_a#c0": true, "card_b#c1": true, "card_c#c0": false}, "reason": "r"}',
+        "competition", {"card_a#c0", "card_b#c1", "card_c#c0"})
+    assert out["evidence_ids"] == ["card_a#c0", "card_b#c1"]
+    assert out["evidence_used"] == ["card_a#c0", "card_b#c1"]
+
+
+def test_without_relevance_map_every_shown_item_counts_as_used():
+    out = main.validate_output('{"score": 2, "confidence": 0.7, "evidence_ids": ["card_a#c0"], "reason": "r"}',
+                               "competition", {"card_a#c0", "card_b#c1"})
+    assert out["evidence_ids"] == ["card_a#c0"] and out["evidence_used"] == ["card_a#c0", "card_b#c1"]
+
+
+def test_abstention_uses_no_evidence():
+    out = main.validate_output('{"score": null, "confidence": 0, "evidence_ids": [], "reason": "unrelated"}',
+                               "competition", {"card_a#c0"})
+    assert out["evidence_used"] == []

@@ -35,6 +35,11 @@ class ScoreIn(BaseModel):
     run_id: str = "none"
 
 
+RELEVANCE_RULE = ('Also return "relevant": an object with every EVIDENCE id as a key and true or false as its '
+                  "value, true when that item is about this idea and bears on this dimension. "
+                  'evidence_ids must list every id marked true, not one example.')
+
+
 class InvalidOutput(Exception):
     pass
 
@@ -54,6 +59,11 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     for a in sorted(allowed_ids):
         first_chunk.setdefault(a.split("#")[0], a)
     ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
+    relevant = data.get("relevant")
+    unrelated: list[str] = []
+    if isinstance(relevant, dict):
+        ids += [k for k, v in relevant.items() if v is True and k not in ids]
+        unrelated = [k for k, v in relevant.items() if v is False and k not in ids]
     unknown = [i for i in ids if i not in allowed_ids]
     ids = [i for i in ids if i in allowed_ids]
     if unknown and not ids:
@@ -67,8 +77,9 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     conf = data.get("confidence", 0.5)
     if not isinstance(conf, int | float) or not 0 <= conf <= 1:
         raise InvalidOutput("confidence must be between 0 and 1")
+    used = [i for i in sorted(allowed_ids) if i not in unrelated] if score is not None else []
     return {"score": score, "confidence": float(conf) if score is not None else 0.0, "evidence_ids": ids,
-            "reason": str(data.get("reason", ""))[:600]}
+            "evidence_used": used, "reason": str(data.get("reason", ""))[:600]}
 
 
 async def score(body: ScoreIn) -> DimensionScore:
@@ -86,7 +97,7 @@ async def score(body: ScoreIn) -> DimensionScore:
     attempts.append(("hosted", "hosted"))
     last_error = null_reason = ""
     for i, (backend, label) in enumerate(attempts):
-        prompt = user if backend == "local" else f"{user}\nCite every EVIDENCE id that supports the score."
+        prompt = user if backend == "local" else f"{user}\n{RELEVANCE_RULE}"
         if last_error:
             prompt += (f"\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
                        "Cite evidence ids exactly as written in EVIDENCE.")

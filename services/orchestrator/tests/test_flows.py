@@ -1,5 +1,6 @@
 import asyncio
 
+import httpx
 import pytest
 from fake_backend import Fake
 from idea_schemas.llm import LLMClient
@@ -218,3 +219,36 @@ def test_evidence_keeps_one_chunk_per_card(fake, monkeypatch):
     monkeypatch.setattr(ctx, "refresh_spend", lambda: asyncio.sleep(0))
     got = run(validate_flow._search(ctx))
     assert [i["evidence_id"] for i in got] == ["card_a#c0", "card_b#c0"]
+
+
+def _validators_citing_one_card(fake, used, abstain_used=()):
+    real = fake.handle
+
+    def handle(request):
+        if request.url.host != "validators":
+            return real(request)
+        resp = real(request)
+        data = resp.json()
+        for s in data["scores"]:
+            s["evidence_ids"] = ["card_r1#c0"]
+            s["evidence_used"] = list(used)
+        if abstain_used:
+            data["scores"][0].update(score=None, evidence_ids=[], evidence_used=list(abstain_used))
+        return httpx.Response(200, json=data)
+
+    fake.handle = handle
+
+
+def test_gate_counts_evidence_the_scorers_used(fake):
+    _validators_citing_one_card(fake, ["card_r1#c0", "card_h1#c0", "card_g1#c0"])
+    card = run(validate_machine().run(ctx_for(fake), "CACHE")).data["result"]
+    assert card["verdict"]["verdict"] != "INSUFFICIENT_EVIDENCE"
+    assert card["gate_inputs"]["n_sources"] == 3
+    assert set(card["evidence_index"]) == {"card_r1#c0"}
+
+
+def test_gate_ignores_evidence_marked_unrelated_or_from_abstaining_scorers(fake):
+    _validators_citing_one_card(fake, ["card_r1#c0"], abstain_used=["card_h1#c0", "card_g1#c0"])
+    card = run(validate_machine().run(ctx_for(fake), "CACHE")).data["result"]
+    assert card["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert card["gate_inputs"]["n_sources"] == 1
