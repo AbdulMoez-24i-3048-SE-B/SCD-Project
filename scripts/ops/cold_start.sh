@@ -51,5 +51,5 @@ fi
 say "checking browser access"
 if check_access; then
   bash scripts/smoke_test.sh
-  say "ready: http://idea-validator.local"
+  say "ready: open idea-validator.local in the browser"
 fi
