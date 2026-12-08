@@ -67,6 +67,7 @@ class StepMemo:
 
 
 MEMO = StepMemo()
+SPEND_REFRESH_S = 5.0
 
 
 @dataclass
@@ -121,7 +122,11 @@ class RunContext:
             await self._over_budget(why)
         await self.event("tool_call", agent=agent, tool=f"{service}{path}")
         start = time.perf_counter()
-        out = await self.services.call(service, method, path, body, **kw)
+        ticker = asyncio.create_task(self._spend_ticker(agent))
+        try:
+            out = await self.services.call(service, method, path, body, **kw)
+        finally:
+            ticker.cancel()
         usage = out.get("usage") if isinstance(out, dict) else None
         if isinstance(usage, dict):
             self.budget.tokens += int(usage.get("tokens", 0))
@@ -130,6 +135,14 @@ class RunContext:
         await self.event("spend", agent=agent, cost_usd=round(self.budget.cost_usd, 5), tokens=self.budget.tokens,
                          steps=self.budget.steps, ms=int((time.perf_counter() - start) * 1000))
         return out
+
+    async def _spend_ticker(self, agent: str) -> None:
+        """While a long step runs, re-read the traced spend so the live badge keeps counting."""
+        while True:
+            await asyncio.sleep(SPEND_REFRESH_S)
+            await self.refresh_spend()
+            await self.event("spend", agent=agent, cost_usd=round(self.budget.cost_usd, 5), tokens=self.budget.tokens,
+                             steps=self.budget.steps)
 
     async def refresh_spend(self) -> None:
         """Model calls are traced by the services; their summed cost is the run's real spend."""
