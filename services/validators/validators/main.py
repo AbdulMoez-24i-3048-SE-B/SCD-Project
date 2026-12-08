@@ -55,7 +55,9 @@ async def kb_search(query: str, run_id: str, k: int = 8, **filters: Any) -> list
     try:
         async with httpx.AsyncClient(base_url=KB_URL, timeout=120, transport=_transport) as c:
             r = await c.post("/search", json={"query": query[:400], "k": k, "run_id": run_id, **filters})
-    except httpx.HTTPError:
+    except httpx.HTTPError as exc:
+        await emit(run_id=run_id, agent="validators", kind="tool_call", tool="search_kb", input=query[:200],
+                   output="search failed, continuing without it", error=f"{type(exc).__name__}: {exc}")
         return []
     return r.json().get("items", []) if r.status_code == 200 else []
 

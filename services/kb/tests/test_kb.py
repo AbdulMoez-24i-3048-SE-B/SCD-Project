@@ -95,3 +95,28 @@ def test_search_does_not_block_other_requests(monkeypatch):
 
     status, waited = asyncio.run(run())
     assert status == 200 and waited < 0.5
+
+
+def test_at_most_two_searches_run_at_once(monkeypatch):
+    import threading
+
+    lock = threading.Lock()
+    state = {"now": 0, "peak": 0}
+
+    def tracked_search(*args, **kwargs):
+        with lock:
+            state["now"] += 1
+            state["peak"] = max(state["peak"], state["now"])
+        time.sleep(0.2)
+        with lock:
+            state["now"] -= 1
+        return []
+
+    monkeypatch.setattr(kb_main, "hybrid_search", tracked_search)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://kb") as c:
+            await asyncio.gather(*(c.post("/search", json={"query": f"query {i}"}) for i in range(7)))
+
+    asyncio.run(run())
+    assert state["peak"] == 2

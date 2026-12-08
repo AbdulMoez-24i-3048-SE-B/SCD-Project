@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from datetime import date
 from typing import Any
@@ -53,11 +54,19 @@ class NicheIn(BaseModel):
     monthly: dict[str, dict[str, int]] = Field(default_factory=dict)
 
 
+SEARCH_SLOTS = threading.Semaphore(2)
+
+
+def _limited_search(*args: Any, **kwargs: Any) -> list[dict]:
+    with SEARCH_SLOTS:
+        return hybrid_search(*args, **kwargs)
+
+
 @app.post("/search")
 async def search(body: SearchIn) -> dict:
     start = time.perf_counter()
     f = Filters(body.sources, body.niches, body.date_from, body.date_to)
-    items = await asyncio.to_thread(hybrid_search, body.query, body.k, f, rerank=body.rerank)
+    items = await asyncio.to_thread(_limited_search, body.query, body.k, f, rerank=body.rerank)
     ms = int((time.perf_counter() - start) * 1000)
     await emit(run_id=body.run_id, agent="kb", kind="tool_call", tool="search_kb", input=body.query,
                output=f"{len(items)} items", latency_ms=ms)

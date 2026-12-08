@@ -157,3 +157,15 @@ def test_kb_timeout_does_not_drop_scores():
     assert not r["errors"]
     scored = {s["dimension"] for s in r["scores"] if s["score"] is not None}
     assert {"demand_pain", "feasibility", "learning", "risk"} <= scored
+
+
+def test_failed_kb_search_is_traced(capsys):
+    def down(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            raise httpx.ConnectError("kb down", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(down))
+    client.post("/validate", json={**body(), "evidence": KB})
+    out = capsys.readouterr().out
+    assert '"tool": "search_kb"' in out and "ConnectError: kb down" in out
