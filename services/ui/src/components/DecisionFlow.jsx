@@ -1,4 +1,3 @@
-import Icon from './Icon.jsx';
 
 const DIMS = ['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'];
 const FLOOR_DIMS = DIMS.slice(0, 5);
@@ -104,87 +103,7 @@ export function decisionPath(card) {
   return steps;
 }
 
-function Step({ step }) {
-  if (step.outcome) {
-    return (
-      <li className={`flow-out v-${step.outcome}`} data-testid="flow-outcome">
-        <strong>{OUTCOME_TEXT[step.outcome]}{step.borderline ? ', BORDERLINE' : ''}</strong>
-        <span>{step.why}</span>
-      </li>
-    );
-  }
-  const label = step.state === 'pass' ? (step.yes || 'yes') : ['fail', 'warn'].includes(step.state) ? (step.no || 'no') : null;
-  return (
-    <li className={`flow-step s-${step.state}`}>
-      <span className="flow-icon"><Icon name={step.state === 'fail' ? 'cross' : step.state === 'pass' ? 'check' : 'dot'} size={13} /></span>
-      <div className="grow">
-        <strong>{step.title}</strong>
-        <span className="muted">{step.detail}</span>
-      </div>
-      {label && <em className="flow-answer">{label}</em>}
-    </li>
-  );
-}
-
-function WeightedWorking({ v }) {
-  const rows = DIMS.map((d) => {
-    const s = v.scores.find((x) => x.dimension === d);
-    const w = v.weights[d];
-    return { d, w, s: s ? s.score : null, ws: s && s.score !== null ? w * s.score : null };
-  });
-  const total = rows.reduce((a, r) => a + (r.ws || 0), 0);
-  return (
-    <div className="working" data-testid="weighted-working">
-      <h4>Weighted score</h4>
-      <table className="mini">
-        <thead><tr><th>Dimension</th><th>Weight</th><th>Score</th><th>Weight x score</th></tr></thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.d}><td>{SHORT[r.d]}</td><td>{r.w}</td><td>{r.s ?? '-'}</td><td>{r.ws === null ? '-' : fmt(r.ws, 1)}</td></tr>
-          ))}
-          <tr className="total"><td>Sum</td><td>{rows.reduce((a, r) => a + r.w, 0)}</td><td /><td>{fmt(total, 1)}</td></tr>
-        </tbody>
-      </table>
-      <p className="formula">{fmt(total, 1)} / 5 = <strong>{fmt(total / 5, 1)}</strong> out of 100</p>
-    </div>
-  );
-}
-
-function ConfidenceWorking({ v, g }) {
-  const mean = v.scores.reduce((a, s) => a + s.confidence, 0) / v.scores.length;
-  const n = g.n_sources ?? 0;
-  const srcTerm = Math.min(1, n / 5);
-  const min = (v.rules || {}).min_confidence ?? 0.5;
-  return (
-    <div className="working" data-testid="confidence-working">
-      <h4>Confidence</h4>
-      <p className="formula">0.7 x mean dimension confidence + 0.3 x min(1, sources / 5)</p>
-      <p className="formula">
-        0.7 x {fmt(mean)} + 0.3 x min(1, {n} / 5) = {fmt(0.7 * mean)} + {fmt(0.3 * srcTerm)} = <strong>{fmt(0.7 * mean + 0.3 * srcTerm)}</strong>
-      </p>
-      <p className="muted">Below {min} the verdict is INSUFFICIENT EVIDENCE.</p>
-    </div>
-  );
-}
-
-function ThresholdWorking({ v }) {
-  const t = v.thresholds;
-  return (
-    <div className="working" data-testid="threshold-working">
-      <h4>Thresholds and floor</h4>
-      <p className="formula">GO at {t.T_go} or more with no score below {t.floor} on the first five dimensions; PIVOT from {t.T_no}; NO-GO below {t.T_no}.</p>
-      <ul className="floor">
-        {FLOOR_DIMS.map((d) => {
-          const s = v.scores.find((x) => x.dimension === d);
-          const ok = s && s.score !== null && s.score >= t.floor;
-          return <li key={d} className={ok ? 'floor-ok' : 'floor-bad'}>{SHORT[d]} {s && s.score !== null ? s.score : '-'} {ok ? '>=' : '<'} {t.floor}</li>;
-        })}
-      </ul>
-    </div>
-  );
-}
-
-function ChallengeWorking({ card }) {
+export function ChallengeWorking({ card }) {
   const before = card.verdict_before_challenge;
   if (!before) return null;
   const v = card.verdict;
@@ -211,7 +130,7 @@ function ChallengeWorking({ card }) {
   );
 }
 
-function RunFacts({ card }) {
+export function RunFacts({ card }) {
   const v = card.verdict;
   const p = card.profile;
   const intake = card.intake || {};
@@ -228,28 +147,5 @@ function RunFacts({ card }) {
         {card.run_id && <div><dt>Run</dt><dd><a href={`/runs/${card.run_id}/trace`}>{card.run_id}: trace and cost</a></dd></div>}
       </dl>
     </div>
-  );
-}
-
-export default function DecisionFlow({ card }) {
-  const v = card.verdict;
-  const steps = decisionPath(card);
-  const scored = v.score !== null && v.scores.every((s) => !isAbstained(s));
-  return (
-    <section className="vsec how" aria-label="how this verdict was decided">
-      <h3>How this verdict was decided</h3>
-      <p className="muted">The path through the decision flow (Description Figure 4). Gates come first; only an idea that passes every gate is scored.</p>
-      <ol className="flow" data-testid="decision-flow">
-        <li className="flow-start">Idea + profile + six scored dimensions</li>
-        {steps.map((s) => <Step key={s.key} step={s} />)}
-      </ol>
-      <div className="workings">
-        {scored && <WeightedWorking v={v} />}
-        {scored && <ConfidenceWorking v={v} g={card.gate_inputs || {}} />}
-        {scored && <ThresholdWorking v={v} />}
-        <ChallengeWorking card={card} />
-        <RunFacts card={card} />
-      </div>
-    </section>
   );
 }

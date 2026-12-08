@@ -35,8 +35,16 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   }, [runId, stream]);
 
   const current = [...events].reverse().find((e) => e.type === 'step');
-  const calls = events.filter((e) => e.type === 'tool_call').slice(-8);
+  // Each tool call is tagged with the step that was running when it arrived,
+  // so the pipeline can show calls under the step they belong to.
+  const calls = [];
+  let stepNow = null;
+  for (const e of events) {
+    if (e.type === 'step') stepNow = e.agent;
+    if (e.type === 'tool_call') calls.push({ ...e, step: stepNow });
+  }
   const seen = events.filter((e) => e.type === 'step').map((e) => e.agent);
+  const rounds = seen.filter((a) => a === 'ideate').length;
   const cacheHit = events.find((e) => e.type === 'cache' && e.hit);
 
   async function sendAnswers(e) {
@@ -58,12 +66,17 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
           <span className="eyebrow">Running</span>
           <strong data-testid="current-agent">{current ? current.agent.replace(/_/g, ' ') : 'starting'}</strong>
         </div>
-        <span className="muted spend" data-testid="spend">
+        <div className="meters" aria-hidden="true">
+          <span className="meter-tile" key={`c${spend.cost_usd}`}><b>${spend.cost_usd.toFixed(4)}</b>spent</span>
+          <span className="meter-tile" key={`t${spend.tokens}`}><b>{spend.tokens}</b>tokens</span>
+          <span className="meter-tile" key={`s${spend.steps}`}><b>{spend.steps}</b>steps</span>
+        </div>
+        <span className="sr-only" data-testid="spend">
           ${spend.cost_usd.toFixed(4)} spent, {spend.tokens} tokens, {spend.steps} steps
         </span>
       </div>
       <div className="live-bar" aria-hidden="true"><i /></div>
-      <WorkflowSteps kind={kind} seen={seen} current={current ? current.agent : null} />
+      <WorkflowSteps kind={kind} seen={seen} current={current ? current.agent : null} calls={calls} rounds={rounds} />
       {cacheHit && (
         <p className="chip cache" data-testid="cache-hit">
           Cache hit{cacheHit.what ? `: ${cacheHit.what}` : ': verdict served from cache'}
@@ -73,11 +86,14 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
         Every step is traced under run <code>{runId}</code>. <a href={`/runs/${runId}/trace`} target="_blank" rel="noreferrer">Open the trace</a>
       </p>
       {calls.length > 0 && (
-        <ul className="calls">
-          {calls.map((c, i) => (
-            <li key={i}><code>{c.agent}</code> called <code>{c.tool}</code></li>
-          ))}
-        </ul>
+        <details className="call-log">
+          <summary>All tool calls ({calls.length})</summary>
+          <ul className="calls">
+            {calls.slice(-20).map((c, i) => (
+              <li key={i}><code>{c.agent}</code> called <code>{c.tool}</code></li>
+            ))}
+          </ul>
+        </details>
       )}
 
       {question && (

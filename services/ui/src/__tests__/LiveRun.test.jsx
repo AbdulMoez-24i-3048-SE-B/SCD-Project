@@ -24,7 +24,7 @@ test('shows the running agent, its tool calls and spend', () => {
   ]);
   render(<LiveRun runId="run_1" stream={stream} />);
   expect(screen.getByTestId('current-agent')).toHaveTextContent('score');
-  expect(screen.getByText('validators/validate')).toBeInTheDocument();
+  expect(screen.getAllByText('validators/validate').length).toBeGreaterThan(0);
   expect(screen.getByTestId('spend')).toHaveTextContent('$0.0123 spent, 900 tokens, 4 steps');
 });
 

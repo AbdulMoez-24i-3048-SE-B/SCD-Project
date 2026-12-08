@@ -3,6 +3,57 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import LiveRun from '../components/LiveRun.jsx';
+import { VERDICT_TEXT } from '../components/viz.jsx';
+
+const ORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
+
+// The debate as a funnel: every proposed idea, the ones the Skeptic dropped
+// with evidence, and how the survivors came out of the Validate workflow.
+function Funnel({ result }) {
+  const proposed = result.ideas.length + result.dropped.length;
+  const survived = result.ideas.length;
+  const go = result.ideas.filter((i) => i.verdict === 'GO').length;
+  const stages = [
+    { label: 'Proposed by the Ideator', n: proposed },
+    { label: 'Survived the Skeptic', n: survived },
+    { label: 'Validated as GO', n: go },
+  ];
+  const W = 640;
+  const H = 54;
+  const max = Math.max(proposed, 1);
+  const width = (n) => Math.max(260, (n / max) * (W - 20));
+  const counts = ORDER.map((v) => [v, result.ideas.filter((i) => i.verdict === v).length]).filter(([, n]) => n > 0);
+  let x = 0;
+  return (
+    <figure className="funnel" data-testid="funnel">
+      <svg viewBox={`0 0 ${W} ${stages.length * (H + 8)}`} role="img" aria-label={stages.map((st) => `${st.label}: ${st.n}`).join(', ')}>
+        {stages.map((st, i) => {
+          const w = width(st.n);
+          const nw = i + 1 < stages.length ? width(stages[i + 1].n) : w;
+          const y = i * (H + 8);
+          const l = (W - w) / 2;
+          const nl = (W - nw) / 2;
+          return (
+            <g key={st.label} className={`f-stage f-${i}`} style={{ animationDelay: `${i * 0.25}s` }}>
+              <path d={`M${l} ${y} H${l + w} L${nl + nw} ${y + H} H${nl} Z`} className="f-shape" />
+              <text x={W / 2} y={y + H / 2 + 6} className="f-text"><tspan className="f-n">{st.n}</tspan>  {st.label}</text>
+            </g>
+          );
+        })}
+      </svg>
+      {survived > 0 && (
+        <div className="f-ribbon" aria-label="verdicts of the surviving ideas">
+          {counts.map(([v, n]) => {
+            const el = <span key={v} className={`v-${v}`} style={{ left: `${(x / survived) * 100}%`, width: `${(n / survived) * 100}%` }}>{n} {VERDICT_TEXT[v]}</span>;
+            x += n;
+            return el;
+          })}
+        </div>
+      )}
+      <figcaption className="muted small">{result.rounds} debate round(s). Ideas the Skeptic defeats with evidence are dropped before validation.</figcaption>
+    </figure>
+  );
+}
 
 export default function Discover() {
   const [niche, setNiche] = useState('');
@@ -51,8 +102,8 @@ export default function Discover() {
         <section aria-label="discover results">
           <div className="section-head">
             <h2>Ranked ideas</h2>
-            <span className="muted">Debate rounds: {result.rounds}</span>
           </div>
+          <Funnel result={result} />
           <ol className="ranked">
             {result.ideas.map((i, n) => (
               <li key={i.idea_id} className="card idea-row">

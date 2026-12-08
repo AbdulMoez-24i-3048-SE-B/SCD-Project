@@ -1,0 +1,124 @@
+import { decisionPath } from './DecisionFlow.jsx';
+import { reducedMotion, VERDICT_TEXT } from './viz.jsx';
+
+const W = 660;
+const ROW = 62;
+const NODE_H = 42;
+const LEFT = { x: 12, w: 330 };
+const RIGHT = { x: 380, w: 270 };
+const rowY = (r) => 16 + r * ROW;
+
+const NODES = [
+  { key: 'start', row: 0, col: LEFT, text: 'Idea + profile + six scored dimensions' },
+  { key: 'evidence', row: 1, col: LEFT, text: 'Evidence gate: 3+ sources, 2+ platforms?', exit: { key: 'evidence-out', v: 'INSUFFICIENT_EVIDENCE', why: 'says so, does not guess' } },
+  { key: 'feasibility', row: 2, col: LEFT, text: "Feasibility gate: fits student's hours?", exit: { key: 'feasibility-out', v: 'NO-GO', why: 'too big for this student' } },
+  { key: 'risk', row: 3, col: LEFT, text: 'Risk gate: no legal or safety blocker?', exit: { key: 'risk-out', v: 'NO-GO', why: 'blocker is named' } },
+  { key: 'duplicate', row: 4, col: LEFT, text: 'Duplicate gate: no same-user clone?', exit: { key: 'duplicate-out', v: 'NO-GO', why: 'existing product named' } },
+  { key: 'six', row: 5, col: LEFT, text: 'All six dimensions scored?', exit: { key: 'six-out', v: 'INSUFFICIENT_EVIDENCE', why: 'names the missing evidence' } },
+  { key: 'score', row: 6, col: LEFT, text: 'Weighted score from profile weights' },
+  { key: 'conf', row: 7, col: LEFT, text: 'Overall confidence high enough?', exit: { key: 'conf-out', v: 'INSUFFICIENT_EVIDENCE', why: 'confidence too low' } },
+  { key: 'go', row: 8, col: LEFT, text: 'Score >= T_go, nothing below floor?' },
+  { key: 'tno', row: 8, col: RIGHT, text: 'Score >= T_no ?' },
+  { key: 'sens', row: 9, col: LEFT, text: 'Sensitivity check' },
+];
+
+const OUTCOMES = [
+  { key: 'tno-out-PIVOT', v: 'PIVOT', why: 'name the weakest', x: RIGHT.x, y: rowY(9.25), w: 130 },
+  { key: 'tno-out-NO-GO', v: 'NO-GO', why: 'score too low', x: RIGHT.x + 140, y: rowY(9.25), w: 130 },
+  { key: 'sens-out-GO', v: 'GO', why: 'stable verdict', x: LEFT.x, y: rowY(10.4), w: 160 },
+  { key: 'sens-out-BORDERLINE', v: 'GO', why: 'show what flips it', x: LEFT.x + 170, y: rowY(10.4), w: 160, border: true },
+];
+
+function outcomeKey(steps) {
+  const out = steps.find((s) => s.outcome);
+  if (!out) return null;
+  if (out.key === 'tno-out') return `tno-out-${out.outcome}`;
+  if (out.key === 'sens-out') return out.borderline ? 'sens-out-BORDERLINE' : 'sens-out-GO';
+  return out.key;
+}
+
+export default function Schematic({ card, selected, onSelect }) {
+  const steps = decisionPath(card);
+  const state = Object.fromEntries(steps.filter((s) => !s.outcome).map((s) => [s.key, s.state]));
+  state.start = 'pass';
+  const order = ['start', ...steps.filter((s) => !s.outcome).map((s) => s.key)];
+  const reached = outcomeKey(steps);
+  const outV = (steps.find((s) => s.outcome) || {}).outcome;
+  const delay = (key) => `${Math.max(0, order.indexOf(key)) * 0.22}s`;
+  const endDelay = `${order.length * 0.22}s`;
+  const motion = !reducedMotion();
+  const height = rowY(11.4);
+  const spineX = LEFT.x + LEFT.w / 2;
+
+  const pathPts = order.map((k) => {
+    const n = NODES.find((x) => x.key === k);
+    return [n.col.x + n.col.w / 2, rowY(n.row) + NODE_H / 2];
+  });
+  const pulsePath = pathPts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join(' ');
+
+  const pick = (key) => onSelect && onSelect(key);
+  const keyProps = (key, label) => ({
+    role: 'button', tabIndex: 0, 'aria-label': label,
+    onClick: () => pick(key),
+    onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(key); } },
+  });
+
+  return (
+    <svg className="schematic" viewBox={`0 0 ${W} ${height}`} role="group" aria-label="decision flow" data-testid="decision-flow">
+      <defs>
+        <pattern id="sch-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+          <path d="M16 0H0V16" className="grid-line" />
+        </pattern>
+      </defs>
+      <rect width={W} height={height} fill="url(#sch-grid)" />
+      <line x1={spineX} y1={rowY(0) + NODE_H} x2={spineX} y2={rowY(9)} className="wire" />
+      <line x1={LEFT.x + LEFT.w} y1={rowY(8) + NODE_H / 2} x2={RIGHT.x} y2={rowY(8) + NODE_H / 2} className={`wire ${state.go === 'fail' ? 'lit' : ''}`} style={{ animationDelay: delay('tno') }} />
+      <path d={`M${RIGHT.x + 65} ${rowY(8) + NODE_H} V${rowY(9.25)} M${RIGHT.x + 205} ${rowY(8) + NODE_H} V${rowY(9.25)}`} className={`wire ${state.tno ? 'lit' : ''}`} style={{ animationDelay: endDelay }} />
+      <path d={`M${LEFT.x + 80} ${rowY(9) + NODE_H} V${rowY(10.4)} M${LEFT.x + 250} ${rowY(9) + NODE_H} V${rowY(10.4)}`} className={`wire ${state.sens ? 'lit' : ''}`} style={{ animationDelay: endDelay }} />
+      {pathPts.length > 1 && <path d={pulsePath} pathLength={1} className="wire lit spine" style={{ animationDuration: endDelay }} />}
+
+      {NODES.map((n) => {
+        const st = state[n.key] || 'idle';
+        const y = rowY(n.row);
+        const exitOn = n.exit && reached === n.exit.key;
+        return (
+          <g key={n.key}>
+            {n.exit && (
+              <g className={`exit ${exitOn ? `on v-${n.exit.v}` : ''}`} {...keyProps(n.exit.key, `${VERDICT_TEXT[n.exit.v]}: ${n.exit.why}`)} style={{ animationDelay: endDelay }}>
+                <line x1={n.col.x + n.col.w} y1={y + NODE_H / 2} x2={RIGHT.x} y2={y + NODE_H / 2} className={`wire ${exitOn ? 'lit' : ''}`} />
+                <text x={n.col.x + n.col.w + 12} y={y + NODE_H / 2 - 5} className="wire-label">no</text>
+                <rect x={RIGHT.x} y={y} width={RIGHT.w} height={NODE_H} rx="8" className="out-box" />
+                <text x={RIGHT.x + 12} y={y + 18} className="out-text">{VERDICT_TEXT[n.exit.v]}</text>
+                <text x={RIGHT.x + 12} y={y + 32} className="out-why">{n.exit.why}</text>
+              </g>
+            )}
+            <g className={`node n-${st} ${selected === n.key ? 'sel' : ''}`} style={{ animationDelay: delay(n.key) }}
+              data-testid={`node-${n.key}`} {...keyProps(n.key, n.text)}>
+              <rect x={n.col.x} y={y} width={n.col.w} height={NODE_H} rx="10" className="node-box" />
+              <circle cx={n.col.x + 18} cy={y + NODE_H / 2} r="6" className="node-led" />
+              <text x={n.col.x + 32} y={y + NODE_H / 2 + 4} className="node-text">{n.text}</text>
+            </g>
+          </g>
+        );
+      })}
+
+      {OUTCOMES.map((o) => {
+        const on = reached === o.key;
+        return (
+          <g key={o.key} className={`exit ${on ? `on v-${o.v}` : ''}`} style={{ animationDelay: endDelay }}
+            {...keyProps(o.key, `${VERDICT_TEXT[o.v]}${o.border ? ', borderline' : ''}: ${o.why}`)}>
+            <rect x={o.x} y={o.y} width={o.w} height={NODE_H} rx="8" className="out-box" />
+            <text x={o.x + 10} y={o.y + 17} className="out-text">{VERDICT_TEXT[o.v]}{o.border ? ', BORDERLINE' : ''}</text>
+            <text x={o.x + 10} y={o.y + 33} className="out-why">{o.why}</text>
+          </g>
+        );
+      })}
+      {motion && pathPts.length > 1 && (
+        <circle r="5" className={`pulse v-${outV}`}>
+          <animateMotion dur={`${order.length * 0.22}s`} fill="freeze" path={pulsePath} />
+          <animate attributeName="opacity" from="1" to="0" begin={`${order.length * 0.22}s`} dur="0.5s" fill="freeze" />
+        </circle>
+      )}
+    </svg>
+  );
+}

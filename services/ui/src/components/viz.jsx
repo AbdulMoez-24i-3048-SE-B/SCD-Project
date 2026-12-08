@@ -1,0 +1,210 @@
+import { useEffect, useState } from 'react';
+
+export const DIMS = ['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'];
+export const FLOOR_DIMS = DIMS.slice(0, 5);
+export const SHORT = {
+  demand_pain: 'Demand',
+  competition: 'Competition',
+  differentiation: 'Differentiation',
+  feasibility: 'Feasibility',
+  risk: 'Risk',
+  learning: 'Learning',
+};
+export const LONG = {
+  demand_pain: 'Demand and pain',
+  competition: 'Competition',
+  differentiation: 'Differentiation',
+  feasibility: 'Feasibility for you',
+  risk: 'Risk',
+  learning: 'Learning and portfolio value',
+};
+export const VERDICT_TEXT = { GO: 'GO', PIVOT: 'PIVOT', 'NO-GO': 'NO-GO', INSUFFICIENT_EVIDENCE: 'INSUFFICIENT EVIDENCE' };
+
+export function reducedMotion() {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return true;
+  }
+}
+
+export function useMounted(delay = 30) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setOn(true), delay);
+    return () => clearTimeout(t);
+  }, [delay]);
+  return on;
+}
+
+const polar = (cx, cy, r, deg) => {
+  const a = ((deg - 90) * Math.PI) / 180;
+  return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+};
+
+function sector(cx, cy, r0, r1, a0, a1) {
+  const large = a1 - a0 > 180 ? 1 : 0;
+  const [x0, y0] = polar(cx, cy, r1, a0);
+  const [x1, y1] = polar(cx, cy, r1, a1);
+  const [x2, y2] = polar(cx, cy, r0, a1);
+  const [x3, y3] = polar(cx, cy, r0, a0);
+  return `M${x0} ${y0} A${r1} ${r1} 0 ${large} 1 ${x1} ${y1} L${x2} ${y2} A${r0} ${r0} 0 ${large} 0 ${x3} ${y3} Z`;
+}
+
+export function Gauge({ value, threshold = 0.5, label = 'Confidence' }) {
+  const on = useMounted();
+  const v = Math.max(0, Math.min(1, value || 0));
+  const r = 70;
+  const len = Math.PI * r;
+  const [tx, ty] = polar(90, 90, r, -90 + threshold * 180);
+  const [tx2, ty2] = polar(90, 90, r + 12, -90 + threshold * 180);
+  const ok = v >= threshold;
+  return (
+    <figure className="gauge" aria-label={`${label} ${Math.round(v * 100)}%`}>
+      <svg viewBox="0 0 180 104" role="img" aria-hidden="true">
+        <path d={`M20 90 A${r} ${r} 0 0 1 160 90`} className="g-track" />
+        <path
+          d={`M20 90 A${r} ${r} 0 0 1 160 90`}
+          className={`g-fill ${ok ? 'ok' : 'low'}`}
+          style={{ strokeDasharray: len, strokeDashoffset: on ? len * (1 - v) : len }}
+        />
+        <line x1={tx} y1={ty} x2={tx2} y2={ty2} className="g-tick" />
+      </svg>
+      <figcaption>
+        <strong>{Math.round(v * 100)}%</strong>
+        <span>{label}, needs {Math.round(threshold * 100)}%</span>
+      </figcaption>
+    </figure>
+  );
+}
+
+export function ScoreBar({ score, tGo, tNo }) {
+  const on = useMounted();
+  const pos = score === null || score === undefined ? null : Math.max(0, Math.min(100, score));
+  return (
+    <div className="scorebar" aria-hidden="true">
+      <div className="sb-zones">
+        <span className="z-no" style={{ width: `${tNo}%` }}>NO-GO</span>
+        <span className="z-pivot" style={{ width: `${tGo - tNo}%` }}>PIVOT</span>
+        <span className="z-go" style={{ width: `${100 - tGo}%` }}>GO</span>
+      </div>
+      {pos !== null && <span className="sb-marker" style={{ left: `${on ? pos : 0}%` }} />}
+      <div className="sb-ticks">
+        <span style={{ left: 0 }}>0</span>
+        <span style={{ left: `${tNo}%` }}>{tNo}</span>
+        <span style={{ left: `${tGo}%` }}>{tGo}</span>
+        <span style={{ left: '100%' }}>100</span>
+      </div>
+    </div>
+  );
+}
+
+export function WeightedRose({ scores, weights, floor = 1.5, selected, onSelect, size = 300, compare }) {
+  const on = useMounted();
+  const cx = size / 2;
+  const cy = size / 2;
+  const r0 = size * 0.06;
+  const R = size * 0.36;
+  const radius = (s) => r0 + ((R - r0) * s) / 5;
+  let angle = 0;
+  const petals = DIMS.map((d) => {
+    const s = scores.find((x) => x.dimension === d) || { score: null };
+    const span = ((weights[d] || 0) / 100) * 360;
+    const a0 = angle + 1.2;
+    const a1 = angle + span - 1.2;
+    angle += span;
+    return { d, s, a0, a1, mid: (a0 + a1) / 2 };
+  });
+  return (
+    <svg className="rose" viewBox={`0 0 ${size} ${size}`} role="img" aria-label="six dimensions: petal length is the score, petal width is the weight">
+      {[1, 2, 3, 4, 5].map((k) => <circle key={k} cx={cx} cy={cy} r={radius(k)} className="r-ring" />)}
+      <circle cx={cx} cy={cy} r={radius(floor)} className="r-floor" />
+      {petals.map((p, i) => {
+        const abst = p.s.score === null || p.s.score === undefined;
+        const low = !abst && FLOOR_DIMS.includes(p.d) && p.s.score < floor;
+        const cls = `r-petal ${abst ? 'abst' : low ? 'low' : ''} ${selected === p.d ? 'sel' : ''}`;
+        const [lx, ly] = polar(cx, cy, R + size * 0.075, p.mid);
+        const anchor = lx < cx - 4 ? 'end' : lx > cx + 4 ? 'start' : 'middle';
+        return (
+          <g key={p.d} className="r-g" data-testid={`petal-${p.d}`} onClick={() => onSelect && onSelect(p.d)}
+            role={onSelect ? 'button' : undefined} tabIndex={onSelect ? 0 : undefined}
+            aria-label={`${LONG[p.d]}: ${abst ? 'abstained' : p.s.score}, weight ${weights[p.d]}`}
+            onKeyDown={(e) => { if (onSelect && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); onSelect(p.d); } }}>
+            <path d={sector(cx, cy, r0, R, p.a0, p.a1)} className="r-slot" />
+            <path
+              d={sector(cx, cy, r0, abst ? R : radius(p.s.score), p.a0, p.a1)}
+              className={cls}
+              style={{ transform: on ? 'scale(1)' : 'scale(0.2)', transitionDelay: `${i * 70}ms`, transformOrigin: `${cx}px ${cy}px` }}
+            />
+            {compare && (() => {
+              const c = compare.find((x) => x.dimension === p.d);
+              return c && c.score !== null ? <path d={sector(cx, cy, r0, radius(c.score), p.a0, p.a1)} className="r-compare" /> : null;
+            })()}
+            <text x={lx} y={ly} textAnchor={anchor} className="r-label">
+              <tspan x={lx} dy="-0.2em">{SHORT[p.d]}</tspan>
+              <tspan x={lx} dy="1.15em" className="r-val">{abst ? 'no evidence' : `${p.s.score}/5`}, weight {weights[p.d]}</tspan>
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export function StackedScore({ scores, weights }) {
+  const on = useMounted();
+  const parts = DIMS.map((d) => {
+    const s = scores.find((x) => x.dimension === d);
+    const w = weights[d] || 0;
+    const got = s && s.score !== null ? (w * s.score) / 5 : 0;
+    return { d, w, got };
+  });
+  const total = parts.reduce((a, p) => a + p.got, 0);
+  return (
+    <div className="stack" data-testid="stacked-score">
+      <div className="st-bar">
+        {parts.map((p) => (
+          <span key={p.d} className="st-slot" style={{ width: `${p.w}%` }} title={`${SHORT[p.d]}: ${p.got.toFixed(1)} of ${p.w}`}>
+            <i style={{ width: on ? `${(p.got / (p.w || 1)) * 100}%` : 0 }} />
+            <em>{SHORT[p.d]}</em>
+          </span>
+        ))}
+      </div>
+      <p className="st-sum">
+        {parts.map((p, i) => <span key={p.d}>{i ? ' + ' : ''}{p.got.toFixed(1)}</span>)} = <strong>{total.toFixed(1)}</strong>
+      </p>
+      <p className="muted st-note">Each slot is a dimension's weight; the filled part is weight x score / 5. The filled total is the weighted score.</p>
+    </div>
+  );
+}
+
+export function Slots({ have, need, label }) {
+  const n = Math.max(have, need);
+  return (
+    <div className="slots" aria-label={`${label}: ${have} of ${need}`}>
+      {Array.from({ length: n }).map((_, i) => (
+        <span key={i} className={`slot ${i < have ? 'full' : ''} ${i < need ? 'need' : 'extra'}`} />
+      ))}
+      <span className="slots-label">{have} / {need} {label}</span>
+    </div>
+  );
+}
+
+export function Pair({ a, b, aLabel, bLabel, unit = '' }) {
+  const max = Math.max(a, b, 1);
+  return (
+    <div className="pair">
+      <div className="pair-row"><span>{aLabel}</span><i style={{ width: `${(a / max) * 100}%` }} className={a > b ? 'over' : ''} /><b>{a}{unit}</b></div>
+      <div className="pair-row"><span>{bLabel}</span><i style={{ width: `${(b / max) * 100}%` }} className="base" /><b>{b}{unit}</b></div>
+    </div>
+  );
+}
+
+export function Meter({ value, max = 1, mark, className = '' }) {
+  return (
+    <span className={`meter2 ${className}`} aria-hidden="true">
+      <i style={{ width: `${Math.max(0, Math.min(1, value / max)) * 100}%` }} />
+      {mark !== undefined && <b style={{ left: `${(mark / max) * 100}%` }} />}
+    </span>
+  );
+}
