@@ -310,3 +310,9 @@ def test_missing_dimension_rejected():
     req.scores.pop()
     with pytest.raises(ValueError):
         decide(req, CFG)
+
+
+def test_sensitivity_runs_only_on_the_go_branch():
+    v = decide(make_request(values=[3.0, 2.0, 3.0, 3.0, 3.0, 3.0]), CFG)
+    assert v.verdict == VerdictLabel.PIVOT
+    assert v.stability == Stability.STABLE and v.sensitivity.runs == 0

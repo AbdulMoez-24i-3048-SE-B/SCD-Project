@@ -106,7 +106,7 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
         )}
       </section>
 
-      {v.verdict === 'INSUFFICIENT_EVIDENCE' && (
+      {(v.verdict === 'INSUFFICIENT_EVIDENCE' || (v.missing && v.missing.length > 0)) && (
         <section className="vsec missing callout" data-testid="missing">
           <h3>What was missing</h3>
           <p>The system does not guess. It needs:</p>

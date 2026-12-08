@@ -57,7 +57,7 @@ def test_calls_recorded_for_replay():
 
 def test_registry_lists_versions():
     r = client.get("/registry").json()
-    assert r["rubrics"]["demand_pain"]["id"] == "demand_pain@v1"
+    assert r["rubrics"]["demand_pain"]["id"] == "demand_pain@v2"
     assert "ideator" in r["prompts"]
 
 

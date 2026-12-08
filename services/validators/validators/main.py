@@ -96,14 +96,15 @@ def _idea_text(body: ValidateIn) -> str:
 async def demand_scorer(body: ValidateIn) -> dict[str, Any]:
     text = _idea_text(body)
     pains = await kb_search(f"problem complaint {text}", body.run_id, k=12)
-    # Demand is shown by people describing the problem, so complaint cards count; product cards only
-    # stand in when no complaint was found.
+    # Demand is shown by people describing the problem, so complaint cards come first; related products
+    # follow, so one off-topic complaint does not leave the scorer with nothing to judge.
     evidence = _merge([e for e in body.evidence if e.get("kind") == "complaint"],
-                      [e for e in pains if e.get("kind") == "complaint"]) or pains[:4]
+                      [e for e in pains if e.get("kind") == "complaint"], pains, body.evidence)
     relevant = [e for e in evidence
                 if F.relevance(text, e.get("quote", "") + " " + e.get("name", "")) >= 0.1] or evidence[:4]
-    feats = F.source_counts(relevant)
-    feats["trend_growth"] = F.recency_growth(relevant, datetime.now(UTC).date().isoformat())
+    problem = [e for e in relevant if e.get("kind") == "complaint"] or relevant
+    feats = F.source_counts(problem)
+    feats["trend_growth"] = F.recency_growth(problem, datetime.now(UTC).date().isoformat())
     s = await m10("demand_pain", body.idea, relevant, feats, None, body.run_id)
     return {"scores": [s], "facts": {"evidence_cards": [e["card_id"] for e in relevant],
                                      "platforms": sorted({e.get("source", "") for e in relevant})}}

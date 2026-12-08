@@ -253,6 +253,9 @@ def evaluate(req: VerdictRequest, cfg: VerdictConfig, overrides: dict[str, float
     elif base.label == VerdictLabel.NO_GO:
         messages.append(f"Score {base.score:.1f} is below T_no {cfg.t_no:g}")
 
+    if base.label != VerdictLabel.GO:
+        return Outcome(base.label, Stability.STABLE, base.score, conf, gates, messages, missing, base.weakest, empty,
+                       scores)
     least_conf = min(DIMENSIONS, key=lambda d: (by_dim[d].confidence, -weights[d]))
     sens = sensitivity(values, weights, least_conf, base, cfg)
     stability = Stability.BORDERLINE if sens.flipped else Stability.STABLE

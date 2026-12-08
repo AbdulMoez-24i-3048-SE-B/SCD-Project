@@ -7,6 +7,7 @@ retried once, then the hosted model is used and the fallback is logged.
 from __future__ import annotations
 
 import os
+import re
 from collections import defaultdict
 from typing import Any
 
@@ -35,8 +36,24 @@ class ScoreIn(BaseModel):
     run_id: str = "none"
 
 
+RELEVANCE_RULE = ('Also return "relevant": an object with every EVIDENCE id as a key and true or false as its '
+                  "value. Be generous: mark true any item that touches the idea's problem, users or features, even "
+                  "loosely or indirectly (a product built for the same problem is an indirect mention). "
+                  "evidence_ids must list every id marked true, not one example. Weak or indirect items fit the low "
+                  "anchors (1 or 2); abstain only when no item relates to the idea at all.")
+
+
 class InvalidOutput(Exception):
     pass
+
+
+def _number(v: Any) -> Any:
+    if isinstance(v, str):
+        try:
+            return float(v.strip())
+        except ValueError:
+            return v
+    return v
 
 
 def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str, Any]:
@@ -46,14 +63,19 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         raise InvalidOutput("not valid JSON") from exc
     if not isinstance(data, dict):
         raise InvalidOutput("JSON is not an object")
-    score = data.get("score")
+    score = _number(data.get("score"))
     ids = data.get("evidence_ids") or []
+    if isinstance(ids, str):
+        ids = [i.strip() for i in re.split(r"[,\s]+", ids) if i.strip()]
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise InvalidOutput("evidence_ids must be a list of strings")
     first_chunk: dict[str, str] = {}
     for a in sorted(allowed_ids):
         first_chunk.setdefault(a.split("#")[0], a)
     ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
+    relevant = data.get("relevant")
+    if isinstance(relevant, dict):
+        ids += [k for k, v in relevant.items() if v is True and k not in ids]
     unknown = [i for i in ids if i not in allowed_ids]
     ids = [i for i in ids if i in allowed_ids]
     if unknown and not ids:
@@ -62,9 +84,10 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         if not isinstance(score, int | float) or not 0 <= score <= 5:
             raise InvalidOutput("score must be between 0 and 5")
         if not ids:
-            raise InvalidOutput("a score without evidence ids is not allowed")
+            raise InvalidOutput("a score must cite the EVIDENCE ids it is based on; a score of 0 cites the items "
+                                "you checked that show no sign of it")
         score = round(float(score) * 2) / 2
-    conf = data.get("confidence", 0.5)
+    conf = _number(data.get("confidence", 0.5))
     if not isinstance(conf, int | float) or not 0 <= conf <= 1:
         raise InvalidOutput("confidence must be between 0 and 1")
     return {"score": score, "confidence": float(conf) if score is not None else 0.0, "evidence_ids": ids,
@@ -85,8 +108,9 @@ async def score(body: ScoreIn) -> DimensionScore:
     attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else [("hosted", "hosted")]
     attempts.append(("hosted", "hosted"))
     last_error = null_reason = ""
+    res = None
     for i, (backend, label) in enumerate(attempts):
-        prompt = user if backend == "local" else f"{user}\nCite every EVIDENCE id that supports the score."
+        prompt = user if backend == "local" else f"{user}\n{RELEVANCE_RULE}"
         if last_error:
             prompt += (f"\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
                        "Cite evidence ids exactly as written in EVIDENCE.")
@@ -103,7 +127,9 @@ async def score(body: ScoreIn) -> DimensionScore:
             last_error = str(exc)
             counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
             await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=label,
-                       input=prompt[:500], error=last_error, retries=i)
+                       input=prompt[:500], output=res.text[:500] if res is not None else "", error=last_error,
+                       retries=i)
+            res = None
             continue
         if backend == "hosted" and USE_LOCAL:
             counters["fallbacks"] += 1

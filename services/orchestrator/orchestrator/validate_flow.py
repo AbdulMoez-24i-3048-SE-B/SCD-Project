@@ -22,9 +22,9 @@ TRANSITIONS = {
     "INTAKE": {"CLARIFY", "EVIDENCE", "STOPPED"},
     "CLARIFY": {"EVIDENCE"},
     "EVIDENCE": {"DEEP_SEARCH", "SCORE"},
-    "DEEP_SEARCH": {"SCORE"},
+    "DEEP_SEARCH": {"SCORE", "SAVE"},
     "SCORE": {"VERDICT"},
-    "VERDICT": {"CHALLENGE", "SAVE"},
+    "VERDICT": {"CHALLENGE", "SAVE", "DEEP_SEARCH"},
     "CHALLENGE": {"SAVE"},
     "SAVE": {"DONE"},
 }
@@ -156,6 +156,8 @@ async def evidence(ctx: RunContext) -> str:
 
 
 async def deep_search(ctx: RunContext) -> str:
+    after_verdict = "verdict" in ctx.data
+    ctx.data["deep_searched"] = True
     pages = BUDGETS["approval"]["deep_search_pages"]
     cost = pages * BUDGETS["approval"]["cost_per_page_usd"]
     check = await ctx.tool("critic", "critic", "POST", "/approval",
@@ -165,15 +167,25 @@ async def deep_search(ctx: RunContext) -> str:
         ok = await ctx.approve(f"Deep search on all sources ({pages} pages, about ${cost:.3f}). "
                                + check["reason"], cost)
         if not ok:
+            if after_verdict:
+                await ctx.decide("deep search declined; keeping the verdict")
+                return "SAVE"
             await ctx.decide("deep search declined; scoring with the evidence found so far")
             return "SCORE"
     query = " ".join(ctx.data["idea"]["title"].split()[:8])
+    added = 0
     try:
         res = await ctx.tool("scout", "scouts", "POST", "/scout", {"query": query, "run_id": ctx.run_id, "limit": 20},
                              timeout=BUDGETS["timeouts_s"]["scout"], retries=0)
-        await ctx.decide("deep search done", per_source=res.get("per_source"))
+        added = int((res.get("ingested") or {}).get("added", 0))
+        await ctx.decide("deep search done", per_source=res.get("per_source"), added=added)
     except ServiceError as exc:
         await ctx.decide(f"deep search failed: {exc.detail}")
+    if after_verdict:
+        if not added:
+            await ctx.decide("deep search found no new cards; keeping the verdict")
+            return "SAVE"
+        ctx.data["rescore"] = True
     ctx.data["evidence"] = await _search(ctx)
     return "SCORE"
 
@@ -192,7 +204,8 @@ def _scorer_inputs(ctx: RunContext, group: str) -> dict[str, Any]:
 
 async def score(ctx: RunContext) -> str:
     keys = {g: MEMO.key(f"scorer:{g}", _scorer_inputs(ctx, g)) for g in SCORER_GROUPS}
-    cached = {g: MEMO.get(k) for g, k in keys.items()}
+    rescore = ctx.data.pop("rescore", False)
+    cached = {g: None if rescore else MEMO.get(k) for g, k in keys.items()}
     todo = [g for g, v in cached.items() if v is None]
     if len(todo) < len(SCORER_GROUPS):
         await ctx.decide("re-using unchanged scorer results", reused=[g for g in SCORER_GROUPS if g not in todo])
@@ -246,6 +259,10 @@ async def verdict(ctx: RunContext) -> str:
     v = await _verdict(ctx)
     ctx.data["verdict"] = v
     await ctx.event("verdict", verdict=v["verdict"], score=v["score"], stability=v["stability"])
+    gaps = v["verdict"] == "INSUFFICIENT_EVIDENCE" or any(s.get("score") is None for s in ctx.data["scores"])
+    if gaps and ctx.interactive and not ctx.data.get("deep_searched"):
+        await ctx.decide("evidence missing; searching the sources live before deciding")
+        return "DEEP_SEARCH"
     all_pass = all(x == "pass" for x in v["gates"].values())
     return "CHALLENGE" if all_pass and v["verdict"] != "INSUFFICIENT_EVIDENCE" else "SAVE"
 
@@ -301,7 +318,7 @@ async def save(ctx: RunContext) -> str:
             "facts": ctx.data.get("facts", {}), "gate_inputs": ctx.data.get("gates"), "run_id": ctx.run_id,
             "scores_input": ctx.data.get("scores"), "profile_version": ctx.data["profile"]["version"]}
     await ctx.services.call("profile", "POST", f"/ideas/{idea_id}/verdicts", {"version": version, "payload": card})
-    if v["verdict"] != "INSUFFICIENT_EVIDENCE":
+    if v["verdict"] != "INSUFFICIENT_EVIDENCE" and all(s.get("score") is not None for s in ctx.data["scores"]):
         await ctx.services.call("profile", "PUT", f"/cache/{ctx.data['cache_key']}", {"value": card})
     try:
         await ctx.services.call("agentops", "POST", "/verdicts",

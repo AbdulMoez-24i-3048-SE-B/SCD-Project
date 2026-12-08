@@ -1,6 +1,6 @@
 # Rubric for Feasibility for this student. A change means a new version and a new evaluation (Guide section 7).
 dimension: feasibility
-version: 1
+version: 2
 title: Feasibility for this student
 scale: 0-5 (higher is better for the student)
 anchors:
@@ -15,8 +15,8 @@ features:
 - available_hours
 - skill_match
 - compute_need
-evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
-  null).
+evidence_rule: Every score must cite evidence ids from the provided evidence. Weak, loose or indirect evidence
+  counts and fits the lower anchors. Abstain (score null) only when no item relates to the idea.
 output_schema:
   score: number 0-5 in steps of 0.5, or null to abstain
   confidence: 0-1
