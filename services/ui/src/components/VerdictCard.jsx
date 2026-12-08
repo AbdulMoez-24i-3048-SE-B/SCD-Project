@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { ChallengeWorking, decisionPath, RunFacts } from './DecisionFlow.jsx';
 import Schematic from './Schematic.jsx';
 import {
+  ConfLine, EvidenceCheck, FeasibilityCheck, ReachTable, ScoreLine, ScoreTable, ThresholdCheck,
+} from './Working.jsx';
+import {
   DIMS, FLOOR_DIMS, Gauge, LONG, Meter, Pair, ScoreBar, SHORT, Slots, StackedScore, VERDICT_TEXT, WeightedRose,
 } from './viz.jsx';
 
@@ -112,6 +115,7 @@ function StepDetail({ k, card }) {
         <h3>Evidence gate</h3>
         <Slots have={g.n_sources ?? 0} need={r.min_sources ?? 3} label="independent sources cited" />
         <Slots have={g.n_platforms ?? 0} need={r.min_platforms ?? 2} label="platforms" />
+        <EvidenceCheck g={g} r={r} />
         <div className="src-groups">
           {Object.entries(bySource).map(([src, names]) => (
             <div key={src} className={`src src-${src}`}><strong>{src}</strong>{[...names].map((n) => <span key={n}>{n}</span>)}</div>
@@ -126,7 +130,7 @@ function StepDetail({ k, card }) {
       <div className="panel-body">
         <h3>Feasibility gate</h3>
         <Pair a={g.estimated_hours ?? 0} b={card.available_hours ?? 0} aLabel="Needed" bLabel="You have" unit=" h" />
-        {card.profile && <p className="muted small">{card.profile.hours_per_week} h a week, {card.profile.weeks_available} weeks, team of {card.profile.team_size}</p>}
+        <FeasibilityCheck card={card} g={g} />
       </div>
     );
   }
@@ -169,16 +173,16 @@ function StepDetail({ k, card }) {
       <div className="panel-body">
         <h3>Weighted score</h3>
         <StackedScore scores={v.scores} weights={v.weights} />
+        <ScoreTable v={v} />
       </div>
     );
   }
   if (k === 'conf') {
-    const mean = v.scores.reduce((a, s) => a + s.confidence, 0) / v.scores.length;
     return (
       <div className="panel-body">
         <h3>Overall confidence</h3>
         <Gauge value={v.confidence} threshold={r.min_confidence ?? 0.5} />
-        <p className="formula">0.7 x {mean.toFixed(2)} (mean confidence) + 0.3 x min(1, {g.n_sources ?? 0} / 5) = {v.confidence}</p>
+        <ConfLine v={v} nSources={g.n_sources ?? 0} need={r.min_confidence ?? 0.5} />
       </div>
     );
   }
@@ -194,6 +198,7 @@ function StepDetail({ k, card }) {
             return <span key={d} className={`floorchip ${ok ? 'f-ok' : 'f-bad'}`}>{SHORT[d]} {s.score ?? '-'}</span>;
           })}
         </div>
+        <ThresholdCheck v={v} />
         <p className="muted small">GO needs {t.T_go}+ and no score below {t.floor} on the first five dimensions.</p>
       </div>
     );
@@ -210,19 +215,32 @@ function StepDetail({ k, card }) {
           {s.flipped === 0 ? `Stable: the verdict held in all ${s.runs} runs.` : `Borderline: ${s.flipped} of ${s.runs} runs changed the verdict.`}
         </p>
         {s.flips.length > 0 && <ul className="flips">{s.flips.map((f) => <li key={f}>{f}</li>)}</ul>}
+        <p className="muted small">
+          {s.runs} runs: each of the six weights moved up and down by {Math.round((r.weight_shift ?? 0.1) * 100)}% (the others share the difference),
+          then the least confident score moved up and down by {r.score_shift ?? 0.5}.
+        </p>
       </div>
     );
   }
   return null;
 }
 
+function noChangeText(v) {
+  if (v.verdict === 'GO' && v.stability !== 'BORDERLINE') return null;
+  if (v.verdict === 'GO') return 'This GO is borderline, and no single score change makes it stable. The sensitivity check shows what flips it.';
+  return `No single score change turns this ${v.verdict} into a GO. The table shows the best each dimension could do on its own.`;
+}
+
 function WhatIf({ card, onWhatIf, busy }) {
   const v = card.verdict;
   const t = v.thresholds;
+  const none = v.what_would_make_go.length === 0 ? noChangeText(v) : null;
   return (
     <div className="panel-body">
       <h3>What would make this GO?</h3>
-      {v.what_would_make_go.length === 0 && <p className="ok-line">Already a stable GO</p>}
+      {v.what_would_make_go.length === 0 && !none && <p className="ok-line">Already a stable GO</p>}
+      {none && <p className="warn-line" data-testid="no-go-path">{none}</p>}
+      {none && <ReachTable v={v} />}
       <ol className="whatif2">
         {v.what_would_make_go.map((w, i) => (
           <li key={w.change}>
@@ -296,8 +314,10 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
             {v.stability === 'BORDERLINE' && <em className="borderline">BORDERLINE</em>}
           </div>
           <p className="vc-score"><strong>{v.score === null ? '-' : `${v.score} / 100`}</strong></p>
+          <ScoreLine v={v} />
           <ScoreBar score={v.score} tGo={v.thresholds.T_go} tNo={v.thresholds.T_no} />
           <Gauge value={v.confidence} threshold={rules.min_confidence ?? 0.5} />
+          {v.score !== null && <ConfLine v={v} nSources={(card.gate_inputs || {}).n_sources ?? 0} need={rules.min_confidence ?? 0.5} />}
           {(v.verdict === 'INSUFFICIENT_EVIDENCE' || (v.missing && v.missing.length > 0)) && (
             <div className="missing-signal" data-testid="missing">
               <strong>Missing</strong>

@@ -28,6 +28,20 @@ export function reducedMotion() {
   }
 }
 
+// A light that travels along an SVG path. Three strokes of different length
+// and blur share one centre, so the light fades out at both ends.
+export function GlowRun({ d, tone = 'info', duration = '1s', delay = '0s', loop = false, calm = false }) {
+  if (reducedMotion()) return null;
+  const cls = `glow v-${tone}${loop ? ' loop' : ''}${calm ? ' calm' : ''}`;
+  return (
+    <g className={cls} style={{ animationDuration: duration, animationDelay: delay }} aria-hidden="true">
+      <path d={d} pathLength={1} className="g-halo" />
+      <path d={d} pathLength={1} className="g-body" />
+      <path d={d} pathLength={1} className="g-core" />
+    </g>
+  );
+}
+
 export function useMounted(delay = 30) {
   const [on, setOn] = useState(false);
   useEffect(() => {

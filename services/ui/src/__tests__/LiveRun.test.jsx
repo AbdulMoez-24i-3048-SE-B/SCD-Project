@@ -94,6 +94,13 @@ test('the side panel shows what each model answered', async () => {
   const { stream } = fakeStream([{ type: 'step', agent: 'score' }]);
   render(<LiveRun runId="run_1" stream={stream} />);
   const feed = await screen.findByTestId('live-answers');
-  expect(await within(feed).findByText('students complain about planning')).toBeInTheDocument();
-  expect(within(feed).getByText('SCORE -> VERDICT')).toBeInTheDocument();
+  expect(await within(feed).findByText('Gave 3 out of 5 at 70% confidence, citing 1 card.')).toBeInTheDocument();
+  expect(within(feed).getByText('Moved on from score to verdict.')).toBeInTheDocument();
+  expect(feed).not.toHaveTextContent('{');
+  const card = within(feed).getByRole('button', { name: /demand pain scorer/ });
+  fireEvent.click(card);
+  expect(card).toHaveAttribute('aria-expanded', 'true');
+  expect(within(card).getByText('students complain about planning')).toHaveClass('lp-line');
+  fireEvent.pointerDown(document.body);
+  expect(card).toHaveAttribute('aria-expanded', 'false');
 });

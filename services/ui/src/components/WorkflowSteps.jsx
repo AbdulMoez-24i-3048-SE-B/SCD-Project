@@ -1,25 +1,25 @@
-import { reducedMotion } from './viz.jsx';
+import { GlowRun, reducedMotion } from './viz.jsx';
 
 const VALIDATE = [
-  { n: 1, title: 'Intake', what: 'Idea + profile; clarify if needed', mods: 'M1, M3', states: ['cache', 'intake', 'clarify'] },
-  { n: 2, title: 'Evidence', what: 'Retrieve cards; scout on demand', mods: 'M6, M4, M5', states: ['evidence', 'deep_search'] },
-  { n: 3, title: 'Scorers', what: '4 scorers in parallel, each with its own rubric', mods: 'M9 + M10', states: ['score'] },
-  { n: 4, title: 'Features', what: 'Computed numbers from the evidence', mods: 'M6, M7', states: ['score'] },
-  { n: 5, title: 'Verdict', what: 'Gates, weights, thresholds, confidence', mods: 'M11', states: ['verdict'] },
-  { n: 6, title: 'Challenge', what: 'Skeptic objects; critic checks claims', mods: 'M8, M12', states: ['challenge'] },
-  { n: 7, title: 'Stability', what: 'Sensitivity check and what-would-make-GO', mods: 'M11', states: ['challenge'] },
-  { n: 8, title: 'Card', what: 'Verdict card; trace and cost recorded', mods: 'M1, M13', states: ['save', 'done'] },
+  { n: 1, title: 'Intake', what: 'Idea + profile; clarify if needed', mods: 'M1, M3', long: 'You describe the idea and your profile goes with it. If the customer or the scope is unclear, the run stops and asks you one short question instead of guessing. A verdict already made for the same idea, profile and rubrics is reused from the cache.', states: ['cache', 'intake', 'clarify'] },
+  { n: 2, title: 'Evidence', what: 'Retrieve cards; scout on demand', mods: 'M6, M4, M5', long: 'The knowledge base is searched by keywords and by meaning, and the best cards come back with evidence ids. If there are fewer than 3 sources on 2 platforms, scouts search GitHub, Hacker News and Product Hunt live, once.', states: ['evidence', 'deep_search'] },
+  { n: 3, title: 'Scorers', what: '4 scorers in parallel, each with its own rubric', mods: 'M9 + M10', long: 'Demand, competition, feasibility and risk are scored at the same time, each by its own rubric. Every score must cite evidence ids; a scorer with nothing to cite abstains rather than guess.', states: ['score'] },
+  { n: 4, title: 'Features', what: 'Computed numbers from the evidence', mods: 'M6, M7', long: 'Plain numbers are worked out from the cards, such as how many people complain, how many products already exist and how fast the niche is growing. The scorers see these next to the quotes.', states: ['score'] },
+  { n: 5, title: 'Verdict', what: 'Gates, weights, thresholds, confidence', mods: 'M11', long: 'A rule engine, not a language model, decides. Four gates come first; then the scores are weighted by your profile, checked for confidence and compared with the GO and NO-GO thresholds.', states: ['verdict'] },
+  { n: 6, title: 'Challenge', what: 'Skeptic objects; critic checks claims', mods: 'M8, M12', long: 'The Skeptic argues against the scores using evidence. The critic keeps only objections whose evidence really says so, and the verdict is worked out again with the ones that hold.', states: ['challenge'] },
+  { n: 7, title: 'Stability', what: 'Sensitivity check and what-would-make-GO', mods: 'M11', long: 'For a GO, the weights are nudged a few times to see whether the verdict flips. For any verdict, the engine looks for the smallest change that would make it a stable GO.', states: ['challenge'] },
+  { n: 8, title: 'Card', what: 'Verdict card; trace and cost recorded', mods: 'M1, M13', long: 'You get the verdict card with the reasons and the evidence behind each score. Every step, model call, token and cent of the run is in the trace.', states: ['save', 'done'] },
 ];
 
 const DISCOVER = [
-  { n: 1, title: 'Request', what: 'Student sends profile and niche wish', mods: 'M1, M2', states: [] },
-  { n: 2, title: 'Niches', what: 'Pick niches and trends that fit', mods: 'M7 + M6', states: ['niches'] },
-  { n: 3, title: 'Ideator', what: 'Proposes ideas citing gap evidence', mods: 'M8', states: ['ideate'] },
-  { n: 4, title: 'Gap Analyst', what: 'Adds complaints and missing features', mods: 'M8 + M6', states: ['gaps'] },
-  { n: 5, title: 'Skeptic', what: 'Argues against each idea with evidence', mods: 'M8', states: ['skeptic'] },
-  { n: 6, title: 'Critic', what: 'Keeps only objections backed by evidence', mods: 'M12', states: ['critic'] },
-  { n: 7, title: 'Validate', what: 'Survivors go through the Validate workflow', mods: 'M9 to M11', states: ['validate'] },
-  { n: 8, title: 'Result', what: 'Ranked ideas with verdict cards', mods: 'M1, M13', states: ['rank', 'done'] },
+  { n: 1, title: 'Request', what: 'Student sends profile and niche wish', mods: 'M1, M2', long: 'You ask for ideas, optionally naming a niche. Your skills, hours, team and goal decide what counts as a good fit.', states: [] },
+  { n: 2, title: 'Niches', what: 'Pick niches and trends that fit', mods: 'M7 + M6', long: 'Niches are clusters of cards with a trend over time. The ones that match your interests and are growing or steady are picked to work in.', states: ['niches'] },
+  { n: 3, title: 'Ideator', what: 'Proposes ideas citing gap evidence', mods: 'M8', long: 'The Ideator suggests project ideas for those niches. Each idea has to point at evidence of a gap: a complaint, a missing feature or an unanswered request.', states: ['ideate'] },
+  { n: 4, title: 'Gap Analyst', what: 'Adds complaints and missing features', mods: 'M8 + M6', long: 'The Gap Analyst looks for more of what users say is missing in the niche and attaches it to the ideas, with evidence ids.', states: ['gaps'] },
+  { n: 5, title: 'Skeptic', what: 'Argues against each idea with evidence', mods: 'M8', long: 'The Skeptic tries to knock each idea down: an existing free product, no real demand, too big for your hours. Every objection must cite evidence.', states: ['skeptic'] },
+  { n: 6, title: 'Critic', what: 'Keeps only objections backed by evidence', mods: 'M12', long: 'The critic checks each objection against the cards it cites and drops the ones the evidence does not support. Ideas with a fatal objection that holds are dropped. The debate repeats up to 3 rounds.', states: ['critic'] },
+  { n: 7, title: 'Validate', what: 'Survivors go through the Validate workflow', mods: 'M9 to M11', long: 'Every idea that survives the debate is scored and judged exactly like an idea you typed in yourself.', states: ['validate'] },
+  { n: 8, title: 'Result', what: 'Ranked ideas with verdict cards', mods: 'M1, M13', long: 'The survivors are ranked by verdict and score, each with its card. The dropped ideas are listed with the evidence that sank them.', states: ['rank', 'done'] },
 ];
 
 export const WORKFLOWS = { validate: VALIDATE, discover: DISCOVER };
@@ -37,6 +37,11 @@ export function stepStatus(kind, seen, current, finished) {
   });
 }
 
+function walkStatus(i, picked) {
+  if (i === picked) return 'active';
+  return i < picked ? 'done' : 'todo';
+}
+
 // The validators service runs these four scorers in parallel inside one call
 const SCORER_GROUPS = [['demand', 'D'], ['competition', 'C'], ['feasibility', 'F'], ['risk', 'R']];
 
@@ -48,9 +53,10 @@ const R = 22;
 // Figure 3 / Figure 2 drawn as a wired pipeline. Each tool call sends a pulse
 // along the wire into the step that is running. In demo mode (before a run)
 // a pulse loops along the whole line to show the order of the steps.
-export default function WorkflowSteps({ kind = 'validate', seen = [], current = null, finished = false, calls = [], rounds = 0, picked = null, onPick, demo = false, cachedScorers = [] }) {
+export default function WorkflowSteps({ kind = 'validate', seen = [], current = null, finished = false, calls = [], rounds = 0, picked = null, onPick, demo = false, walk = false, cachedScorers = [] }) {
   const steps = WORKFLOWS[kind] || VALIDATE;
-  const status = demo ? steps.map(() => 'todo') : stepStatus(kind, seen, current, finished);
+  let status = demo ? steps.map(() => 'todo') : stepStatus(kind, seen, current, finished);
+  if (walk && picked !== null) status = steps.map((_, i) => walkStatus(i, picked));
   const activeIdx = status.indexOf('active');
   const doneUpTo = finished ? steps.length - 1 : Math.max(activeIdx, status.lastIndexOf('done'));
   const W = X0 * 2 + GAP * (steps.length - 1);
@@ -99,16 +105,13 @@ export default function WorkflowSteps({ kind = 'validate', seen = [], current = 
           </g>
         )}
         {motion && demo && (
-          <path d={`M${cx(0)} ${Y} L${cx(steps.length - 1)} ${Y}`} pathLength={1} className="glow-run loop" style={{ animationDuration: '7s' }} />
+          <GlowRun d={`M${cx(0)} ${Y} L${cx(steps.length - 1)} ${Y}`} loop calm duration="8s" />
+        )}
+        {motion && walk && picked > 0 && (
+          <GlowRun key={`w${picked}`} d={`M${cx(picked - 1)} ${Y} L${cx(picked)} ${Y}`} duration="1.2s" />
         )}
         {motion && !demo && target !== null && calls.length > 0 && (
-          <path
-            key={calls.length}
-            d={`M${cx(Math.max(target - 1, 0))} ${Y} L${cx(target)} ${Y}`}
-            pathLength={1}
-            className="glow-run"
-            style={{ animationDuration: '0.8s' }}
-          />
+          <GlowRun key={calls.length} d={`M${cx(Math.max(target - 1, 0))} ${Y} L${cx(target)} ${Y}`} duration="0.9s" />
         )}
         {steps.map((s, i) => (
           <g

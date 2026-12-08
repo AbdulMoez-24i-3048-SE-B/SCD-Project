@@ -1,5 +1,5 @@
 import { decisionPath } from './DecisionFlow.jsx';
-import { reducedMotion, VERDICT_TEXT } from './viz.jsx';
+import { GlowRun, reducedMotion, VERDICT_TEXT } from './viz.jsx';
 
 const W = 748;
 const ROW = 62;
@@ -39,7 +39,7 @@ function outcomeKey(steps) {
   return out.key;
 }
 
-export default function Schematic({ card, selected, onSelect }) {
+export default function Schematic({ card, selected, onSelect, showAll = false }) {
   const steps = decisionPath(card);
   const state = Object.fromEntries(steps.filter((s) => !s.outcome).map((s) => [s.key, s.state]));
   state.start = 'pass';
@@ -66,7 +66,7 @@ export default function Schematic({ card, selected, onSelect }) {
   });
 
   return (
-    <svg className="schematic" viewBox={`0 0 ${W} ${height}`} aria-label="decision flow" data-testid="decision-flow">
+    <svg className={`schematic${showAll ? ' show-all' : ''}`} viewBox={`0 0 ${W} ${height}`} aria-label="decision flow" data-testid="decision-flow">
       <defs>
         <marker id="lane-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M0 0 L10 5 L0 10 z" className="lane-arrowhead" />
@@ -83,7 +83,7 @@ export default function Schematic({ card, selected, onSelect }) {
       {pathPts.length > 1 && <path d={pulsePath} pathLength={1} className="wire lit spine" style={{ animationDuration: endDelay }} />}
 
       {motion && pathPts.length > 1 && (
-        <path d={pulsePath} pathLength={1} className={`glow-run v-${outV}`} style={{ animationDuration: endDelay }} />
+        <GlowRun d={pulsePath} tone={outV} loop calm duration={`${Math.max(4, order.length * 0.6)}s`} delay={endDelay} />
       )}
 
       <DeepLane deep={Boolean(card.deep_searched)} selected={selected} keyProps={keyProps} delay={delay('evidence')} motion={motion} />
@@ -149,7 +149,7 @@ function DeepLane({ deep, selected, keyProps, delay, motion }) {
         <text x={cx} y={top + 42} className="node-text lane-text">search</text>
         <text x={cx} y={top + 62} className="out-why lane-sub">{deep ? 'ran once' : 'not needed'}</text>
       </g>
-      {deep && motion && <path d={loop} pathLength={1} className="glow-run v-info" style={{ animationDelay: delay, animationDuration: '1.1s' }} />}
+      {deep && motion && <GlowRun d={loop} delay={delay} duration="1.4s" />}
     </g>
   );
 }

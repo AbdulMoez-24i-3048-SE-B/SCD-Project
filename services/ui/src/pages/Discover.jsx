@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { loadRun, saveRun } from '../activeRun.js';
 import Icon from '../components/Icon.jsx';
 import LiveRun from '../components/LiveRun.jsx';
-import WorkflowSteps from '../components/WorkflowSteps.jsx';
+import { StepPanel, useAutoPlay, useClickOutside } from '../components/autoplay.jsx';
+import WorkflowSteps, { WORKFLOWS } from '../components/WorkflowSteps.jsx';
 import { VERDICT_TEXT } from '../components/viz.jsx';
 
 const ORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
@@ -54,6 +55,21 @@ function Funnel({ result }) {
       )}
       <figcaption className="muted small">Ideas the Skeptic defeats with evidence are dropped before validation.</figcaption>
     </figure>
+  );
+}
+
+// Figure 2 walked step by step before a run, with each step in plain words
+function DiscoverWalk() {
+  const steps = WORKFLOWS.discover;
+  const ap = useAutoPlay(steps.length, 3600);
+  const box = useRef(null);
+  useClickOutside(box, ap.release);
+  const seen = steps.slice(0, ap.idx + 1).flatMap((st) => st.states.slice(0, 1));
+  return (
+    <div className="journey-split" ref={box}>
+      <WorkflowSteps kind="discover" seen={seen} current={steps[ap.idx].states[0] || null} rounds={ap.idx >= 2 ? 1 : 0} picked={ap.idx} onPick={ap.pick} walk />
+      <StepPanel step={steps[ap.idx]} index={ap.idx} total={steps.length} ms={3600} ap={ap} />
+    </div>
   );
 }
 
@@ -130,7 +146,7 @@ export default function Discover() {
       {!runId && !result && (
         <section className="card preview" aria-label="what happens next">
           <h2>How ideas are found</h2>
-          <WorkflowSteps kind="discover" demo />
+          <DiscoverWalk />
           <div className="rules">
             <div className="rule"><b>3 rounds</b>at most of Ideator, Gap Analyst, Skeptic and critic</div>
             <div className="rule"><b>Evidence</b>backs every objection; the critic drops the rest</div>

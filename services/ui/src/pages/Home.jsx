@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon.jsx';
 import Schematic from '../components/Schematic.jsx';
 import { decisionPath } from '../components/DecisionFlow.jsx';
 import WorkflowSteps, { WORKFLOWS } from '../components/WorkflowSteps.jsx';
-import { reducedMotion } from '../components/viz.jsx';
+import { GlowRun } from '../components/viz.jsx';
+import { StepPanel, TimerBar, useAutoPlay, useClickOutside } from '../components/autoplay.jsx';
 import { SAMPLES } from '../demoCards.js';
 
 const NODES = {
@@ -79,58 +80,28 @@ const TABS = [
   { to: '/profile', icon: 'profile', name: 'Profile', what: 'Who the verdicts are for.', see: 'Your skills, hours and goal, and the time budget they make.' },
 ];
 
-const STEP_MS = 2600;
-
-function playLabel(playing, stage) {
-  if (playing) return 'Pause';
-  if (stage >= STAGES.length - 1) return 'Play again';
-  return stage < 0 ? 'Play' : 'Continue';
-}
-
-function dotClass(i, stage) {
-  if (i === stage) return 'on';
-  return i < stage ? 'done' : '';
-}
+const JOURNEY_MS = 5200;
+const WORKFLOW_MS = 3600;
 
 function Journey() {
-  const [stage, setStage] = useState(-1);
-  const [playing, setPlaying] = useState(false);
-  const timer = useRef(null);
+  const ap = useAutoPlay(STAGES.length, JOURNEY_MS);
+  const box = useRef(null);
+  useClickOutside(box, ap.release);
+  const stage = ap.idx;
   const visited = STAGES.slice(0, stage + 1);
   const litNodes = new Set(visited.flatMap((s) => s.nodes));
   const litEdges = new Set(visited.flatMap((s) => s.edges));
   const cur = STAGES[stage];
+  const pickNode = (k) => ap.pick(STAGES.findIndex((s) => s.nodes[0] === k));
 
-  useEffect(() => {
-    if (!playing) return undefined;
-    timer.current = setTimeout(() => {
-      if (stage >= STAGES.length - 1) setPlaying(false);
-      else setStage(stage + 1);
-    }, stage < 0 ? 50 : STEP_MS);
-    return () => clearTimeout(timer.current);
-  }, [playing, stage]);
-
-  function play() {
-    if (stage >= STAGES.length - 1) setStage(-1);
-    setPlaying(true);
-  }
-
-  function go(i) {
-    setPlaying(false);
-    setStage(Math.max(0, Math.min(STAGES.length - 1, i)));
-  }
-
-  const pickNode = (k) => go(STAGES.findIndex((s) => s.nodes[0] === k));
   return (
-    <section className="card journey" aria-label="how a validation travels through the system">
+    <section className="card journey" aria-label="how a validation travels through the system" ref={box}>
       <div className="card-head">
         <h2>Follow one validation through the system</h2>
         <div className="row">
-          <button type="button" className="secondary small-btn" onClick={() => go(stage - 1)} disabled={stage <= 0}>Back</button>
-          <button type="button" className="small-btn" onClick={playing ? () => setPlaying(false) : play}>
-            {playLabel(playing, stage)}
-          </button>
-          <button type="button" className="secondary small-btn" onClick={() => go(stage + 1)} disabled={stage >= STAGES.length - 1}>Next</button>
+          <button type="button" className="secondary small-btn" onClick={() => ap.pick(stage - 1)} disabled={stage <= 0}>Back</button>
+          <button type="button" className="small-btn" onClick={ap.toggle}>{ap.playing ? 'Pause' : 'Play'}</button>
+          <button type="button" className="secondary small-btn" onClick={() => ap.pick(stage + 1)} disabled={stage >= STAGES.length - 1}>Next</button>
         </div>
       </div>
       <div className="journey-split">
@@ -138,11 +109,9 @@ function Journey() {
           {Object.entries(EDGES).map(([k, d]) => (
             <path key={k} d={d} className={`arch-wire${litEdges.has(k) ? ' lit' : ''}`} />
           ))}
-          {!reducedMotion() && cur && cur.edges.map((k) => (
-            <path key={`${stage}${k}`} d={EDGES[k]} pathLength={1} className="glow-run v-info" style={{ animationDuration: '0.9s' }} />
-          ))}
+          {cur.edges.map((k) => <GlowRun key={`${stage}${k}`} d={EDGES[k]} duration="1.6s" />)}
           {Object.entries(NODES).map(([k, n]) => {
-            const on = cur && cur.nodes.includes(k);
+            const on = cur.nodes.includes(k);
             return (
               <g
                 key={k}
@@ -159,85 +128,78 @@ function Journey() {
               </g>
             );
           })}
-          {cur && cur.nodes.map((k) => {
+          {cur.nodes.map((k) => {
             const [cx, cy] = mid(k);
             return <rect key={`ring${stage}${k}`} x={cx - NW / 2 - 6} y={cy - NH / 2 - 6} width={NW + 12} height={NH + 12} rx="16" className="arch-ring" />;
           })}
         </svg>
         <aside className="journey-text" aria-live="polite">
-          {cur ? (
-            <div key={stage} className="jt">
-              <p className="eyebrow">Stage {stage + 1} of {STAGES.length}</p>
-              <h3>{cur.title}</h3>
-              <p>{cur.text}</p>
-              <Link to={cur.tab[0]} className="small-link">See it on the {cur.tab[1]} tab</Link>
-              <ol className="jt-dots" aria-label="stages">
-                {STAGES.map((s, i) => (
-                  <li key={s.title}>
-                    <button type="button" className={dotClass(i, stage)} aria-label={`Stage ${i + 1}: ${s.title}`} onClick={() => go(i)} />
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : (
-            <div className="jt">
-              <h3>Press Play</h3>
-              <p>The diagram walks through one validation, part by part. Select any part to jump to it.</p>
-            </div>
-          )}
+          <div key={stage} className="jt">
+            <p className="eyebrow">Stage {stage + 1} of {STAGES.length}</p>
+            <h3>{cur.title}</h3>
+            <p>{cur.text}</p>
+            <Link to={cur.tab[0]} className="small-link">See it on the {cur.tab[1]} tab</Link>
+          </div>
+          <TimerBar key={`t${stage}`} ms={JOURNEY_MS} running={ap.playing} />
+          <ol className="jt-dots" aria-label="stages">
+            {STAGES.map((s, i) => (
+              <li key={s.title}>
+                <button type="button" className={dotClass(i, stage)} aria-label={`Stage ${i + 1}: ${s.title}`} onClick={() => ap.pick(i)} />
+              </li>
+            ))}
+          </ol>
+          <p className="muted small jt-hint">{ap.held ? 'Held on this part. Click outside the diagram to carry on.' : 'Select a part to hold it.'}</p>
         </aside>
       </div>
     </section>
   );
 }
 
-// The two workflows of the brief. Play walks the pipeline the way a live run does.
+function dotClass(i, stage) {
+  if (i === stage) return 'on';
+  return i < stage ? 'done' : '';
+}
+
+// The two workflows of the brief, walked step by step like a live run.
 function Workflows() {
   const [kind, setKind] = useState('validate');
-  const [step, setStep] = useState(null);
-  const [playing, setPlaying] = useState(false);
   const steps = WORKFLOWS[kind];
+  const ap = useAutoPlay(steps.length, WORKFLOW_MS);
+  const box = useRef(null);
+  useClickOutside(box, ap.release);
+  const step = ap.idx;
+  const shown = steps[step];
+  const seen = steps.slice(0, step + 1).flatMap((s) => s.states.slice(0, 1));
 
-  useEffect(() => {
-    if (!playing) return undefined;
-    const t = setTimeout(() => {
-      if (step === null) setStep(0);
-      else if (step >= steps.length - 1) setPlaying(false);
-      else setStep(step + 1);
-    }, step === null ? 50 : 1400);
-    return () => clearTimeout(t);
-  }, [playing, step, steps.length]);
+  function switchTo(k) {
+    setKind(k);
+    ap.restart();
+  }
 
-  const shown = step === null ? null : steps[step];
-  const seen = step === null ? [] : steps.slice(0, step + 1).flatMap((s) => s.states.slice(0, 1));
   return (
-    <section className="card" aria-label="workflows">
+    <section className="card" aria-label="workflows" ref={box}>
       <div className="card-head">
         <h2>The two workflows</h2>
         <div className="row">
           <div className="seg" role="tablist" aria-label="workflow">
             {[['validate', 'Validate, Figure 3'], ['discover', 'Discover, Figure 2']].map(([k, label]) => (
-              <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => { setKind(k); setStep(null); setPlaying(false); }}>{label}</button>
+              <button key={k} type="button" role="tab" aria-selected={kind === k} className={kind === k ? 'on' : ''} onClick={() => switchTo(k)}>{label}</button>
             ))}
           </div>
-          <button type="button" className="small-btn" onClick={() => { setStep(null); setPlaying(true); }}>Play</button>
+          <button type="button" className="small-btn" onClick={ap.toggle}>{ap.playing ? 'Pause' : 'Play'}</button>
         </div>
       </div>
-      <div className="tab-panel" key={kind}>
+      <div className="journey-split tab-panel" key={kind}>
         <WorkflowSteps
           kind={kind}
           seen={seen}
-          current={shown ? shown.states[0] : null}
-          finished={!playing && step === steps.length - 1}
-          rounds={kind === 'discover' && step !== null && step >= 2 ? 1 : 0}
+          current={shown.states[0] || null}
+          rounds={kind === 'discover' && step >= 2 ? 1 : 0}
           picked={step}
-          onPick={(i) => { setPlaying(false); setStep(i); }}
+          onPick={ap.pick}
+          walk
         />
-        <div className="wf-explain" key={`${kind}${step}`}>
-          {shown
-            ? <><b>{shown.n}. {shown.title}</b><span>{shown.what}</span><span className="muted">Modules {shown.mods}</span></>
-            : <span className="muted">Select a step, or press Play to walk through them in order.</span>}
-        </div>
+        <StepPanel step={shown} index={step} total={steps.length} ms={WORKFLOW_MS} ap={ap} />
       </div>
     </section>
   );
@@ -247,6 +209,8 @@ function Workflows() {
 function Decision() {
   const [pick, setPick] = useState(SAMPLES[0].key);
   const [node, setNode] = useState(null);
+  const box = useRef(null);
+  useClickOutside(box, () => setNode(null));
   const sample = SAMPLES.find((s) => s.key === pick);
   const step = node ? decisionPath(sample.card).find((s) => s.key === node) : null;
   return (
@@ -259,14 +223,15 @@ function Decision() {
           ))}
         </div>
       </div>
-      <div className="decision-split">
-        <Schematic key={pick} card={sample.card} selected={node} onSelect={setNode} />
+      <div className="decision-split" ref={box}>
+        <Schematic key={pick} card={sample.card} selected={node} onSelect={setNode} showAll />
         <aside className="journey-text" aria-live="polite">
           <div className="jt" key={`${pick}${node}`}>
             {step && step.title ? (
               <>
                 <h3>{step.title}</h3>
                 <p>{step.detail}</p>
+                <p className="muted small">Click outside the chart to go back to the overview.</p>
               </>
             ) : (
               <>

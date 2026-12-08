@@ -162,14 +162,88 @@ function modelSource(models) {
 
 const pctOf = (rem, lim) => (typeof rem === 'number' && typeof lim === 'number' && lim > 0 ? rem / lim : null);
 
+// Groq writes resets like "12.487s" or "21m36.2s"; shown rounded for reading
+function shortReset(r) {
+  if (!r) return '';
+  let total = 0;
+  const unit = { ms: 0.001, s: 1, m: 60, h: 3600 };
+  let num = '';
+  let u = '';
+  for (const ch of `${r} `) {
+    if ((ch >= '0' && ch <= '9') || ch === '.') {
+      if (u) { total += Number(num) * (unit[u] || 0); num = ''; u = ''; }
+      num += ch;
+    } else if (ch >= 'a' && ch <= 'z') u += ch;
+    else if (num) { total += Number(num) * (unit[u] || 0); num = ''; u = ''; }
+  }
+  const t = Math.round(total);
+  if (t < 60) return `${t} s`;
+  if (t < 3600) return `${Math.floor(t / 60)} min ${t % 60} s`;
+  return `${Math.floor(t / 3600)} h ${Math.round((t % 3600) / 60)} min`;
+}
+
 function LimitBar({ label, remaining, limit, reset }) {
   const f = pctOf(remaining, limit);
   if (f === null) return null;
+  const used = limit - remaining;
   return (
-    <div className="lim">
-      <div className="lim-top"><span>{label}</span><span className="muted">{remaining.toLocaleString()} of {limit.toLocaleString()} left{reset ? `, resets in ${reset}` : ''}</span></div>
+    <span className="lim">
+      <span className="lim-top">
+        <span>{label}</span>
+        <b className={f < 0.15 ? 'low' : ''}>{Math.round((1 - f) * 100)}% used</b>
+      </span>
       <span className={`lim-bar${f < 0.15 ? ' low' : ''}`}><i style={{ width: `${f * 100}%` }} /></span>
-    </div>
+      <span className="lim-sub muted">
+        <span>{used.toLocaleString()} used, {remaining.toLocaleString()} of {limit.toLocaleString()} left</span>
+        {reset && <span>resets in {shortReset(reset)}</span>}
+      </span>
+    </span>
+  );
+}
+
+function ago(ts) {
+  if (!ts) return null;
+  const s = Math.max(0, Math.round(Date.now() / 1000 - ts));
+  if (s < 60) return `${s} s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  return `${Math.round(s / 3600)} h ago`;
+}
+
+function KeyCard({ k, busy, onPick }) {
+  const L = k.limits || {};
+  const perCall = k.calls ? Math.round(k.tokens_used / k.calls) : 0;
+  const last = ago(k.last_at);
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={k.active}
+      className={`key-card${k.active ? ' on' : ''}${k.limited ? ' limited' : ''}`}
+      disabled={busy}
+      onClick={() => !k.active && onPick()}
+    >
+      <span className="kc-head">
+        <b>{k.name}</b>
+        {k.active && <span className="kc-badge">in use</span>}
+        {k.limited && <span className="kc-badge bad">limit hit, {k.limited_for_s}s</span>}
+      </span>
+      <span className="kc-body">
+        <span className="kc-usage">
+          <span className="kc-big"><CountUp value={k.tokens_used} format={(v) => Math.round(v).toLocaleString()} /></span>
+          <span className="muted small">tokens used through this key</span>
+          <span className="kc-stats">
+            <span><b>{k.calls}</b> calls</span>
+            <span><b>{perCall.toLocaleString()}</b> tokens a call</span>
+            {last && <span>last call {last}{k.last_status ? `, status ${k.last_status}` : ''}</span>}
+          </span>
+        </span>
+        <span className="kc-limits">
+          <LimitBar label="Tokens per minute" remaining={L.tokens_remaining} limit={L.tokens_limit} reset={L.tokens_reset} />
+          <LimitBar label="Requests per day" remaining={L.requests_remaining} limit={L.requests_limit} reset={L.requests_reset} />
+          {!L.tokens_limit && <span className="muted small">Limits show after the first call through this key.</span>}
+        </span>
+      </span>
+    </button>
   );
 }
 
@@ -249,30 +323,7 @@ function Keys() {
           <p className="kv-h">{llm.label}{llm.host ? `, ${llm.host}` : ''}</p>
           {llm.keys.length === 0 && <p className="muted">No key set. Add LLM_API_KEY to .env.</p>}
           <div className="keys-grid" role="radiogroup" aria-label="Language model key">
-            {llm.keys.map((k) => {
-              const L = k.limits || {};
-              return (
-                <button
-                  key={k.slot}
-                  type="button"
-                  role="radio"
-                  aria-checked={k.active}
-                  className={`key-card${k.active ? ' on' : ''}${k.limited ? ' limited' : ''}`}
-                  disabled={busy !== null}
-                  onClick={() => !k.active && choose('llm', k.slot)}
-                >
-                  <span className="kc-head">
-                    <b>{k.name}</b>
-                    {k.active && <span className="kc-badge">in use</span>}
-                    {k.limited && <span className="kc-badge bad">limit hit, {k.limited_for_s}s</span>}
-                  </span>
-                  <span className="kc-used"><CountUp value={k.tokens_used} format={(v) => Math.round(v).toLocaleString()} /> tokens used, {k.calls} calls</span>
-                  <LimitBar label="Tokens per minute" remaining={L.tokens_remaining} limit={L.tokens_limit} reset={L.tokens_reset} />
-                  <LimitBar label="Requests per day" remaining={L.requests_remaining} limit={L.requests_limit} reset={L.requests_reset} />
-                  {!L.tokens_limit && <span className="muted small">Limits show after the first call through this key.</span>}
-                </button>
-              );
-            })}
+            {llm.keys.map((k) => <KeyCard key={k.slot} k={k} busy={busy !== null} onPick={() => choose('llm', k.slot)} />)}
           </div>
         </div>
         <div className="model-pick">

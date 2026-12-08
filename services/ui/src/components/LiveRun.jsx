@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, streamRun } from '../api.js';
-import AiAnswer, { agentLabel } from './AiAnswer.jsx';
+import { agentLabel, describeAnswer, describeDecision } from './AiAnswer.jsx';
+import { useClickOutside } from './autoplay.jsx';
 import { TraceLink } from './TraceDrawer.jsx';
 import { CountUp } from './viz.jsx';
 import WorkflowSteps, { WORKFLOWS } from './WorkflowSteps.jsx';
@@ -270,6 +271,9 @@ function LivePanel({ runId, finished, step }) {
     };
   }, [runId, finished]);
 
+  const [open, setOpen] = useState(null);
+  const feed = useRef(null);
+  useClickOutside(feed, () => setOpen(null));
   const answers = (records || []).filter((r) => r.kind === 'llm_call').length;
   return (
     <aside className="inspector live-panel" aria-label="what the agents are saying">
@@ -281,19 +285,30 @@ function LivePanel({ runId, finished, step }) {
       </div>
       {records === null && <div className="sk-card">{[80, 60, 90].map((w) => <div key={w} className="sk-line" style={{ width: `${w}%` }} />)}</div>}
       {records !== null && records.length === 0 && <p className="muted small">No model has answered yet. Answers appear here as each agent replies.</p>}
-      <ol className="convo lp-feed" data-testid="live-answers">
-        {[...(records || [])].reverse().slice(0, 40).map((r) => (
-          <li key={`${r.step_id}-${r.ts}`} className={`cv cv-${r.kind}`}>
-            {r.kind === 'decision' ? (
-              <p className="cv-note"><span>{agentLabel(r.agent)}</span>{r.output}</p>
-            ) : (
-              <div className="cv-msg static">
+      <ol className="convo lp-feed" data-testid="live-answers" ref={feed}>
+        {[...(records || [])].reverse().slice(0, 40).map((r) => {
+          const id = `${r.step_id}-${r.ts}`;
+          const isOpen = open === id;
+          if (r.kind === 'decision') {
+            return (
+              <li key={id} className="cv cv-decision">
+                <p className="cv-note"><span>{agentLabel(r.agent)}</span>{describeDecision(r.output)}</p>
+              </li>
+            );
+          }
+          const said = describeAnswer(r);
+          return (
+            <li key={id} className="cv cv-llm_call">
+              <button type="button" className={`cv-msg lp-msg${isOpen ? ' open' : ''}${r.error ? ' err' : ''}`} aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : id)}>
                 <span className="cv-who"><b>{agentLabel(r.agent)}</b><span className="muted">{r.model || 'model'}</span></span>
-                <AiAnswer record={r} compact />
-              </div>
-            )}
-          </li>
-        ))}
+                <span className="lp-said">{said.summary}</span>
+                {isOpen
+                  ? said.detail.map((line) => <span key={line} className="lp-line">{line}</span>)
+                  : said.detail.length > 0 && <span className="lp-more">{said.detail[0]}</span>}
+              </button>
+            </li>
+          );
+        })}
       </ol>
     </aside>
   );

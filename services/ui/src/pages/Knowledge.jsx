@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Select from '../components/Select.jsx';
 import { SkCard, SkStrip } from '../components/Skeleton.jsx';
 import { api } from '../api.js';
-import { Donut, HBars, StatStrip } from '../components/viz.jsx';
+import { Donut, GlowRun, HBars, StatStrip } from '../components/viz.jsx';
 
 const EN_WORDS = new Set(['the', 'and', 'to', 'of', 'a', 'is', 'in', 'for', 'it', 'that', 'with', 'on', 'this', 'i', 'you', 'we', 'are', 'my', 'not', 'how', 'what', 'can', 'be', 'or', 'an']);
 
@@ -233,7 +233,7 @@ function HybridPath({ state, count, run }) {
         <path key={d} d={d} pathLength="1" className="hy-wire" style={{ animationDelay: `${delay}s` }} />
       ))}
       {state === 'done' && WIRES.map(([d, delay]) => (
-        <path key={`${run}${d}`} d={d} pathLength={1} className="glow-run v-info" style={{ animationDelay: `${delay}s`, animationDuration: '0.45s' }} />
+        <GlowRun key={`${run}${d}`} d={d} delay={`${delay}s`} duration="0.5s" />
       ))}
       {NODES.map(([k, label, x, y, w], i) => (
         <g key={k} className={`hy-node hy-${k}`} style={{ animationDelay: `${i * 0.18}s` }}>

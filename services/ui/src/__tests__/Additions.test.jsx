@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from '../pages/Home.jsx';
 import Validate from '../pages/Validate.jsx';
@@ -6,6 +6,7 @@ import Discover from '../pages/Discover.jsx';
 import Ops from '../pages/Ops.jsx';
 import Knowledge, { looksForeign } from '../pages/Knowledge.jsx';
 import Schematic from '../components/Schematic.jsx';
+import VerdictCard from '../components/VerdictCard.jsx';
 import Select from '../components/Select.jsx';
 import { SAMPLES } from '../demoCards.js';
 import { loadRun, saveRun } from '../activeRun.js';
@@ -89,21 +90,51 @@ test('a foreign search result can be translated and switched back', async () => 
   expect(screen.getAllByText('Original text.').length).toBeGreaterThan(0);
 });
 
-test('the home page walks the stages and switches the sample verdict', () => {
+test('the home page plays on its own, holds a picked stage and carries on after a click outside', () => {
   vi.useFakeTimers();
+  const mm = window.matchMedia;
+  window.matchMedia = () => ({ matches: false });
   try {
     render(<MemoryRouter><Home /></MemoryRouter>);
-    expect(screen.getByText('Press Play')).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Play' })[0]);
-    act(() => { vi.advanceTimersByTime(100); });
-    expect(screen.getByText('You describe an idea')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Stage 3: The orchestrator starts the Validate workflow' }));
-    expect(screen.getByText('Stage 3 of 10')).toBeInTheDocument();
+    const journey = screen.getByRole('region', { name: 'how a validation travels through the system' });
+    expect(within(journey).getByText('Stage 1 of 10')).toBeInTheDocument();
+    act(() => { vi.advanceTimersByTime(5300); });
+    expect(within(journey).getByText('Stage 2 of 10')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 4: Evidence comes from the knowledge base' }));
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(within(journey).getByText('Stage 4 of 10')).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    act(() => { vi.advanceTimersByTime(5300); });
+    expect(within(journey).getByText('Stage 5 of 10')).toBeInTheDocument();
+    fireEvent.click(within(journey).getByRole('button', { name: 'Pause' }));
+    act(() => { vi.advanceTimersByTime(20000); });
+    expect(within(journey).getByText('Stage 5 of 10')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: 'PIVOT' }));
     expect(screen.getByRole('tab', { name: 'PIVOT' })).toHaveAttribute('aria-selected', 'true');
   } finally {
+    window.matchMedia = mm;
     vi.useRealTimers();
   }
+});
+
+test('a NO-GO no single change can fix says so and shows the best each dimension could do', () => {
+  const nogo = SAMPLES.find((x) => x.key === 'nogo').card;
+  const card = { ...nogo, verdict: { ...nogo.verdict, verdict: 'NO-GO', score: 29, what_would_make_go: [], gates: { evidence: 'pass', feasibility: 'pass', risk: 'pass', duplicate: 'pass' } } };
+  render(<VerdictCard card={card} />);
+  fireEvent.click(screen.getByRole('button', { name: /What would make this GO/ }));
+  expect(screen.getByTestId('no-go-path')).toHaveTextContent('No single score change turns this NO-GO into a GO');
+  expect(screen.queryByText('Already a stable GO')).not.toBeInTheDocument();
+  expect(screen.getByTestId('reach-table')).toBeInTheDocument();
+});
+
+test('the score and confidence show their working', () => {
+  const go = SAMPLES.find((x) => x.key === 'go').card;
+  render(<VerdictCard card={go} />);
+  const v = go.verdict;
+  const expected = v.scores.reduce((a, s) => a + (s.score * v.weights[s.dimension]) / 5, 0);
+  expect(Math.abs(expected - v.score)).toBeLessThan(0.11);
+  expect(screen.getByTestId('score-line')).toHaveTextContent(`÷ 5 = ${v.score}`);
+  expect(screen.getByTestId('conf-line')).toHaveTextContent('0.7 ×');
 });
 
 test('the verdict flow shows the deep search lane and whether it ran', () => {
