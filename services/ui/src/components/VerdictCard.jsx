@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DecisionFlow from './DecisionFlow.jsx';
 import Icon from './Icon.jsx';
 
 const LABELS = {
@@ -65,7 +66,10 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
       <header className="verdict-head">
         <div>
           <h2>{card.title}</h2>
-          <p className="muted">Version {card.version}</p>
+          <p className="muted">
+            Version {card.version}
+            {card.served_from_cache && <span className="chip cache" data-testid="from-cache">served from cache</span>}
+          </p>
         </div>
         <div className={`verdict-badge v-${v.verdict}`} data-testid="verdict">
           {VERDICT_TEXT[v.verdict]}
@@ -138,6 +142,13 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
                   <td>
                     <EvidenceLinks ids={s.evidence_ids} index={card.evidence_index} />
                     {s.reason && <p className="reason">{s.reason}</p>}
+                    <p className="dim-meta" data-testid={`meta-${s.dimension}`}>
+                      {s.features && Object.keys(s.features).length > 0 && (
+                        <span>features: {Object.entries(s.features).map(([k, val]) => `${k} ${Number(val.toFixed(3))}`).join(', ')}</span>
+                      )}
+                      {s.rubric_version && <span>rubric <code>{s.rubric_version}</code></span>}
+                      {s.model && <span>model <code>{s.model}</code></span>}
+                    </p>
                   </td>
                   <td>
                     {onChallenge && s.score !== null && s.reason && !gatesFailed && (
@@ -161,6 +172,8 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
           </table>
         </div>
       </section>
+
+      <DecisionFlow card={card} />
 
       {v.sensitivity.runs > 0 && (
         <section className="vsec">

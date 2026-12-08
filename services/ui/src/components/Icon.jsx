@@ -44,6 +44,13 @@ const PATHS = {
     </>
   ),
   moon: <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />,
+  kb: (
+    <>
+      <ellipse cx="12" cy="6" rx="7" ry="3" />
+      <path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6" />
+    </>
+  ),
+  ops: <path d="M3 12h4l3-7 4 14 3-7h4" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   cross: <path d="M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5" />,
   dot: <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />,

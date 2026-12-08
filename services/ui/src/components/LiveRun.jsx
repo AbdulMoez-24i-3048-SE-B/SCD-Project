@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, streamRun } from '../api.js';
+import WorkflowSteps from './WorkflowSteps.jsx';
 
 // Shows the running agent, its tool calls and its spend as they happen (U3),
 // and handles clarifying questions (U5) and approval prompts (U4).
-export default function LiveRun({ runId, onDone, stream = streamRun }) {
+export default function LiveRun({ runId, onDone, kind = 'validate', stream = streamRun }) {
   const [events, setEvents] = useState([]);
   const [question, setQuestion] = useState(null);
   const [approval, setApproval] = useState(null);
@@ -35,6 +36,8 @@ export default function LiveRun({ runId, onDone, stream = streamRun }) {
 
   const current = [...events].reverse().find((e) => e.type === 'step');
   const calls = events.filter((e) => e.type === 'tool_call').slice(-8);
+  const seen = events.filter((e) => e.type === 'step').map((e) => e.agent);
+  const cacheHit = events.find((e) => e.type === 'cache' && e.hit);
 
   async function sendAnswers(e) {
     e.preventDefault();
@@ -60,6 +63,15 @@ export default function LiveRun({ runId, onDone, stream = streamRun }) {
         </span>
       </div>
       <div className="live-bar" aria-hidden="true"><i /></div>
+      <WorkflowSteps kind={kind} seen={seen} current={current ? current.agent : null} />
+      {cacheHit && (
+        <p className="chip cache" data-testid="cache-hit">
+          Cache hit{cacheHit.what ? `: ${cacheHit.what}` : ': verdict served from cache'}
+        </p>
+      )}
+      <p className="muted trace-link">
+        Every step is traced under run <code>{runId}</code>. <a href={`/runs/${runId}/trace`} target="_blank" rel="noreferrer">Open the trace</a>
+      </p>
       {calls.length > 0 && (
         <ul className="calls">
           {calls.map((c, i) => (

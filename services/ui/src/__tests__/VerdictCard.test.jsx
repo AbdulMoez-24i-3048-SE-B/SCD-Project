@@ -8,7 +8,7 @@ test('shows verdict, stability, gates, six scores with evidence links and weight
   expect(screen.getByTestId('verdict')).toHaveTextContent('BORDERLINE');
   expect(screen.getByText('70.5 / 100')).toBeInTheDocument();
   expect(screen.getByText('74%')).toBeInTheDocument();
-  expect(screen.getAllByRole('row')).toHaveLength(7);
+  expect(document.querySelectorAll('table.scores tr')).toHaveLength(7);
   expect(screen.getAllByRole('link', { name: /reddit: Revision pain/ })[0]).toHaveAttribute('href', 'https://www.reddit.com/r/x/1');
   expect(screen.getByText(/1 of 14 runs changed the verdict/)).toBeInTheDocument();
   expect(screen.getByText(/feasibility weight -20%/)).toBeInTheDocument();

@@ -5,8 +5,11 @@ import Icon from './components/Icon.jsx';
 import Discover from './pages/Discover.jsx';
 import History from './pages/History.jsx';
 import Idea from './pages/Idea.jsx';
+import Knowledge from './pages/Knowledge.jsx';
 import Login from './pages/Login.jsx';
+import Ops from './pages/Ops.jsx';
 import Profile from './pages/Profile.jsx';
+import Trace from './pages/Trace.jsx';
 import Validate from './pages/Validate.jsx';
 import { getTheme, setTheme } from './theme.js';
 
@@ -14,6 +17,8 @@ const LINKS = [
   { to: '/discover', label: 'Discover', icon: 'discover' },
   { to: '/validate', label: 'Validate', icon: 'validate' },
   { to: '/history', label: 'History', icon: 'history' },
+  { to: '/knowledge', label: 'Knowledge base', icon: 'kb' },
+  { to: '/ops', label: 'AgentOps', icon: 'ops' },
   { to: '/profile', label: 'Profile', icon: 'profile' },
 ];
 
@@ -72,6 +77,9 @@ export default function App() {
             <Route path="/history" element={<History />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/ideas/:ideaId" element={<Idea />} />
+            <Route path="/knowledge" element={<Knowledge />} />
+            <Route path="/ops" element={<Ops />} />
+            <Route path="/runs/:runId/trace" element={<Trace />} />
           </Routes>
         </div>
       </div>

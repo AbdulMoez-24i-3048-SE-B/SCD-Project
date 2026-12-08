@@ -46,7 +46,7 @@ export default function Discover() {
         </button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
-      {runId && <LiveRun runId={runId} onDone={done} />}
+      {runId && <LiveRun runId={runId} onDone={done} kind="discover" />}
       {result && (
         <section aria-label="discover results">
           <div className="section-head">
