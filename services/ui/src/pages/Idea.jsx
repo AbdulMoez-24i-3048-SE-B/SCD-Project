@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import LiveRun from '../components/LiveRun.jsx';
+import { SkVerdict } from '../components/Skeleton.jsx';
 import VerdictCard from '../components/VerdictCard.jsx';
 
 export default function Idea() {
@@ -55,22 +56,13 @@ export default function Idea() {
 
   const current = versions.find((v) => v.version === shown);
   return (
-    <main>
-      <header className="page-head row between">
+    <main className="wide">
+      <header className="page-head idea-head">
         <div>
           <p className="eyebrow">Verdict</p>
-          <h1>Idea</h1>
+          <h1>{current && current.verdict ? current.verdict.title : 'Idea'}</h1>
         </div>
-        {versions.length > 1 && (
-          <label className="inline">
-            Version
-            <select value={shown || ''} onChange={(e) => setShown(Number(e.target.value))}>
-              {versions.filter((v) => v.verdict).map((v) => (
-                <option key={v.version} value={v.version}>v{v.version}{v.change ? `: ${v.change.slice(0, 40)}` : ''}</option>
-              ))}
-            </select>
-          </label>
-        )}
+        {versions.length > 1 && <VersionRail versions={versions} shown={shown} onShow={setShown} />}
       </header>
       {notice && <p className="notice ok">{notice}</p>}
       {error && <p className="error" role="alert">{error}</p>}
@@ -84,7 +76,7 @@ export default function Idea() {
           }}
         />
       )}
-      {!current && !error && <div className="card skeleton" aria-label="Loading idea" />}
+      {!current && !error && <SkVerdict />}
       {current && current.verdict && (
         <>
           <blockquote className="pitch idea-text">{current.text}</blockquote>
@@ -92,5 +84,33 @@ export default function Idea() {
         </>
       )}
     </main>
+  );
+}
+
+// Every version of the idea on one line, coloured by its verdict. A version
+// made by a what-if or a challenge carries the change that created it.
+function VersionRail({ versions, shown, onShow }) {
+  return (
+    <nav className="vrail" aria-label="versions">
+      {versions.map((v, i) => {
+        const verdict = v.verdict ? v.verdict.verdict.verdict : null;
+        return (
+          <div key={v.version} className="vr-item">
+            {i > 0 && <span className="vr-wire" aria-hidden="true" />}
+            <button
+              type="button"
+              className={`vr-dot v-${verdict || 'none'}${shown === v.version ? ' on' : ''}`}
+              disabled={!verdict}
+              aria-pressed={shown === v.version}
+              aria-label={`Version ${v.version}${verdict ? `, ${verdict.replace('_', ' ')}` : ', no verdict yet'}${v.change ? `: ${v.change}` : ''}`}
+              title={v.change || 'First version'}
+              onClick={() => onShow(v.version)}
+            >
+              v{v.version}
+            </button>
+          </div>
+        );
+      })}
+    </nav>
   );
 }

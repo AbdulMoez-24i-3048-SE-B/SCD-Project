@@ -1,6 +1,7 @@
 """M13 AgentOps: traces, recorded calls for replay, verdict log, metrics, dashboard and registry."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path
 from typing import Any
@@ -122,6 +123,34 @@ def get_drift() -> dict[str, Any]:
 @app.get("/dashboard", response_class=HTMLResponse)
 def page() -> str:
     return DASHBOARD_HTML.read_text(encoding="utf-8")
+
+
+def _eval_dir() -> Path:
+    if os.getenv("EVAL_DIR"):
+        return Path(os.environ["EVAL_DIR"])
+    for parent in Path(__file__).resolve().parents:
+        if (parent / "eval").is_dir():
+            return parent / "eval"
+    return Path("/app/eval")
+
+
+def _read_json(path: Path) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+@app.get("/evals")
+def evals() -> dict[str, Any]:
+    d = _eval_dir()
+    finetune = _read_json(d / "results" / "finetune_comparison.json") or {}
+    return {
+        "finetune": [{k: v for k, v in r.items() if k != "rows"} for r in finetune.get("results", [])],
+        "finetune_notes": {k: v for k, v in finetune.items() if k != "results"},
+        "retrieval_baseline": _read_json(d / "retrieval" / "baseline.json"),
+        "verdict_baseline": _read_json(d / "verdict" / "baseline.json"),
+    }
 
 
 @app.get("/registry")

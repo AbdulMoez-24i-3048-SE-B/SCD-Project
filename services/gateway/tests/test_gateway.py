@@ -113,3 +113,56 @@ def test_delete_ideas_passes_the_caller_as_owner():
     assert r.status_code == 200 and r.json() == {"deleted": 2}
     assert b'"user_id": "u_1"' in seen["body"] or b'"user_id":"u_1"' in seen["body"]
     assert client.post("/ideas/delete", json={"idea_ids": ["idea_1"]}).status_code == 401
+
+
+def test_trace_ops_and_kb_routes_need_login_and_reach_their_service():
+    seen = []
+
+    def backend(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.host, request.url.path))
+        if request.url.host == "agentops" and request.url.path == "/drift/latest":
+            return httpx.Response(404, json={"detail": "no drift report yet"})
+        if request.url.host in ("agentops", "kb"):
+            return httpx.Response(200, json={"ok": request.url.path})
+        return fake_backend(request)
+
+    h = {"Authorization": f"Bearer {token()}"}
+    clients.use_transport(httpx.MockTransport(backend))
+    assert client.get("/runs/run_1/trace", headers=h).json() == {"ok": "/runs/run_1/trace"}
+    assert client.get("/ops/metrics", headers=h).json() == {"ok": "/metrics.json"}
+    assert client.get("/ops/drift", headers=h).json() is None
+    assert client.get("/kb/stats", headers=h).json() == {"ok": "/stats"}
+    assert client.post("/kb/search", json={"query": "exam planner", "k": 5}, headers=h).json() == {"ok": "/search"}
+    assert client.post("/kb/search", json={"query": "x"}, headers=h).status_code == 422
+    assert client.get("/ops/registry").status_code == 401
+    assert ("agentops", "/runs/run_1/trace") in seen and ("kb", "/search") in seen
+
+
+def test_trace_of_another_users_run_is_hidden():
+    RUNS["run_3"] = {**RUNS["run_1"], "run_id": "run_3", "user_id": "u_other"}
+    h = {"Authorization": f"Bearer {token()}"}
+    assert client.get("/runs/run_3/trace", headers=h).status_code == 404
+
+
+def test_key_routes_reach_the_tools_layer_and_need_a_login():
+    seen = []
+
+    def tools(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.host, request.method, request.url.path, request.content))
+        return httpx.Response(200, json={"groups": []})
+
+    clients.use_transport(httpx.MockTransport(tools))
+    assert client.get("/ops/keys").status_code == 401
+    h = {"Authorization": f"Bearer {token_with(fake_backend)}"}
+    clients.use_transport(httpx.MockTransport(tools))
+    assert client.get("/ops/keys", headers=h).status_code == 200
+    assert client.post("/ops/keys/active", json={"group": "llm", "slot": 2}, headers=h).status_code == 200
+    assert client.post("/ops/keys/model", json={"model": "openai/gpt-oss-20b"}, headers=h).status_code == 200
+    assert client.post("/ops/keys/model", json={"model": "bad model; rm"}, headers=h).status_code == 422
+    assert [(host, m, p) for host, m, p, _ in seen] == [
+        ("tools", "GET", "/keys"), ("tools", "POST", "/keys/active"), ("tools", "POST", "/keys/model")]
+
+
+def token_with(handler):
+    clients.use_transport(httpx.MockTransport(handler))
+    return token()

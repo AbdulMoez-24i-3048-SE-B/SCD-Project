@@ -16,6 +16,7 @@ from idea_schemas.tracing import emit
 from pydantic import BaseModel, Field
 
 from tool_layer.connectors import Connectors
+from tool_layer.keys import KeyRing
 from tool_layer.policy import Policy, RateLimiter, ResponseCache, RobotsCache, TokenBudget
 from tool_layer.sanitiser import sanitise, sanitise_json
 
@@ -41,7 +42,9 @@ def http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(timeout=15.0, transport=_transport, follow_redirects=False)
 
 
-connectors = Connectors(http_client)
+keyring = KeyRing(store=cache.redis)
+connectors = Connectors(http_client, token=keyring.key)
+_models_cache: dict[str, Any] = {"at": 0.0, "models": None}
 
 
 class FetchIn(BaseModel):
@@ -169,15 +172,15 @@ class LLMIn(BaseModel):
 GEMINI_HOST = "generativelanguage.googleapis.com"
 
 
-def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], str] | None:
+def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], str, str, int | None] | None:
     if body.provider == "gemini":
-        host, key = GEMINI_HOST, os.getenv("GEMINI_API_KEY")
+        group, host, key = "gemini", GEMINI_HOST, keyring.key("gemini")
         model = os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
         url = f"https://{GEMINI_HOST}/v1beta/models/{model}:generateContent"
         headers, payload = {"x-goog-api-key": key or ""}, body.payload
     else:
-        base, key = os.getenv("LLM_BASE_URL", "").rstrip("/"), os.getenv("LLM_API_KEY")
-        model = os.getenv("LLM_MODEL", "")
+        group, key = "llm", keyring.key("llm")
+        base, model = keyring.base_url(), keyring.model()
         host, url = urlsplit(base).hostname or "", base + "/chat/completions"
         headers, payload = {"Authorization": f"Bearer {key}"}, {**body.payload, "model": model}
         effort = os.getenv("LLM_REASONING_EFFORT") or ("low" if "gpt-oss" in model else "")
@@ -185,7 +188,7 @@ def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], 
             payload["reasoning_effort"] = effort
     if not key or not model or host not in policy.domains or not url.startswith("https://"):
         return None
-    return host, url, headers, payload, model
+    return host, url, headers, payload, model, group, keyring.active_slot(group)
 
 
 def _estimate_tokens(payload: dict[str, Any]) -> int:
@@ -209,7 +212,7 @@ async def llm(body: LLMIn) -> dict[str, Any]:
     if target is None:
         counters["llm_unavailable"] += 1
         raise HTTPException(503, "hosted model not configured")
-    host, url, headers, payload, model = target
+    host, url, headers, payload, model, group, slot = target
     rule = policy.domains[host]
     tokens = _estimate_tokens(payload)
     retries = 0
@@ -222,12 +225,16 @@ async def llm(body: LLMIn) -> dict[str, Any]:
                 r = await c.post(url, json=payload, headers={**headers, "User-Agent": policy.user_agent}, timeout=60)
             except httpx.TimeoutException:
                 r = None
+        if r is not None:
+            keyring.record(group, slot, r.status_code, r.headers)
         if r is not None and r.status_code not in (429, 500, 502, 503):
             break
         if retries >= MAX_RETRIES:
             if r is not None and r.status_code == 429:
                 counters["llm_rate_limited"] += 1
-                raise HTTPException(429, "hosted model rate limit reached after retries")
+                which = keyring.name(group, slot)
+                raise HTTPException(429, f"hosted model rate limit reached after retries on {which}; "
+                                         "switch the key or the model on the AgentOps page")
             raise HTTPException(503, "hosted model unavailable after retries")
         retries += 1
         counters["llm_retries"] += 1
@@ -236,8 +243,66 @@ async def llm(body: LLMIn) -> dict[str, Any]:
     if r.status_code != 200:
         raise HTTPException(r.status_code, r.text[:300])
     data = r.json()
+    usage = data.get("usage") or data.get("usageMetadata") or {}
+    used = usage.get("total_tokens") or usage.get("totalTokenCount") or 0
+    keyring.add_tokens(group, slot, int(used))
     data.setdefault("modelVersion" if body.provider == "gemini" else "model", model)
     return data
+
+
+class ActiveKeyIn(BaseModel):
+    group: str = Field(pattern="^(llm|gemini|github|producthunt)$")
+    slot: int = Field(ge=1, le=5)
+
+
+class ModelIn(BaseModel):
+    model: str = Field(min_length=1, max_length=120)
+
+
+@app.get("/keys")
+def keys() -> dict[str, Any]:
+    """Key names, usage and rate limits. Never the key values."""
+    return {"groups": keyring.summary()}
+
+
+@app.post("/keys/active")
+def set_active_key(body: ActiveKeyIn) -> dict[str, Any]:
+    try:
+        keyring.set_active(body.group, body.slot)
+    except ValueError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    _models_cache["models"] = None
+    return {"groups": keyring.summary()}
+
+
+@app.post("/keys/model")
+def set_model(body: ModelIn) -> dict[str, Any]:
+    try:
+        keyring.set_model(body.model)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return {"groups": keyring.summary()}
+
+
+@app.get("/keys/models")
+async def models() -> dict[str, Any]:
+    """Models the active language-model key can use, asked from the provider (cached ten minutes)."""
+    if _models_cache["models"] is not None and time.time() - _models_cache["at"] < 600:
+        return {"models": _models_cache["models"], "source": "provider"}
+    key, base = keyring.key("llm"), keyring.base_url()
+    host = urlsplit(base).hostname or ""
+    if key and host in policy.domains and base.startswith("https://"):
+        try:
+            async with http_client() as c:
+                r = await c.get(base + "/models", headers={"Authorization": f"Bearer {key}",
+                                                           "User-Agent": policy.user_agent}, timeout=15)
+            if r.status_code == 200:
+                found = sorted(m["id"] for m in r.json().get("data", []) if m.get("active", True) and m.get("id"))
+                _models_cache.update(at=time.time(), models=found)
+                return {"models": found, "source": "provider"}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            pass
+    return {"models": keyring.configured_models(), "source": "configured"}
 
 
 @app.get("/health")

@@ -114,7 +114,7 @@ class VerdictRepo:
         )
         self.s.add(row)
         self.s.flush()
-        for sc in payload.get("scores", []):
+        for sc in v.get("scores", []):
             self.s.add(
                 m.DimensionScoreRow(
                     verdict_id=row.id,

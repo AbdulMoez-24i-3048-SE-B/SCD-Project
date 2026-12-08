@@ -8,6 +8,7 @@ from datetime import date
 from typing import Any
 
 from fastapi import FastAPI, HTTPException
+from idea_schemas.llm import LLMClient, LLMError, parse_json
 from idea_schemas.tracing import emit
 from ingestion.pipeline import ingest
 from ingestion.stats import kb_stats
@@ -175,6 +176,40 @@ def get_niches() -> list[dict]:
 @app.get("/stats")
 def stats() -> dict:
     return kb_stats()
+
+
+class TranslateIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+TRANSLATE_SYSTEM = ("You translate short posts for a reader who only reads English. Keep product names, code and "
+                    "links unchanged. Reply with JSON only: {\"language\": \"<name of the source language>\", "
+                    "\"translation\": \"<the English text>\"}. If the text is already English, return it unchanged.")
+llm = LLMClient()
+_translations: dict[str, dict[str, str]] = {}
+
+
+@app.post("/translate")
+async def translate(body: TranslateIn) -> dict[str, Any]:
+    """English translation of a card's text, for the search page. Cached, so a card costs one call."""
+    hit = _translations.get(body.text)
+    if hit:
+        return {**hit, "cached": True}
+    try:
+        res = await llm.complete(TRANSLATE_SYSTEM, body.text, max_tokens=1200, run_id="translate")
+        data = parse_json(res.text)
+    except (LLMError, ValueError) as exc:
+        raise HTTPException(503, f"translation unavailable: {exc}") from exc
+    out = {"language": str(data.get("language") or "unknown")[:40], "translation": str(data.get("translation") or "")}
+    if not out["translation"]:
+        raise HTTPException(502, "the model returned no translation")
+    if len(_translations) > 500:
+        _translations.clear()
+    _translations[body.text] = out
+    await emit(run_id="translate", agent="translator", kind="llm_call", model=res.model, input=body.text[:500],
+               output=out["translation"][:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
+               cost_usd=res.cost_usd, latency_ms=res.latency_ms)
+    return {**out, "cached": False}
 
 
 @app.get("/health")

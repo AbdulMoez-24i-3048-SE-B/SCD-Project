@@ -215,3 +215,94 @@ async def idea_versions(idea_id: str, user: str = Depends(current_user)):
 @app.get("/compare")
 async def compare(a: str, b: str, user: str = Depends(current_user)):
     return await call("profile", "GET", "/compare", params={"a": a, "b": b, "user_id": user})
+
+
+@app.get("/runs/{run_id}/trace")
+async def run_trace(run_id: str, user: str = Depends(current_user)):
+    await _owned_run(run_id, user)
+    return await call("agentops", "GET", f"/runs/{run_id}/trace")
+
+
+@app.get("/ops/metrics")
+async def ops_metrics(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/metrics.json")
+
+
+@app.get("/ops/drift")
+async def ops_drift(user: str = Depends(current_user)):
+    try:
+        return await call("agentops", "GET", "/drift/latest")
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return None
+        raise
+
+
+@app.get("/ops/registry")
+async def ops_registry(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/registry")
+
+
+class ActiveKeyIn(BaseModel):
+    group: str = Field(pattern="^(llm|gemini|github|producthunt)$")
+    slot: int = Field(ge=1, le=5)
+
+
+class ModelIn(BaseModel):
+    model: str = Field(min_length=1, max_length=120, pattern=r"^[\w./:-]+$")
+
+
+# API keys: the tools layer holds them; these routes only pass names, usage and choices
+@app.get("/ops/keys")
+async def ops_keys(user: str = Depends(current_user)):
+    return await call("tools", "GET", "/keys")
+
+
+@app.post("/ops/keys/active")
+async def ops_key_active(body: ActiveKeyIn, user: str = Depends(current_user)):
+    return await call("tools", "POST", "/keys/active", json=body.model_dump())
+
+
+@app.post("/ops/keys/model")
+async def ops_key_model(body: ModelIn, user: str = Depends(current_user)):
+    return await call("tools", "POST", "/keys/model", json=body.model_dump())
+
+
+@app.get("/ops/keys/models")
+async def ops_key_models(user: str = Depends(current_user)):
+    return await call("tools", "GET", "/keys/models")
+
+
+@app.get("/ops/evals")
+async def ops_evals(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/evals")
+
+
+@app.get("/kb/stats")
+async def kb_stats(user: str = Depends(current_user)):
+    return await call("kb", "GET", "/stats")
+
+
+@app.get("/kb/niches")
+async def kb_niches(user: str = Depends(current_user)):
+    return await call("kb", "GET", "/niches")
+
+
+class KbSearchIn(BaseModel):
+    query: str = Field(min_length=2, max_length=400)
+    k: int = Field(default=8, ge=1, le=20)
+    sources: list[str] | None = None
+
+
+class TranslateIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@app.post("/kb/translate")
+async def kb_translate(body: TranslateIn, user: str = Depends(current_user)):
+    return await call("kb", "POST", "/translate", json=body.model_dump())
+
+
+@app.post("/kb/search")
+async def kb_search(body: KbSearchIn, user: str = Depends(current_user)):
+    return await call("kb", "POST", "/search", json={**body.model_dump(exclude_none=True), "run_id": "ui-search"})

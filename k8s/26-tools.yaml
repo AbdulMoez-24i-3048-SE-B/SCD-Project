@@ -55,6 +55,65 @@ spec:
           valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_MODEL, optional: true}}
         - name: LLM_REASONING_EFFORT
           valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_REASONING_EFFORT, optional: true}}
+        # Extra named keys (keys.py): optional, switched from the AgentOps page
+        - name: LLM_MODELS
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_MODELS, optional: true}}
+        - name: LLM_API_KEY_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_NAME, optional: true}}
+        - name: LLM_API_KEY_2
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_2, optional: true}}
+        - name: LLM_API_KEY_2_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_2_NAME, optional: true}}
+        - name: LLM_BASE_URL_2
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_BASE_URL_2, optional: true}}
+        - name: LLM_API_KEY_3
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_3, optional: true}}
+        - name: LLM_API_KEY_3_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_3_NAME, optional: true}}
+        - name: LLM_BASE_URL_3
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_BASE_URL_3, optional: true}}
+        - name: LLM_API_KEY_4
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_4, optional: true}}
+        - name: LLM_API_KEY_4_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_4_NAME, optional: true}}
+        - name: LLM_BASE_URL_4
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_BASE_URL_4, optional: true}}
+        - name: LLM_API_KEY_5
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_5, optional: true}}
+        - name: LLM_API_KEY_5_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_API_KEY_5_NAME, optional: true}}
+        - name: LLM_BASE_URL_5
+          valueFrom: {secretKeyRef: {name: app-secrets, key: LLM_BASE_URL_5, optional: true}}
+        - name: GEMINI_API_KEY_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY_NAME, optional: true}}
+        - name: GEMINI_API_KEY_2
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY_2, optional: true}}
+        - name: GEMINI_API_KEY_2_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY_2_NAME, optional: true}}
+        - name: GEMINI_API_KEY_3
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY_3, optional: true}}
+        - name: GEMINI_API_KEY_3_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GEMINI_API_KEY_3_NAME, optional: true}}
+        - name: GITHUB_TOKEN_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN_NAME, optional: true}}
+        - name: GITHUB_TOKEN_2
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN_2, optional: true}}
+        - name: GITHUB_TOKEN_2_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN_2_NAME, optional: true}}
+        - name: GITHUB_TOKEN_3
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN_3, optional: true}}
+        - name: GITHUB_TOKEN_3_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: GITHUB_TOKEN_3_NAME, optional: true}}
+        - name: PRODUCTHUNT_TOKEN_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN_NAME, optional: true}}
+        - name: PRODUCTHUNT_TOKEN_2
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN_2, optional: true}}
+        - name: PRODUCTHUNT_TOKEN_2_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN_2_NAME, optional: true}}
+        - name: PRODUCTHUNT_TOKEN_3
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN_3, optional: true}}
+        - name: PRODUCTHUNT_TOKEN_3_NAME
+          valueFrom: {secretKeyRef: {name: app-secrets, key: PRODUCTHUNT_TOKEN_3_NAME, optional: true}}
         volumeMounts:
         - {name: policy, mountPath: /etc/idea/tools, readOnly: true}
         readinessProbe:

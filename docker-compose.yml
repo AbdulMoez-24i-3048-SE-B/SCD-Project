@@ -43,6 +43,9 @@ services:
     environment:
       PROFILE_URL: http://profile:8000
       ORCHESTRATOR_URL: http://orchestrator:8000
+      KB_URL: http://kb:8000
+      AGENTOPS_URL: http://agentops:8000
+      TOOLS_URL: http://tools:8000
       CORS_ORIGINS: http://localhost:5173,http://localhost:8080
     ports: ["8000:8000"]
     depends_on: [profile]
@@ -78,6 +81,7 @@ services:
       QDRANT_URL: http://qdrant:6333
       HF_HOME: /models
       AGENTOPS_URL: http://agentops:8000
+      TOOLS_URL: http://tools:8000
     volumes: [models:/models]
     ports: ["8006:8000"]
     depends_on: {postgres: {condition: service_healthy}, qdrant: {condition: service_started}}

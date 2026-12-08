@@ -76,6 +76,11 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     relevant = data.get("relevant")
     if isinstance(relevant, dict):
         ids += [k for k, v in relevant.items() if v is True and k not in ids]
+        # Every item marked unrelated is the one case where the brief says abstain,
+        # whatever number the model put in "score"
+        if relevant and not ids and not any(v is True for v in relevant.values()):
+            return {"score": None, "confidence": 0.0, "evidence_ids": [], "unrelated": True,
+                    "reason": str(data.get("reason") or "no evidence item relates to the idea")[:600]}
     unknown = [i for i in ids if i not in allowed_ids]
     ids = [i for i in ids if i in allowed_ids]
     if unknown and not ids:
@@ -118,6 +123,13 @@ async def score(body: ScoreIn) -> DimensionScore:
             res = await client.complete(system, prompt, backend=backend, run_id=body.run_id,
                                         max_tokens=1200 if backend == "hosted" else 800)
             out = validate_output(res.text, body.dimension, allowed)
+            if out.pop("unrelated", False):
+                counters["abstain_unrelated"] += 1
+                await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=res.model,
+                           input=prompt[:500], output=res.text[:500], tokens_in=res.tokens_in,
+                           tokens_out=res.tokens_out, cost_usd=res.cost_usd, latency_ms=res.latency_ms, retries=i)
+                return DimensionScore(**base, **{**out, "reason": f"evidence unrelated: {out['reason']}"[:600]},
+                                      model=res.model)
             if out["score"] is None:
                 counters["null_with_evidence"] += 1
                 null_reason = out["reason"]

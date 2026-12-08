@@ -40,6 +40,8 @@ def test_validate_happy_path_go_and_saved(fake):
     assert card["verdict"]["verdict"] == "GO" and card["verdict"]["score"] == 73.5
     assert set(card["evidence_index"]) == {"card_r1#c0", "card_h1#c0", "card_g1#c0"}
     assert card["verdict"]["versions"]["rubrics"].startswith("r")
+    assert card["available_hours"] > 0 and card["profile"]["goal"]
+    assert card["evidence_retrieved"]["cards"] >= 1
     types = {e["type"] for e in ctx.history}
     assert {"step", "tool_call", "spend", "verdict"} <= types
     assert fake.ideas["idea_1"][0]["verdict"]["verdict"]["verdict"] == "GO"
@@ -56,6 +58,7 @@ def test_second_identical_request_is_a_cache_hit(fake):
     ctx = run(validate_machine().run(ctx_for(fake, run_id="run_t2"), "CACHE"))
     assert ctx.status == "done" and any(e["type"] == "cache" and e["hit"] for e in ctx.history)
     assert not any(h == "validators" for h, _, _ in fake.calls[n:])
+    assert ctx.data["result"]["served_from_cache"] is True
 
 
 def test_profile_change_reruns_only_affected_scorers(fake):

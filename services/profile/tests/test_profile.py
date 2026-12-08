@@ -69,6 +69,27 @@ def test_ideas_versions_verdicts_and_compare():
     assert len(client.get("/ideas", params={"user_id": uid}).json()) == 2
 
 
+def test_compare_reads_scores_from_the_full_card():
+    # The orchestrator saves the whole verdict card, with the scores nested under "verdict"
+    uid = register("card@example.com")
+    a = client.post("/ideas", json={"user_id": uid, "title": "Idea A", "text": "A tool that helps students"}).json()
+    b = client.post("/ideas", json={"user_id": uid, "title": "Idea B", "text": "Another tool for teachers"}).json()
+    card = {
+        "run_id": "run_x",
+        "verdict": {
+            "verdict": "PIVOT",
+            "stability": "STABLE",
+            "score": 61.0,
+            "confidence": 0.7,
+            "scores": [{"dimension": "demand_pain", "score": 3.5, "confidence": 0.8, "evidence_ids": ["c#1"]}],
+        },
+    }
+    client.post(f"/ideas/{a['idea_id']}/verdicts", json={"version": 1, "payload": card})
+    cmp = client.get("/compare", params={"a": a["idea_id"], "b": b["idea_id"], "user_id": uid}).json()
+    assert cmp["ideas"][a["idea_id"]]["scores"]["demand_pain"] == 3.5
+    assert cmp["ideas"][a["idea_id"]]["verdict"] == "PIVOT"
+
+
 def test_other_users_idea_hidden():
     uid = register()
     other = register("b@example.com")
@@ -84,6 +105,14 @@ def test_runs_and_approvals():
     assert d["decision"] == "declined"
     r = client.patch("/runs/run_1", json={"status": "done", "result": {"x": 1}, "cost_usd": 0.01}).json()
     assert r["status"] == "done"
+
+
+def test_run_record_returns_the_request_for_resuming():
+    uid = register()
+    client.post("/runs", json={"run_id": "run_2", "user_id": uid, "kind": "validate",
+                               "request": {"title": "Cost dashboard", "text": "Teams cannot see costs."}})
+    run = client.get("/runs/run_2").json()
+    assert run["request"]["title"] == "Cost dashboard"
 
 
 def test_cache_hit_visible_and_key_includes_versions():

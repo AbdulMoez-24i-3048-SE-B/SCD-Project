@@ -131,25 +131,34 @@ class IdeaService:
         row = self.verdicts.add(ver.id, payload)
         return {"verdict_id": row.id}
 
+    def _newest_verdict(self, idea_id: str):
+        # Use the newest version that already has a verdict.
+        for ver in reversed(self.ideas.versions(idea_id)):
+            v = self.verdicts.latest_for_version(ver.id)
+            if v:
+                return v
+        return None
+
+    @staticmethod
+    def _dimension_scores(v) -> dict:
+        scores = {d: None for d in DIMENSIONS}
+        if not v:
+            return scores
+        body = v.payload["verdict"] if isinstance(v.payload.get("verdict"), dict) else v.payload
+        for sc in body.get("scores", []):
+            scores[sc["dimension"]] = sc.get("score")
+        return scores
+
     def compare(self, a: str, b: str, user_id: str) -> dict:
         rows = {}
         for idea_id in (a, b):
             idea = self.owned(idea_id, user_id)
-            # Use the newest version that already has a verdict.
-            v = None
-            for ver in reversed(self.ideas.versions(idea_id)):
-                v = self.verdicts.latest_for_version(ver.id)
-                if v:
-                    break
-            scores = {d: None for d in DIMENSIONS}
-            if v:
-                for sc in v.payload.get("scores", []):
-                    scores[sc["dimension"]] = sc.get("score")
+            v = self._newest_verdict(idea_id)
             rows[idea_id] = {
                 "title": idea.title,
                 "verdict": v.verdict if v else None,
                 "score": v.score if v else None,
-                "scores": scores,
+                "scores": self._dimension_scores(v),
             }
         return {"dimensions": DIMENSIONS, "ideas": rows}
 
@@ -166,7 +175,8 @@ class RunService:
         r = self.runs.get(run_id)
         if r is None:
             raise NotFoundError("run not found")
-        return {"run_id": r.id, "user_id": r.user_id, "kind": r.kind, "status": r.status, "result": r.result}
+        return {"run_id": r.id, "user_id": r.user_id, "kind": r.kind, "status": r.status, "request": r.request,
+                "result": r.result}
 
     def update(self, run_id: str, status: str | None, result: dict | None, cost: float | None) -> dict:
         if self.runs.update(run_id, status, result, cost) is None:

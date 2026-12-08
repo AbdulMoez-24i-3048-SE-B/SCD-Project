@@ -31,7 +31,7 @@ export default function Login({ onLogin, toggle }) {
       <div className="auth-toggle">{toggle}</div>
       <main className="auth-main">
         <div className="auth-brand">
-          <span className="brand-mark lg"><Icon name="logo" size={28} /></span>
+          <span className="brand-mark brand-lg"><Icon name="logo" size={28} /></span>
           <h1>Idea Validator</h1>
           <p className="muted">Find a project idea that fits you, or check your own with evidence.</p>
         </div>
@@ -39,7 +39,7 @@ export default function Login({ onLogin, toggle }) {
           <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
           <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label>
-            Password
+            <span>Password</span>
             <input
               type="password"
               required
