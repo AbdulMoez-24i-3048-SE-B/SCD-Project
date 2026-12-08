@@ -52,7 +52,7 @@ export default function Validate() {
           <form className="card" onSubmit={submit}>
             <label>Title<input required minLength={3} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label>
-              Describe the idea: who it is for, the problem, and the main features
+              <span>Describe the idea: who it is for, the problem, and the main features</span>
               <textarea required minLength={20} maxLength={5000} rows={9} value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             <div className="form-foot">

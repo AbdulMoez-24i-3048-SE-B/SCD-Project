@@ -107,7 +107,7 @@ export default function History() {
 
   // Two selected ideas are compared straight away in the side panel
   useEffect(() => {
-    if (pick.length === 2) compare();
+    if (pick.length === 2) void compare();
   }, [pickKey]);
 
   useEffect(() => {

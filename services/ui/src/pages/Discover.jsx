@@ -93,7 +93,7 @@ export default function Discover() {
       </header>
       <form className="card search" onSubmit={submit}>
         <label className="grow">
-          Niche (optional)
+          <span>Niche (optional)</span>
           <input placeholder="for example: education, developer tools" value={niche} onChange={(e) => setNiche(e.target.value)} />
         </label>
         <button type="submit" disabled={Boolean(runId)}>

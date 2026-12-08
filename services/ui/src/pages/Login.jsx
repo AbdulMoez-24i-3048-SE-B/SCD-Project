@@ -39,7 +39,7 @@ export default function Login({ onLogin, toggle }) {
           <h2>{mode === 'login' ? 'Welcome back' : 'Create your account'}</h2>
           <label>Email<input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <label>
-            Password
+            <span>Password</span>
             <input
               type="password"
               required

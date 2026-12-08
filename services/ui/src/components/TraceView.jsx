@@ -111,12 +111,12 @@ export default function TraceView({ runId }) {
         setTrace(t);
         setRun(r);
         // Keep the trace moving while the run is still going
-        if (isLive(r)) timer = setTimeout(load, 3000);
+        if (isLive(r)) timer = setTimeout(() => { void load(); }, 3000);
       } catch (e) {
         if (!stop) setError(e.message);
       }
     }
-    load();
+    void load();
     return () => {
       stop = true;
       clearTimeout(timer);

@@ -122,7 +122,7 @@ export default function Profile() {
           <legend>Setup</legend>
           <div className="grid2">
             <label>
-              Compute
+              <span>Compute</span>
               <select value={p.compute} onChange={set('compute')}>
                 <option value="laptop">Laptop</option>
                 <option value="free_gpu">Free GPU (Colab/Kaggle)</option>
@@ -130,7 +130,7 @@ export default function Profile() {
               </select>
             </label>
             <label>
-              Goal
+              <span>Goal</span>
               <select value={p.goal} onChange={set('goal')}>
                 <option value="startup">Startup</option>
                 <option value="portfolio">Portfolio</option>
