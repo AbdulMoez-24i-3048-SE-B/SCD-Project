@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import LiveRun from '../components/LiveRun.jsx';
 
 function fakeStream(events) {
@@ -51,4 +51,29 @@ test('calls onDone when the run finishes', () => {
   const { stream } = fakeStream([{ type: 'done', status: 'done', result: { idea_id: 'idea_1' } }]);
   render(<LiveRun runId="run_1" stream={stream} onDone={onDone} />);
   expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ status: 'done' }));
+});
+
+test('steps stack in the activity feed with their own tool calls', () => {
+  const { stream, push } = fakeStream([
+    { type: 'step', agent: 'evidence' },
+    { type: 'tool_call', agent: 'retriever', tool: 'kb/search' },
+  ]);
+  render(<LiveRun runId="run_1" stream={stream} />);
+  push({ type: 'step', agent: 'score' });
+  push({ type: 'tool_call', agent: 'validators', tool: 'validators/validate' });
+  const feed = screen.getByTestId('activity');
+  const cards = within(feed).getAllByRole('listitem').filter((li) => li.className.startsWith('act'));
+  expect(cards.map((c) => c.dataset.testid)).toEqual(['act-score', 'act-evidence']);
+  expect(within(screen.getByTestId('act-evidence')).getByText('kb/search')).toBeInTheDocument();
+  expect(within(screen.getByTestId('act-score')).getByText('validators/validate')).toBeInTheDocument();
+  expect(within(screen.getByTestId('act-evidence')).queryByText('validators/validate')).not.toBeInTheDocument();
+  expect(screen.getByTestId('act-evidence')).toHaveClass('done');
+  expect(screen.getByTestId('act-score')).toHaveClass('run');
+});
+
+test('selecting a pipeline step highlights its card', () => {
+  const { stream } = fakeStream([{ type: 'step', agent: 'evidence' }, { type: 'step', agent: 'score' }]);
+  render(<LiveRun runId="run_1" stream={stream} />);
+  fireEvent.click(screen.getByTestId('wf-2'));
+  expect(screen.getByTestId('act-evidence')).toHaveClass('focus');
 });

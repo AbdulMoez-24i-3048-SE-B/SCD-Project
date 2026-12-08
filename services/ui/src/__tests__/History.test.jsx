@@ -87,11 +87,12 @@ test('compare shows both ideas on the radar with their numbers', async () => {
   await renderHistory();
   fireEvent.click(screen.getByRole('checkbox', { name: 'select Go idea' }));
   fireEvent.click(screen.getByRole('checkbox', { name: 'select Pivot idea' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Compare the two selected ideas' }));
+  // Two selected ideas are compared without pressing the button
   const card = await screen.findByTestId('comparison');
   expect(calls.some((c) => c.url === 'http://api.test/compare?a=idea_go&b=idea_pv')).toBe(true);
   expect(within(card).getByRole('img', { name: 'scores of both ideas per dimension' })).toBeInTheDocument();
-  expect(within(card).getByRole('table', { name: 'comparison' })).toHaveTextContent('Go idea');
+  expect(within(card).getByText('Go idea')).toBeInTheDocument();
+  expect(within(card).getByText('Pivot idea')).toBeInTheDocument();
   expect(within(card).getAllByText('75').length).toBeGreaterThan(0);
 });
 
@@ -106,4 +107,12 @@ test('a failed compare says why next to the button', async () => {
   } finally {
     IDEAS.shift();
   }
+});
+
+test('one selected idea is previewed in the side panel', async () => {
+  await renderHistory();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'select Pivot idea' }));
+  const panel = screen.getByRole('complementary', { name: 'selection' });
+  expect(within(panel).getByText('Pivot idea')).toBeInTheDocument();
+  expect(within(panel).getByRole('link', { name: 'Open the verdict card' })).toHaveAttribute('href', '/ideas/idea_pv');
 });

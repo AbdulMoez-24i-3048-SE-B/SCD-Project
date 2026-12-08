@@ -34,6 +34,7 @@ const DATA = {
     retrieval_baseline: { recall_at_5: 0.76, mrr: 0.78, tolerance: 0.02, note: '' },
   },
   '/kb/stats': { cards: 1825, cards_by_source: { github: 566, hackernews: 625 }, freshness: {}, coverage: { tags: { ai: 10, edtech: 2 }, thin_tags: ['edtech'] } },
+  '/kb/search': { items: [{ evidence_id: 'card_a#c0', card_id: 'card_a', quote: 'We cannot see what each agent costs.', source: 'hackernews', url: 'https://news.ycombinator.com/item?id=1', name: 'Ask HN: agent costs', kind: 'complaint', score: 4.2 }] },
   '/kb/niches': [{ id: 'n1', name: 'AI coding agents', size: 212, trend_slope: 0.3, trend: 'rising', keywords: ['agent'], gaps: [{ text: 'no cost view' }], monthly: {} }],
 };
 
@@ -63,8 +64,10 @@ test('AgentOps draws the verdict split, cache rings and evaluation bars', async 
   render(<Ops />);
   expect(await screen.findByTestId('ops-runs')).toHaveTextContent('41');
   expect(screen.getByRole('img', { name: 'GO: 3, PIVOT: 9, NO-GO: 5, INSUFFICIENT EVIDENCE: 6' })).toBeInTheDocument();
-  expect(screen.getByText('Tool calls served from cache')).toBeInTheDocument();
-  expect(screen.getByTestId('finetune-table')).toHaveTextContent('Mean absolute error');
+  expect(screen.getByRole('region', { name: 'cache' })).toHaveTextContent('30%');
+  expect(screen.getByTestId('finetune-table')).toHaveTextContent('3.00');
+  fireEvent.click(screen.getByRole('tab', { name: 'Valid JSON' }));
+  expect(screen.getByTestId('finetune-table')).toHaveTextContent('90%');
   expect(screen.getByText('Recall at 5')).toBeInTheDocument();
 });
 
@@ -81,5 +84,14 @@ test('pipeline marks finished, running and later steps and shows the debate roun
   expect(screen.getByTestId('wf-3')).toHaveAttribute('aria-label', 'Step 3, Ideator, active');
   expect(screen.getByTestId('wf-5')).toHaveAttribute('aria-label', 'Step 5, Skeptic, todo');
   expect(screen.getByTestId('debate-rounds')).toHaveTextContent('debate round 2 of up to 3');
-  expect(screen.getByTestId('wf-detail')).toHaveTextContent('Proposes ideas citing gap evidence');
+});
+
+test('knowledge base search shows the result count on the search path and the quote beside the list', async () => {
+  render(<Knowledge />);
+  await screen.findByTestId('kb-cards');
+  fireEvent.change(screen.getByLabelText('Search query'), { target: { value: 'agent cost' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  expect(await screen.findByText('1 evidence id')).toBeInTheDocument();
+  expect(screen.getByText('We cannot see what each agent costs.')).toBeInTheDocument();
+  expect(screen.getByText('card_a#c0')).toBeInTheDocument();
 });

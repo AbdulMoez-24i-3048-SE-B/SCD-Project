@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
-import { DIMS, SHORT, VERDICT_TEXT, useMounted } from '../components/viz.jsx';
+import { DIMS, Donut, SHORT, VERDICT_TEXT, useMounted } from '../components/viz.jsx';
 
 const VORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
 
@@ -103,12 +103,12 @@ export default function History() {
   const [deleting, setDeleting] = useState(false);
   const [comparing, setComparing] = useState(false);
   const [cmpError, setCmpError] = useState(null);
-  const cmpRef = useRef(null);
+  const pickKey = pick.join(',');
 
-  // The comparison renders under the table, which can be off screen with a long history
+  // Two selected ideas are compared straight away in the side panel
   useEffect(() => {
-    if (cmp && cmpRef.current && cmpRef.current.scrollIntoView) cmpRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [cmp]);
+    if (pick.length === 2) compare();
+  }, [pickKey]);
 
   useEffect(() => {
     api('/ideas').then(setIdeas).catch((e) => setError(e.message));
@@ -161,10 +161,12 @@ export default function History() {
   }
 
   async function compare() {
+    const [a, b] = pick;
     setComparing(true);
     setCmpError(null);
     try {
-      setCmp(await api(`/compare?a=${encodeURIComponent(pick[0])}&b=${encodeURIComponent(pick[1])}`));
+      const r = await api(`/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
+      setCmp({ ...r, pair: [a, b] });
     } catch (e) {
       setCmpError(`Could not compare: ${e.message}`);
     } finally {
@@ -172,12 +174,15 @@ export default function History() {
     }
   }
 
+  const byId = Object.fromEntries((ideas || []).map((i) => [i.idea_id, i]));
+  const showCmp = cmp && pick.length === 2 && cmp.pair.join(',') === pickKey;
+
   return (
-    <main>
+    <main className="wide">
       <header className="page-head">
         <p className="eyebrow">History</p>
         <h1>History</h1>
-        <p className="muted">Every idea you checked or discovered, with its latest verdict. Pick two to compare them side by side, or select ideas to delete them.</p>
+        <p className="muted">Every idea you checked or discovered, with its latest verdict. Select one to preview it, two to compare them, or several to delete them.</p>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
       {ideas === null && !error && <div className="card skeleton" aria-label="Loading history" />}
@@ -188,114 +193,171 @@ export default function History() {
         </div>
       )}
       {ideas !== null && ideas.length > 0 && (
-        <>
-          <ScoreStrip ideas={ideas} picked={pick} onPick={toggle} />
-          <div className="toolbar history-tools">
-            <label className="inline filter">
-              <span className="muted">Show</span>
-              <select aria-label="Filter by verdict" value={filter} onChange={(e) => changeFilter(e.target.value)}>
-                {Object.entries(FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
-              </select>
-            </label>
-            <button type="button" className="secondary" disabled={insufficient.length === 0} onClick={pickInsufficient}>
-              Select all insufficient evidence ({insufficient.length})
-            </button>
-          </div>
-          <div className="card table-wrap">
-            <table className="history">
-              <thead>
-                <tr>
-                  <th><input type="checkbox" aria-label="select all shown" checked={allShownPicked} disabled={shown.length === 0} onChange={toggleShown} /></th>
-                  <th>Idea</th><th>Source</th><th>Versions</th><th>Latest verdict</th><th>Score</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.length === 0 && (
-                  <tr><td colSpan={6} className="muted">No ideas match this filter.</td></tr>
-                )}
-                {shown.map((i) => (
-                  <tr key={i.idea_id} className={pick.includes(i.idea_id) ? 'picked' : ''}>
-                    <td><input type="checkbox" aria-label={`select ${i.title}`} checked={pick.includes(i.idea_id)} onChange={() => toggle(i.idea_id)} /></td>
-                    <td><Link to={`/ideas/${i.idea_id}`} className="idea-link">{i.title}</Link></td>
-                    <td><span className="chip">{i.source}</span></td>
-                    <td>{i.versions}</td>
-                    <td>
-                      {i.latest_verdict
-                        ? <span className={`verdict-badge small v-${i.latest_verdict}`}>{i.latest_verdict.replace('_', ' ')}</span>
-                        : <span className="muted">-</span>}
-                    </td>
-                    <td>{i.latest_score ?? '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <div className="toolbar">
-            <span className="muted" data-testid="picked">{pick.length} selected</span>
-            {confirming ? (
-              <>
-                <span>Delete {pick.length} idea{pick.length === 1 ? '' : 's'} and all their versions and verdicts? This cannot be undone.</span>
-                <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={deleting}>Cancel</button>
-                <button type="button" className="danger" onClick={removePicked} disabled={deleting}>
-                  {deleting ? 'Deleting...' : `Yes, delete ${pick.length}`}
-                </button>
-              </>
-            ) : (
-              <button type="button" className="secondary" disabled={pick.length === 0} onClick={() => setConfirming(true)}>
-                Delete selected
+        <div className="workspace">
+          <div className="ws-main">
+            <ScoreStrip ideas={ideas} picked={pick} onPick={toggle} />
+            <div className="toolbar history-tools">
+              <label className="inline filter">
+                <span className="muted">Show</span>
+                <select aria-label="Filter by verdict" value={filter} onChange={(e) => changeFilter(e.target.value)}>
+                  {Object.entries(FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
+                </select>
+              </label>
+              <button type="button" className="secondary" disabled={insufficient.length === 0} onClick={pickInsufficient}>
+                Select all insufficient evidence ({insufficient.length})
               </button>
-            )}
-            {!confirming && (
-              <button type="button" disabled={pick.length !== 2 || comparing} onClick={compare}>
-                {comparing ? 'Comparing...' : 'Compare the two selected ideas'}
-              </button>
-            )}
-            {!confirming && pick.length > 0 && pick.length !== 2 && <span className="muted small">Select exactly two ideas to compare.</span>}
-            {cmpError && <span className="error" role="alert">{cmpError}</span>}
-          </div>
-        </>
-      )}
-      {cmp && (
-        <div className="card compare" ref={cmpRef} data-testid="comparison">
-          <div className="cmp-head">
-            {pick.map((id, k) => {
-              const it = cmp.ideas[id];
-              return (
-                <div key={id} className={`cmp-idea ${k === 0 ? 'rd-a-t' : 'rd-b-t'}`}>
-                  <i />
-                  <strong>{it.title}</strong>
-                  {it.verdict ? <span className={`verdict-badge small v-${it.verdict}`}>{it.verdict.replace('_', ' ')}</span> : <span className="muted">-</span>}
-                  <span className="cmp-score">{it.score ?? '-'}</span>
-                </div>
-              );
-            })}
-          </div>
-          <Radar a={cmp.ideas[pick[0]]} b={cmp.ideas[pick[1]]} />
-          <details>
-            <summary>Show the numbers</summary>
-            <div className="table-wrap">
-              <table aria-label="comparison">
+            </div>
+            <div className="card table-wrap">
+              <table className="history">
                 <thead>
-                  <tr><th>Dimension</th>{pick.map((id) => <th key={id}>{cmp.ideas[id].title}</th>)}</tr>
+                  <tr>
+                    <th><input type="checkbox" aria-label="select all shown" checked={allShownPicked} disabled={shown.length === 0} onChange={toggleShown} /></th>
+                    <th>Idea</th><th>Latest verdict</th><th>Score</th>
+                  </tr>
                 </thead>
                 <tbody>
-                  {DIMS.map((d) => (
-                    <tr key={d}>
-                      <td className="dim-name">{d.replace('_', ' ')}</td>
-                      {pick.map((id) => {
-                        const a = cmp.ideas[id].scores[d];
-                        const other = cmp.ideas[pick.find((x) => x !== id)].scores[d];
-                        return <td key={id} className={a !== null && other !== null && a > other ? 'better' : ''}>{a ?? '-'}</td>;
-                      })}
+                  {shown.length === 0 && (
+                    <tr><td colSpan={4} className="muted">No ideas match this filter.</td></tr>
+                  )}
+                  {shown.map((i) => (
+                    <tr key={i.idea_id} className={pick.includes(i.idea_id) ? 'picked' : ''}>
+                      <td><input type="checkbox" aria-label={`select ${i.title}`} checked={pick.includes(i.idea_id)} onChange={() => toggle(i.idea_id)} /></td>
+                      <td>
+                        <Link to={`/ideas/${i.idea_id}`} className="idea-link">{i.title}</Link>
+                        <span className="row-meta">{i.source}, {i.versions} version{i.versions === 1 ? '' : 's'}</span>
+                      </td>
+                      <td>
+                        {i.latest_verdict
+                          ? <span className={`verdict-badge small v-${i.latest_verdict}`}>{i.latest_verdict.replace('_', ' ')}</span>
+                          : <span className="muted">-</span>}
+                      </td>
+                      <td className="score-cell">
+                        {i.latest_score ?? '-'}
+                        {i.latest_score !== null && i.latest_score !== undefined && <span className={`mini-bar c-${i.latest_verdict}`}><i style={{ width: `${i.latest_score}%` }} /></span>}
+                      </td>
                     </tr>
                   ))}
-                  <tr className="total"><td>Score</td>{pick.map((id) => <td key={id}>{cmp.ideas[id].score ?? '-'}</td>)}</tr>
                 </tbody>
               </table>
             </div>
-          </details>
+            <div className="toolbar">
+              <span className="muted" data-testid="picked">{pick.length} selected</span>
+              {confirming ? (
+                <>
+                  <span>Delete {pick.length} idea{pick.length === 1 ? '' : 's'} and all their versions and verdicts? This cannot be undone.</span>
+                  <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={deleting}>Cancel</button>
+                  <button type="button" className="danger" onClick={removePicked} disabled={deleting}>
+                    {deleting ? 'Deleting...' : `Yes, delete ${pick.length}`}
+                  </button>
+                </>
+              ) : (
+                <button type="button" className="secondary" disabled={pick.length === 0} onClick={() => setConfirming(true)}>
+                  Delete selected
+                </button>
+              )}
+              {!confirming && (
+                <button type="button" disabled={pick.length !== 2} aria-busy={comparing} onClick={compare}>
+                  Compare the two selected ideas
+                </button>
+              )}
+            </div>
+          </div>
+          <aside className="inspector" aria-label="selection">
+            {pick.length === 0 && <Overview ideas={ideas} />}
+            {pick.length === 1 && byId[pick[0]] && <Preview idea={byId[pick[0]]} />}
+            {pick.length === 2 && (
+              <>
+                {cmpError && <p className="error" role="alert">{cmpError}</p>}
+                {!showCmp && !cmpError && <div className="skeleton tall" aria-label="Comparing" />}
+                {showCmp && <Comparison cmp={cmp} pick={pick} />}
+              </>
+            )}
+            {pick.length > 2 && (
+              <div className="insp-empty">
+                <b className="big-n">{pick.length}</b>
+                <p>ideas selected. Delete them below, or keep exactly two to compare them.</p>
+              </div>
+            )}
+          </aside>
         </div>
       )}
     </main>
+  );
+
+}
+
+function Overview({ ideas }) {
+  const counts = VORDER.map((v) => ({ label: VERDICT_TEXT[v], value: ideas.filter((i) => i.latest_verdict === v).length, cls: `c-${v}` })).filter((p) => p.value > 0);
+  return (
+    <div className="hist-overview">
+      <p className="eyebrow">All ideas</p>
+      <Donut label="ideas" parts={counts} size={180} />
+      <p className="muted small">Select one idea to preview it, or two to compare them here.</p>
+    </div>
+  );
+}
+
+function Preview({ idea }) {
+  return (
+    <div className="dpreview" key={idea.idea_id}>
+      <p className="eyebrow">Selected</p>
+      <h3 className="insp-title">{idea.title}</h3>
+      {idea.latest_verdict ? (
+        <div className={`verdict-node v-${idea.latest_verdict} small-node`}><span>{VERDICT_TEXT[idea.latest_verdict]}</span></div>
+      ) : <p className="muted">No verdict yet.</p>}
+      {idea.latest_score !== null && idea.latest_score !== undefined && (
+        <div className="big-score"><b>{idea.latest_score}</b><span>/ 100</span><span className="meter"><i style={{ width: `${idea.latest_score}%` }} /></span></div>
+      )}
+      <dl className="kv2">
+        <div><dt>Source</dt><dd>{idea.source}</dd></div>
+        <div><dt>Versions</dt><dd>{idea.versions}</dd></div>
+      </dl>
+      <Link to={`/ideas/${idea.idea_id}`} className="btn-link">Open the verdict card</Link>
+    </div>
+  );
+}
+
+function Comparison({ cmp, pick }) {
+  return (
+    <div className="compare" data-testid="comparison">
+      <p className="eyebrow">Comparison</p>
+      <div className="cmp-head">
+        {pick.map((id, k) => {
+          const it = cmp.ideas[id];
+          return (
+            <div key={id} className={`cmp-idea ${k === 0 ? 'rd-a-t' : 'rd-b-t'}`}>
+              <i />
+              <strong>{it.title}</strong>
+              {it.verdict ? <span className={`verdict-badge small v-${it.verdict}`}>{it.verdict.replace('_', ' ')}</span> : <span className="muted">-</span>}
+              <span className="cmp-score">{it.score ?? '-'}</span>
+            </div>
+          );
+        })}
+      </div>
+      <Radar a={cmp.ideas[pick[0]]} b={cmp.ideas[pick[1]]} />
+      <details>
+        <summary>Show the numbers</summary>
+        <div className="table-wrap">
+          <table aria-label="comparison" className="cmp-table">
+            <thead>
+              <tr><th>Dimension</th><th className="rd-a-t">A</th><th className="rd-b-t">B</th></tr>
+            </thead>
+            <tbody>
+              {DIMS.map((d) => (
+                <tr key={d}>
+                  <td className="dim-name">{SHORT[d]}</td>
+                  {pick.map((id) => {
+                    const a = cmp.ideas[id].scores[d];
+                    const other = cmp.ideas[pick.find((x) => x !== id)].scores[d];
+                    return <td key={id} className={a !== null && other !== null && a > other ? 'better' : ''}>{a ?? '-'}</td>;
+                  })}
+                </tr>
+              ))}
+              <tr className="total"><td>Score</td>{pick.map((id) => <td key={id}>{cmp.ideas[id].score ?? '-'}</td>)}</tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+    </div>
   );
 }

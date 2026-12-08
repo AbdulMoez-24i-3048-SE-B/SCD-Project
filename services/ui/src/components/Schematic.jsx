@@ -64,7 +64,7 @@ export default function Schematic({ card, selected, onSelect }) {
   });
 
   return (
-    <svg className="schematic" viewBox={`0 0 ${W} ${height}`} role="group" aria-label="decision flow" data-testid="decision-flow">
+    <svg className="schematic" viewBox={`0 0 ${W} ${height}`} aria-label="decision flow" data-testid="decision-flow">
       <defs>
         <pattern id="sch-grid" width="16" height="16" patternUnits="userSpaceOnUse">
           <path d="M16 0H0V16" className="grid-line" />
@@ -76,6 +76,13 @@ export default function Schematic({ card, selected, onSelect }) {
       <path d={`M${RIGHT.x + 65} ${rowY(8) + NODE_H} V${rowY(9.25)} M${RIGHT.x + 205} ${rowY(8) + NODE_H} V${rowY(9.25)}`} className={`wire ${state.tno ? 'lit' : ''}`} style={{ animationDelay: endDelay }} />
       <path d={`M${LEFT.x + 80} ${rowY(9) + NODE_H} V${rowY(10.4)} M${LEFT.x + 250} ${rowY(9) + NODE_H} V${rowY(10.4)}`} className={`wire ${state.sens ? 'lit' : ''}`} style={{ animationDelay: endDelay }} />
       {pathPts.length > 1 && <path d={pulsePath} pathLength={1} className="wire lit spine" style={{ animationDuration: endDelay }} />}
+
+      {motion && pathPts.length > 1 && (
+        <circle r="5" className={`pulse v-${outV}`}>
+          <animateMotion dur={`${order.length * 0.22}s`} fill="freeze" path={pulsePath} />
+          <animate attributeName="opacity" from="1" to="0" begin={`${order.length * 0.22}s`} dur="0.5s" fill="freeze" />
+        </circle>
+      )}
 
       {NODES.map((n) => {
         const st = state[n.key] || 'idle';
@@ -113,12 +120,6 @@ export default function Schematic({ card, selected, onSelect }) {
           </g>
         );
       })}
-      {motion && pathPts.length > 1 && (
-        <circle r="5" className={`pulse v-${outV}`}>
-          <animateMotion dur={`${order.length * 0.22}s`} fill="freeze" path={pulsePath} />
-          <animate attributeName="opacity" from="1" to="0" begin={`${order.length * 0.22}s`} dur="0.5s" fill="freeze" />
-        </circle>
-      )}
     </svg>
   );
 }

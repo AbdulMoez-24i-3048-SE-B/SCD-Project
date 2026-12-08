@@ -53,7 +53,7 @@ function DimensionDetail({ d, card, onChallenge, busy, gatesFailed }) {
         <>
           <h4>Computed features</h4>
           <div className="feat-chips">
-            {Object.entries(s.features).map(([k, val]) => <span key={k} className="feat"><em>{k.replace(/_/g, ' ')}</em>{Number(val.toFixed(3))}</span>)}
+            {Object.entries(s.features).map(([k, val]) => <span key={k} className="feat"><em>{k.replaceAll('_', ' ')}</em>{Number(val.toFixed(3))}</span>)}
           </div>
         </>
       )}
@@ -271,18 +271,13 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
 
   return (
     <article className={`card verdict-card tone-${v.verdict}`} aria-label="verdict card">
-      <header className="vc-head">
-        <div>
-          <h2>{card.title}</h2>
-          <p className="muted">
-            Version {card.version}
-            {card.served_from_cache && <span className="chip cache" data-testid="from-cache">served from cache</span>}
-          </p>
-        </div>
-      </header>
 
       <div className="vc-hero">
         <div className="vc-verdict">
+          <p className="vc-version muted">
+            Version {card.version}
+            {card.served_from_cache && <span className="chip cache" data-testid="from-cache">served from cache</span>}
+          </p>
           <div className={`verdict-node v-${v.verdict}`} data-testid="verdict">
             <span>{VERDICT_TEXT[v.verdict]}</span>
             {v.stability === 'BORDERLINE' && <em className="borderline">BORDERLINE</em>}
@@ -309,12 +304,14 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
           <Schematic card={card} selected={sel} onSelect={setSel} />
         </div>
         <aside className="vc-panel" aria-live="polite">
+          <div className="vc-panel-inner">
           <div className="panel-tabs">
             {tabs.map(([k, label]) => (
               <button key={k} type="button" className={`tab ${sel === k ? 'on' : ''}`} onClick={() => setSel(k)}>{label}</button>
             ))}
           </div>
           {panel}
+          </div>
         </aside>
       </div>
     </article>

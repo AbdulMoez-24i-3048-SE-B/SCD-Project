@@ -1,3 +1,4 @@
+import { TraceLink } from './TraceDrawer.jsx';
 
 const DIMS = ['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'];
 const FLOOR_DIMS = DIMS.slice(0, 5);
@@ -144,7 +145,7 @@ export function RunFacts({ card }) {
         {intake.core_features && intake.core_features.length > 0 && <div><dt>Core features</dt><dd>{intake.core_features.join('; ')}</dd></div>}
         {ev && <div><dt>Evidence retrieved</dt><dd>{ev.cards} cards from {ev.platforms.join(', ') || '-'}{card.deep_searched ? '; live search ran' : ''}</dd></div>}
         {Object.entries(v.versions || {}).map(([k, val]) => <div key={k}><dt>{k.replace('_', ' ')}</dt><dd><code>{val}</code></dd></div>)}
-        {card.run_id && <div><dt>Run</dt><dd><a href={`/runs/${card.run_id}/trace`}>{card.run_id}: trace and cost</a></dd></div>}
+        {card.run_id && <div><dt>Run</dt><dd><TraceLink runId={card.run_id}>{card.run_id}: trace and cost</TraceLink></dd></div>}
       </dl>
     </div>
   );

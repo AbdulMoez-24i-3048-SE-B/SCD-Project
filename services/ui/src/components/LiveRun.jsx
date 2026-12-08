@@ -1,6 +1,55 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, streamRun } from '../api.js';
-import WorkflowSteps from './WorkflowSteps.jsx';
+import { TraceLink } from './TraceDrawer.jsx';
+import { CountUp } from './viz.jsx';
+import WorkflowSteps, { WORKFLOWS } from './WorkflowSteps.jsx';
+
+// What each orchestrator state means, in the words shown in the activity feed
+const NOTE = {
+  cache: 'Looked for a cached verdict for this idea and profile',
+  intake: 'Read the idea and your profile',
+  clarify: 'Asked a question whose answer changes the result',
+  evidence: 'Retrieved evidence cards from the knowledge base',
+  deep_search: 'Scouted the sources live for more evidence',
+  score: 'Four scorers rated the idea, each citing evidence; features computed from the cards',
+  verdict: 'The verdict engine applied the gates, weights and thresholds',
+  challenge: 'The Skeptic objected, the critic checked the claims, sensitivity was tested',
+  save: 'Saved the verdict card with its trace and cost',
+  niches: 'Picked niches and trends that fit your profile',
+  ideate: 'The Ideator proposed ideas citing gap evidence',
+  gaps: 'The Gap Analyst added complaints and missing features',
+  skeptic: 'The Skeptic argued against each idea with evidence',
+  critic: 'The critic kept only objections backed by evidence',
+  validate: 'Surviving ideas went through the Validate workflow',
+  rank: 'Ranked the ideas by verdict and score',
+};
+
+const clock = (ms) => {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+};
+const secs = (ms) => `${(ms / 1000).toFixed(1)} s`;
+
+// One entry per step the orchestrator entered, with the tool calls made while it ran
+function activity(events, steps) {
+  const entries = [];
+  const rounds = {};
+  let cur = null;
+  for (const e of events) {
+    if (e.type === 'step') {
+      rounds[e.agent] = (rounds[e.agent] || 0) + 1;
+      cur = { key: entries.length, agent: e.agent, idx: steps.findIndex((s) => s.states.includes(e.agent)), round: rounds[e.agent], t: e._t, calls: [] };
+      entries.push(cur);
+    } else if (e.type === 'tool_call') {
+      if (!cur) {
+        cur = { key: 0, agent: e.agent, idx: -1, round: 1, t: e._t, calls: [] };
+        entries.push(cur);
+      }
+      cur.calls.push(e);
+    }
+  }
+  return entries;
+}
 
 // Shows the running agent, its tool calls and its spend as they happen (U3),
 // and handles clarifying questions (U5) and approval prompts (U4).
@@ -11,7 +60,12 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   const [answers, setAnswers] = useState({});
   const [spend, setSpend] = useState({ cost_usd: 0, tokens: 0, steps: 0 });
   const [error, setError] = useState(null);
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [ended, setEnded] = useState(null);
+  const [focus, setFocus] = useState(null);
   const doneRef = useRef(onDone);
+  const cardRefs = useRef({});
   doneRef.current = onDone;
 
   useEffect(() => {
@@ -19,13 +73,17 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
     setEvents([]);
     stream(
       runId,
-      (ev) => {
+      (raw) => {
+        const ev = { ...raw, _t: Date.now() };
         setEvents((list) => [...list, ev]);
         if (ev.type === 'spend') setSpend({ cost_usd: ev.cost_usd, tokens: ev.tokens, steps: ev.steps });
         if (ev.type === 'question') setQuestion(ev.questions);
         if (ev.type === 'approval_needed') setApproval(ev);
         if (ev.type === 'approval_result') setApproval(null);
-        if (ev.type === 'done') doneRef.current && doneRef.current(ev);
+        if (ev.type === 'done') {
+          setEnded(ev._t);
+          doneRef.current && doneRef.current(ev);
+        }
       },
       ctrl.signal,
     ).catch((e) => {
@@ -34,18 +92,28 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
     return () => ctrl.abort();
   }, [runId, stream]);
 
+  useEffect(() => {
+    if (ended) return undefined;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [ended]);
+
+  const steps = WORKFLOWS[kind] || WORKFLOWS.validate;
   const current = [...events].reverse().find((e) => e.type === 'step');
-  // Each tool call is tagged with the step that was running when it arrived,
-  // so the pipeline can show calls under the step they belong to.
-  const calls = [];
-  let stepNow = null;
-  for (const e of events) {
-    if (e.type === 'step') stepNow = e.agent;
-    if (e.type === 'tool_call') calls.push({ ...e, step: stepNow });
-  }
+  const entries = activity(events, steps);
+  const calls = entries.flatMap((en) => en.calls.map((c) => ({ ...c, step: en.agent })));
   const seen = events.filter((e) => e.type === 'step').map((e) => e.agent);
   const rounds = seen.filter((a) => a === 'ideate').length;
   const cacheHit = events.find((e) => e.type === 'cache' && e.hit);
+  const finished = Boolean(ended);
+
+  function pickStep(i) {
+    const hit = [...entries].reverse().find((en) => en.idx === i);
+    if (!hit) return;
+    setFocus(hit.key);
+    const el = cardRefs.current[hit.key];
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 
   async function sendAnswers(e) {
     e.preventDefault();
@@ -59,41 +127,38 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   }
 
   return (
-    <section className="card live" aria-label="live run">
+    <section className={`card live${finished ? ' finished' : ''}`} aria-label="live run">
       <div className="live-head">
         <span className="pulse" aria-hidden="true" />
         <div className="live-agent">
-          <span className="eyebrow">Running</span>
-          <strong data-testid="current-agent">{current ? current.agent.replace(/_/g, ' ') : 'starting'}</strong>
+          <span className="eyebrow">{finished ? 'Finished' : 'Running'}</span>
+          <strong data-testid="current-agent">{current ? current.agent.replaceAll('_', ' ') : 'starting'}</strong>
         </div>
+        <span className="live-clock" aria-label="elapsed time">{clock(Math.max(0, (ended || now) - started))}</span>
         <div className="meters" aria-hidden="true">
-          <span className="meter-tile" key={`c${spend.cost_usd}`}><b>${spend.cost_usd.toFixed(4)}</b>spent</span>
-          <span className="meter-tile" key={`t${spend.tokens}`}><b>{spend.tokens}</b>tokens</span>
-          <span className="meter-tile" key={`s${spend.steps}`}><b>{spend.steps}</b>steps</span>
+          <span className="meter-tile" key={`c${spend.cost_usd}`}><b><CountUp value={spend.cost_usd} format={(v) => `$${v.toFixed(4)}`} /></b>spent</span>
+          <span className="meter-tile" key={`t${spend.tokens}`}><b><CountUp value={spend.tokens} /></b>tokens</span>
+          <span className="meter-tile" key={`s${spend.steps}`}><b><CountUp value={spend.steps} /></b>steps</span>
         </div>
         <span className="sr-only" data-testid="spend">
           ${spend.cost_usd.toFixed(4)} spent, {spend.tokens} tokens, {spend.steps} steps
         </span>
       </div>
-      <div className="live-bar" aria-hidden="true"><i /></div>
-      <WorkflowSteps kind={kind} seen={seen} current={current ? current.agent : null} calls={calls} rounds={rounds} />
+      {!finished && <div className="live-bar" aria-hidden="true"><i /></div>}
+      <WorkflowSteps
+        kind={kind}
+        seen={seen}
+        current={current ? current.agent : null}
+        finished={finished}
+        calls={calls}
+        rounds={rounds}
+        picked={focus !== null && entries[focus] ? entries[focus].idx : null}
+        onPick={pickStep}
+      />
       {cacheHit && (
         <p className="chip cache" data-testid="cache-hit">
           Cache hit{cacheHit.what ? `: ${cacheHit.what}` : ': verdict served from cache'}
         </p>
-      )}
-      <p className="muted trace-link">
-        Every step is traced under run <code>{runId}</code>. <a href={`/runs/${runId}/trace`} target="_blank" rel="noreferrer">Open the trace</a>
-      </p>
-      {calls.length > 0 && (
-        <details className="call-log">
-          <summary>All tool calls ({calls.length})</summary>
-          <ul className="calls">
-            {calls.slice(-20).map((c, i) => (
-              <li key={i}><code>{c.agent}</code> called <code>{c.tool}</code></li>
-            ))}
-          </ul>
-        </details>
       )}
 
       {question && (
@@ -124,6 +189,51 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
           </div>
         </div>
       )}
+
+      <div className="activity">
+        <div className="act-head">
+          <h3>Activity</h3>
+          <span className="muted small">Every step is traced under <code>{runId}</code>. <TraceLink runId={runId} /></span>
+        </div>
+        {entries.length === 0 && <p className="muted small act-wait">Waiting for the first step…</p>}
+        <ol className="stack" data-testid="activity">
+          {[...entries].reverse().map((en) => {
+            const s = steps[en.idx];
+            const next = entries[en.key + 1];
+            const running = !next && !finished;
+            const took = Math.max(0, (next ? next.t : (ended || now)) - en.t);
+            return (
+              <li
+                key={en.key}
+                ref={(el) => { cardRefs.current[en.key] = el; }}
+                className={`act${running ? ' run' : ' done'}${focus === en.key ? ' focus' : ''}`}
+                data-testid={`act-${en.agent}`}
+              >
+                <span className="act-n" aria-hidden="true">{s ? s.n : '·'}</span>
+                <div className="act-body">
+                  <div className="act-title">
+                    <strong>{s ? s.title : en.agent.replaceAll('_', ' ')}</strong>
+                    {en.round > 1 && <span className="chip small-chip">round {en.round}</span>}
+                    <span className="act-state">{en.agent.replaceAll('_', ' ')}</span>
+                  </div>
+                  <p className="act-what">{NOTE[en.agent] || (s ? s.what : '')}</p>
+                  {s && <p className="act-mods">Modules {s.mods}</p>}
+                  {en.calls.length > 0 && (
+                    <ul className="act-calls">
+                      {en.calls.map((c, k) => (
+                        <li key={k} style={{ animationDelay: `${Math.min(k, 6) * 0.05}s` }}>
+                          <code>{c.agent}</code><span className="arrow" aria-hidden="true" /><code>{c.tool}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+                <span className="act-time">{running ? <><i className="spin" aria-hidden="true" />{secs(took)}</> : secs(took)}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
       {error && <p className="error">{error}</p>}
     </section>
   );

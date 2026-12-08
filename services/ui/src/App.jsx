@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { BrowserRouter, Navigate, NavLink, Route, Routes } from 'react-router-dom';
 import { isLoggedIn, setToken } from './api.js';
 import Icon from './components/Icon.jsx';
+import { TraceProvider } from './components/TraceDrawer.jsx';
 import Discover from './pages/Discover.jsx';
 import History from './pages/History.jsx';
 import Idea from './pages/Idea.jsx';
@@ -47,6 +48,7 @@ export default function App() {
   }
   return (
     <BrowserRouter>
+      <TraceProvider>
       <div className="shell">
         <aside className="sidebar">
           <div className="brand">
@@ -83,6 +85,7 @@ export default function App() {
           </Routes>
         </div>
       </div>
+      </TraceProvider>
     </BrowserRouter>
   );
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export const DIMS = ['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'];
 export const FLOOR_DIMS = DIMS.slice(0, 5);
@@ -277,6 +277,55 @@ export function HBars({ rows, cls = '' }) {
           <span className="hb-label">{r.label}</span>
           <span className="hb-track"><i className={r.cls} style={{ width: `${(r.value / max) * 100}%` }} /></span>
           <span className="hb-val">{r.display ?? r.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Eases a number from its previous value to the new one. Shows the final
+// value at once when the viewer prefers reduced motion.
+export function useCountUp(value, ms = 900) {
+  const target = typeof value === 'number' && Number.isFinite(value) ? value : null;
+  const [shown, setShown] = useState(target === null || reducedMotion() ? target : 0);
+  const prev = useRef(shown ?? 0);
+  useEffect(() => {
+    if (target === null || reducedMotion() || typeof requestAnimationFrame !== 'function') {
+      setShown(target);
+      prev.current = target ?? 0;
+      return undefined;
+    }
+    const from = prev.current;
+    let raf;
+    let t0;
+    const step = (t) => {
+      if (t0 === undefined) t0 = t;
+      const k = Math.min(1, (t - t0) / ms);
+      const eased = 1 - (1 - k) ** 3;
+      const v = from + (target - from) * eased;
+      setShown(v);
+      prev.current = v;
+      if (k < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return shown;
+}
+
+export function CountUp({ value, format = (v) => Math.round(v), fallback = '-' }) {
+  const v = useCountUp(value);
+  return <>{v === null ? fallback : format(v)}</>;
+}
+
+// A row of headline numbers that count up when they arrive.
+export function StatStrip({ items }) {
+  return (
+    <div className="statstrip">
+      {items.map((it) => (
+        <div key={it.label} className={`stat2 ${it.tone || ''}`}>
+          <span>{it.label}</span>
+          <b data-testid={it.testid}><CountUp value={it.value} format={it.format} fallback={it.text ?? '-'} /></b>
         </div>
       ))}
     </div>

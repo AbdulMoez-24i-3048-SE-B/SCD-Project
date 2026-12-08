@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import LiveRun from '../components/LiveRun.jsx';
+import WorkflowSteps from '../components/WorkflowSteps.jsx';
 import { VERDICT_TEXT } from '../components/viz.jsx';
 
 const ORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
@@ -50,7 +51,7 @@ function Funnel({ result }) {
           })}
         </div>
       )}
-      <figcaption className="muted small">{result.rounds} debate round(s). Ideas the Skeptic defeats with evidence are dropped before validation.</figcaption>
+      <figcaption className="muted small">Ideas the Skeptic defeats with evidence are dropped before validation.</figcaption>
     </figure>
   );
 }
@@ -60,6 +61,7 @@ export default function Discover() {
   const [runId, setRunId] = useState(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
+  const [sel, setSel] = useState(0);
 
   async function submit(e) {
     e.preventDefault();
@@ -74,13 +76,16 @@ export default function Discover() {
   }
 
   function done(ev) {
-    if (ev.status === 'done') setResult(ev.result);
+    if (ev.status === 'done') {
+      setResult(ev.result);
+      setSel(0);
+    }
     else setError(ev.error || `Run ${ev.status}`);
     setRunId(null);
   }
 
   return (
-    <main>
+    <main className="wide">
       <header className="page-head">
         <p className="eyebrow">Discover</p>
         <h1>Discover ideas</h1>
@@ -98,53 +103,96 @@ export default function Discover() {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
       {runId && <LiveRun runId={runId} onDone={done} kind="discover" />}
-      {result && (
-        <section aria-label="discover results">
-          <div className="section-head">
-            <h2>Ranked ideas</h2>
+      {result && <Results result={result} sel={sel} onSel={setSel} />}
+      {!runId && !result && (
+        <section className="card preview" aria-label="what happens next">
+          <h2>How ideas are found</h2>
+          <WorkflowSteps kind="discover" demo />
+          <div className="rules">
+            <div className="rule"><b>3 rounds</b>at most of Ideator, Gap Analyst, Skeptic and critic</div>
+            <div className="rule"><b>Evidence</b>backs every objection; the critic drops the rest</div>
+            <div className="rule"><b>Validated</b>survivors go through the full Validate workflow</div>
           </div>
+        </section>
+      )}
+    </main>
+  );
+}
+
+function Results({ result, sel, onSel }) {
+  const picked = result.ideas[sel];
+  return (
+    <section aria-label="discover results" className="workspace">
+      <div className="ws-main">
+        <div className="card">
+          <div className="card-head"><h2>The debate</h2><span className="muted">{result.rounds} round(s)</span></div>
           <Funnel result={result} />
-          <ol className="ranked">
+        </div>
+        <div className="card">
+          <div className="card-head"><h2>Ranked ideas</h2><span className="muted">Select one to preview it</span></div>
+          <ol className="ranked2">
             {result.ideas.map((i, n) => (
-              <li key={i.idea_id} className="card idea-row">
-                <span className="rank">{n + 1}</span>
-                <div className="grow">
-                  <div className="idea-row-head">
-                    <span className={`verdict-badge small v-${i.verdict}`}>{i.verdict.replace('_', ' ')}</span>
-                    {i.stability === 'BORDERLINE' && <span className="borderline">BORDERLINE</span>}
-                    <Link to={`/ideas/${i.idea_id}`} className="idea-link">{i.title}</Link>
-                  </div>
-                  <p className="reason">{i.reason}</p>
-                </div>
-                {i.score !== null && (
-                  <div className="mini-score">
-                    <strong>{i.score}</strong><span className="muted">/100</span>
-                    <span className="meter"><i style={{ width: `${i.score}%` }} /></span>
-                  </div>
-                )}
+              <li key={i.idea_id} style={{ animationDelay: `${n * 0.06}s` }}>
+                <button
+                  type="button"
+                  className={`rk v-${i.verdict}${sel === n ? ' on' : ''}`}
+                  aria-pressed={sel === n}
+                  onClick={() => onSel(n)}
+                >
+                  <span className="rank">{n + 1}</span>
+                  <span className="rk-main">
+                    <span className="idea-row-head">
+                      <span className={`verdict-badge small v-${i.verdict}`}>{i.verdict.replace('_', ' ')}</span>
+                      {i.stability === 'BORDERLINE' && <span className="borderline">BORDERLINE</span>}
+                      <strong className="rk-title">{i.title}</strong>
+                    </span>
+                    <span className="reason">{i.reason}</span>
+                  </span>
+                  <span className="rk-score">
+                    <strong>{i.score ?? '-'}</strong>
+                    {i.score !== null && <span className="meter"><i style={{ width: `${i.score}%` }} /></span>}
+                  </span>
+                </button>
               </li>
             ))}
           </ol>
-          {result.dropped.length > 0 && (
-            <details className="card dropped">
-              <summary>{result.dropped.length} idea(s) dropped by the Skeptic with evidence</summary>
-              <ul>{result.dropped.map((d) => <li key={d.title}><strong>{d.title}</strong>: {d.reason}</li>)}</ul>
-            </details>
-          )}
-          {result.niches.length > 0 && (
-            <div className="niches">
-              <span className="muted">Niches</span>
-              {result.niches.map((n) => <span key={n.name} className="chip">{n.name} <em>{n.trend}</em></span>)}
-            </div>
-          )}
-        </section>
-      )}
-      {!runId && !result && !error && (
-        <div className="empty">
-          <Icon name="discover" size={28} />
-          <p>Leave the niche empty to search across everything, or narrow it to a field you care about.</p>
         </div>
-      )}
-    </main>
+        {result.dropped.length > 0 && (
+          <div className="card">
+            <div className="card-head"><h2>Dropped by the Skeptic</h2><span className="muted">{result.dropped.length} idea(s), each with evidence</span></div>
+            <ul className="dropped2">
+              {result.dropped.map((d) => (
+                <li key={d.title}><s>{d.title}</s><span>{d.reason}</span></li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+      <aside className="inspector" aria-label="idea preview">
+        {picked ? (
+          <div key={picked.idea_id} className="dpreview">
+            <p className="eyebrow">Rank {sel + 1} of {result.ideas.length}</p>
+            <h3 className="insp-title">{picked.title}</h3>
+            <div className={`verdict-node v-${picked.verdict} small-node`}>
+              <span>{VERDICT_TEXT[picked.verdict]}</span>
+              {picked.stability === 'BORDERLINE' && <em className="borderline">BORDERLINE</em>}
+            </div>
+            {picked.score !== null && (
+              <div className="big-score"><b>{picked.score}</b><span>/ 100</span><span className="meter"><i style={{ width: `${picked.score}%` }} /></span></div>
+            )}
+            <p className="dp-reason">{picked.reason}</p>
+            <Link to={`/ideas/${picked.idea_id}`} className="btn-link">Open the verdict card</Link>
+          </div>
+        ) : <p className="muted">No ideas survived the debate.</p>}
+        {result.niches.length > 0 && (
+          <div className="dp-niches">
+            <p className="kv-h">Niches used</p>
+            {result.niches.map((n) => (
+              <span key={n.name} className={`chip trend-${n.trend}`}><i aria-hidden="true" />{n.name} <em>{n.trend}</em></span>
+            ))}
+          </div>
+        )}
+      </aside>
+    </section>
   );
 }
