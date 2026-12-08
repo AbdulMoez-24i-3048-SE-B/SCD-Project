@@ -105,3 +105,28 @@ def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
     by_dim = {s["dimension"]: s for s in r["scores"]}
     assert by_dim["differentiation"]["score"] is None and "ReadTimeout" in by_dim["differentiation"]["reason"]
     assert by_dim["competition"]["score"] == 3.5 and not r["errors"]
+
+
+LONG = ("A revision planner that schedules exam study for students. It reads the exam timetable, splits every "
+        "subject into short sessions, moves missed sessions to free evenings, sends reminders before each block, "
+        "tracks which topics were covered, and shows a weekly view so a student can see whether the plan still "
+        "fits before the final papers begin in summer")
+
+
+def test_long_idea_keeps_relevant_demand_evidence():
+    r = client.post("/validate", json=body(text=LONG)).json()
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert demand["evidence"] and next(s for s in r["scores"] if s["dimension"] == "demand_pain")["score"] == 3.5
+
+
+def test_demand_falls_back_to_search_results_when_filter_removes_all():
+    req = {**body(text="Something with no shared words at all, zebra quokka"), "idea": {"title": "Zebra quokka",
+           "text": "Something with no shared words at all, zebra quokka"}}
+    r = client.post("/validate", json=req).json()
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert demand["evidence"] and not r["errors"]
+
+
+def test_relevance_uses_the_shorter_text():
+    assert F.relevance(LONG, "Students hate planning revision for exams") >= 0.3
+    assert F.overlap(LONG, "Students hate planning revision for exams") < 0.1

@@ -93,7 +93,8 @@ async def demand_scorer(body: ValidateIn) -> dict[str, Any]:
     # stand in when no complaint was found.
     evidence = _merge([e for e in body.evidence if e.get("kind") == "complaint"],
                       [e for e in pains if e.get("kind") == "complaint"]) or pains[:4]
-    relevant = [e for e in evidence if F.overlap(text, e.get("quote", "") + " " + e.get("name", "")) >= 0.1]
+    relevant = [e for e in evidence
+                if F.relevance(text, e.get("quote", "") + " " + e.get("name", "")) >= 0.1] or evidence[:4]
     feats = F.source_counts(relevant)
     feats["trend_growth"] = F.recency_growth(relevant, datetime.now(UTC).date().isoformat())
     s = await m10("demand_pain", body.idea, relevant, feats, None, body.run_id)
