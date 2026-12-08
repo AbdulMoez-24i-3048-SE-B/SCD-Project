@@ -63,6 +63,11 @@ class IdeaIn(BaseModel):
     source: str = Field(default="own", pattern="^(own|generated)$")
 
 
+class DeleteIdeasIn(BaseModel):
+    user_id: str
+    idea_ids: list[str] = Field(min_length=1, max_length=500)
+
+
 class VersionIn(BaseModel):
     user_id: str
     text: str = Field(min_length=10, max_length=5000)
@@ -137,6 +142,12 @@ def create_idea(body: IdeaIn, s: Session = Depends(get_session)):
 @errors
 def list_ideas(user_id: str, s: Session = Depends(get_session)):
     return IdeaService(s).list_ideas(user_id)
+
+
+@router.post("/ideas/delete")
+@errors
+def delete_ideas(body: DeleteIdeasIn, s: Session = Depends(get_session)):
+    return IdeaService(s).delete_ideas(body.user_id, body.idea_ids)
 
 
 @router.get("/ideas/{idea_id}/versions")

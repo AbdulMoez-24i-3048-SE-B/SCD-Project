@@ -101,3 +101,20 @@ def test_cache_hit_visible_and_key_includes_versions():
 def test_health_ready():
     assert client.get("/health").status_code == 200
     assert client.get("/ready").status_code == 200
+
+
+def test_delete_ideas_only_removes_own_ideas():
+    uid = register("del1@example.com")
+    other = register("del2@example.com")
+    a = client.post("/ideas", json={"user_id": uid, "title": "Idea A", "text": "A tool that helps students"}).json()
+    b = client.post("/ideas", json={"user_id": uid, "title": "Idea B", "text": "Another tool for teachers"}).json()
+    c = client.post("/ideas", json={"user_id": other, "title": "Idea C", "text": "Someone else's idea here"}).json()
+    payload = {"verdict": "INSUFFICIENT_EVIDENCE", "stability": "STABLE", "score": None, "confidence": 0.0,
+               "scores": [{"dimension": "risk", "score": None, "confidence": 0.0, "evidence_ids": []}]}
+    client.post(f"/ideas/{a['idea_id']}/verdicts", json={"version": 1, "payload": payload})
+    r = client.post("/ideas/delete", json={"user_id": uid, "idea_ids": [a["idea_id"], c["idea_id"]]})
+    assert r.status_code == 200 and r.json() == {"deleted": 1}
+    assert [i["idea_id"] for i in client.get("/ideas", params={"user_id": uid}).json()] == [b["idea_id"]]
+    assert len(client.get("/ideas", params={"user_id": other}).json()) == 1
+    assert client.get(f"/ideas/{a['idea_id']}/versions", params={"user_id": uid}).status_code == 404
+    assert client.post("/ideas/delete", json={"user_id": uid, "idea_ids": []}).status_code == 422

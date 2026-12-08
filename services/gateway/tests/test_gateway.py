@@ -95,3 +95,21 @@ def test_general_rate_limit_and_metrics():
 def test_health_ready():
     assert client.get("/health").status_code == 200
     assert client.get("/ready").status_code == 200
+
+
+def test_delete_ideas_passes_the_caller_as_owner():
+    seen = {}
+
+    def backend(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/ideas/delete":
+            seen["body"] = request.read()
+            return httpx.Response(200, json={"deleted": 2})
+        return fake_backend(request)
+
+    t = token()
+    clients.use_transport(httpx.MockTransport(backend))
+    r = client.post("/ideas/delete", json={"idea_ids": ["idea_1", "idea_2"], "user_id": "someone_else"},
+                    headers={"Authorization": f"Bearer {t}"})
+    assert r.status_code == 200 and r.json() == {"deleted": 2}
+    assert b'"user_id": "u_1"' in seen["body"] or b'"user_id":"u_1"' in seen["body"]
+    assert client.post("/ideas/delete", json={"idea_ids": ["idea_1"]}).status_code == 401

@@ -198,6 +198,15 @@ async def ideas(user: str = Depends(current_user)):
     return await call("profile", "GET", "/ideas", params={"user_id": user})
 
 
+class DeleteIdeasIn(BaseModel):
+    idea_ids: list[str] = Field(min_length=1, max_length=500)
+
+
+@app.post("/ideas/delete")
+async def delete_ideas(body: DeleteIdeasIn, user: str = Depends(current_user)):
+    return await call("profile", "POST", "/ideas/delete", json={"user_id": user, "idea_ids": body.idea_ids})
+
+
 @app.get("/ideas/{idea_id}/versions")
 async def idea_versions(idea_id: str, user: str = Depends(current_user)):
     return await call("profile", "GET", f"/ideas/{idea_id}/versions", params={"user_id": user})

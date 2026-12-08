@@ -177,6 +177,11 @@ button.center { display: flex; margin: 14px auto 0; }
 .counter { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .counter.warn { color: var(--pivot); }
 .toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 14px; margin: -6px 0 20px; }
+.toolbar { flex-wrap: wrap; }
+.history-tools { justify-content: space-between; margin: 0 0 14px; }
+.history-tools select { width: auto; min-width: 240px; }
+button.danger { background: #b42318; border-color: #b42318; color: #fff; }
+button.danger:hover:not(:disabled) { background: #912018; border-color: #912018; }
 
 .search { display: flex; gap: 14px; align-items: flex-end; }
 .search label { margin: 0; }
