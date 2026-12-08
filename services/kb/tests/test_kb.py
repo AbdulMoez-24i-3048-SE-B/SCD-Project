@@ -120,3 +120,14 @@ def test_at_most_two_searches_run_at_once(monkeypatch):
 
     asyncio.run(run())
     assert state["peak"] == 2
+
+
+def test_search_returns_one_chunk_per_card(client):
+    long_text = " ".join(f"Exam revision planner sentence number {i} about study schedules." for i in range(60))
+    client.post("/ingest", json={"items": [
+        {"external_id": "gh_long", "platform": "github", "name": "LongPlanner", "url": "https://github.com/a/long",
+         "summary": "Revision planner with a very long readme", "text": long_text, "published_at": "2025-06-01",
+         "fetched_at": "2026-12-01"}]})
+    items = client.post("/search", json={"query": "exam revision planner study schedules", "k": 8}).json()["items"]
+    card_ids = [i["card_id"] for i in items]
+    assert len(card_ids) == len(set(card_ids)) and len(card_ids) >= 2
