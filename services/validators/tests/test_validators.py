@@ -175,3 +175,20 @@ def test_merge_keeps_one_chunk_per_card():
     first = [{"evidence_id": "card_a#c0", "card_id": "card_a"}, {"evidence_id": "card_b#c0", "card_id": "card_b"}]
     second = [{"evidence_id": "card_a#c1", "card_id": "card_a"}, {"evidence_id": "card_c#c0", "card_id": "card_c"}]
     assert [e["evidence_id"] for e in main._merge(first, second)] == ["card_a#c0", "card_b#c0", "card_c#c0"]
+
+
+def test_demand_tops_up_an_off_topic_complaint_with_related_products():
+    def kb(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            return httpx.Response(200, json={"items": [
+                {"evidence_id": "card_x#c0", "card_id": "card_x", "quote": "My product makes money, AI does not",
+                 "source": "hackernews", "kind": "complaint", "name": "AI money", "published_at": "2026-10-01"},
+                {"evidence_id": "card_p#c0", "card_id": "card_p", "quote": "Revision planner that schedules exam study",
+                 "source": "producthunt", "kind": "product", "name": "Exam revision planner",
+                 "published_at": "2026-09-01"}]})
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(kb))
+    client.post("/validate", json={**body(), "only": ["demand"]})
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert "card_p#c0" in [e["evidence_id"] for e in demand["evidence"]]
