@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import time
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -26,6 +27,7 @@ class DomainRule:
     min_interval_s: float
     robots: str
     connector: str
+    tokens_per_minute: int | None = None
 
 
 class Policy:
@@ -59,6 +61,26 @@ class RateLimiter:
                 await asyncio.sleep(delay)
             self.last[host] = time.monotonic()
             return delay
+
+
+class TokenBudget:
+    def __init__(self, clock: Callable[[], float] = time.monotonic,
+                 sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
+        self.clock, self.sleep = clock, sleep
+        self.sent: dict[str, list[tuple[float, int]]] = {}
+        self.locks: dict[str, asyncio.Lock] = {}
+
+    async def reserve(self, host: str, tokens: int, tpm: int) -> None:
+        lock = self.locks.setdefault(host, asyncio.Lock())
+        async with lock:
+            window = self.sent.setdefault(host, [])
+            while True:
+                now = self.clock()
+                window[:] = [(t, n) for t, n in window if now - t < 60]
+                if not window or sum(n for _, n in window) + tokens <= tpm:
+                    window.append((now, tokens))
+                    return
+                await self.sleep(window[0][0] + 60 - now)
 
 
 class RobotsCache:

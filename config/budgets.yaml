@@ -1,6 +1,6 @@
 # Per-run budgets enforced by the orchestrator (M3) and the tool layer (M5).
 # Over budget means stop and ask the user (Guide section 7).
-version: b1
+version: b3
 validate:
   max_tokens: 60000
   max_pages: 40
@@ -20,10 +20,10 @@ approval:
 debate:
   max_rounds: 3
 timeouts_s:
-  scorer: 60
+  scorer: 250
   kb: 15
   scout: 120
-  agent: 90
+  agent: 300
 retries:
-  scorer: 1
+  scorer: 0
   agent: 1

@@ -59,10 +59,15 @@ async def kb_search(query: str, run_id: str, k: int = 8, **filters: Any) -> list
 
 async def m10(dimension: str, idea: dict, evidence: list[dict], feats: dict, profile: dict | None,
               run_id: str) -> DimensionScore:
-    body = {"dimension": dimension, "idea": idea, "evidence": evidence[:12], "features": feats,
+    small = [{**e, "quote": str(e.get("quote", ""))[:250]} for e in evidence[:8]]
+    body = {"dimension": dimension, "idea": idea, "evidence": small, "features": feats,
             "profile": profile, "run_id": run_id}
-    async with httpx.AsyncClient(base_url=SCORER_URL, timeout=90, transport=_transport) as c:
-        r = await c.post("/score", json=body)
+    try:
+        async with httpx.AsyncClient(base_url=SCORER_URL, timeout=420, transport=_transport) as c:
+            r = await c.post("/score", json=body)
+    except httpx.HTTPError as exc:
+        return DimensionScore(dimension=Dimension(dimension), score=None,
+                              reason=f"scorer unreachable: {type(exc).__name__}")
     if r.status_code != 200:
         return DimensionScore(dimension=Dimension(dimension), score=None, reason=f"scorer HTTP {r.status_code}")
     return DimensionScore(**r.json())
@@ -89,7 +94,8 @@ async def demand_scorer(body: ValidateIn) -> dict[str, Any]:
     # stand in when no complaint was found.
     evidence = _merge([e for e in body.evidence if e.get("kind") == "complaint"],
                       [e for e in pains if e.get("kind") == "complaint"]) or pains[:4]
-    relevant = [e for e in evidence if F.overlap(text, e.get("quote", "") + " " + e.get("name", "")) >= 0.1]
+    relevant = [e for e in evidence
+                if F.relevance(text, e.get("quote", "") + " " + e.get("name", "")) >= 0.1] or evidence[:4]
     feats = F.source_counts(relevant)
     feats["trend_growth"] = F.recency_growth(relevant, datetime.now(UTC).date().isoformat())
     s = await m10("demand_pain", body.idea, relevant, feats, None, body.run_id)
@@ -128,8 +134,9 @@ async def feasibility_scorer(body: ValidateIn) -> dict[str, Any]:
              "effort_ratio": round(hours / available, 3) if available else 99.0,
              "skill_match": round(len([s for s in need if s in have]) / len(need), 3) if need else 1.0,
              "compute_need": 1.0 if "ml" in need else 0.0}
-    similar = await kb_search(f"open source {text}", body.run_id, k=6, sources=["github"])
-    ev = similar or body.evidence[:4]
+    similar, wider = await asyncio.gather(kb_search(f"open source {text}", body.run_id, k=4, sources=["github"]),
+                                          kb_search(text, body.run_id, k=4))
+    ev = _merge(similar, wider) or body.evidence[:4]
     learn_feats = {"skill_overlap_with_interests": round(F.overlap(" ".join(p.get("interests", []) + need), text), 3),
                    "new_skills": float(len([s for s in need if s not in have]))}
     s_feas, s_learn = await asyncio.gather(

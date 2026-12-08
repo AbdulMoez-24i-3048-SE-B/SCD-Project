@@ -124,3 +124,72 @@ def test_every_rubric_has_all_levels(dim):
     assert set(r["anchors"]) == {0, 1, 2, 3, 4, 5}
     assert {e["level"] for e in r["examples"]} == {0, 1, 2, 3, 4, 5}
     json.dumps(r)
+
+
+def test_invented_id_dropped_when_a_real_id_remains():
+    make(['{"score": 4, "confidence": 0.8, "evidence_ids": ["card_a#c0", "card_zzz#c9"], "reason": "r"}'])
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 4 and r["evidence_ids"] == ["card_a#c0"] and main.counters["fallbacks"] == 0
+
+
+def test_retry_tells_the_model_what_was_wrong():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        text = "not json" if len(seen) == 1 else '{"score": 3, "confidence": 0.7, "evidence_ids": ["card_a#c0"]}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}],
+                                         "usage": {"prompt_tokens": 1, "completion_tokens": 1}})
+
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3
+    assert "not valid JSON" not in seen[0]["messages"][1]["content"]
+    assert "not valid JSON" in seen[1]["messages"][1]["content"]
+
+
+def test_hosted_timeout_counts_as_a_failed_attempt(monkeypatch):
+    tries = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        tries.append(1)
+        if len(tries) == 1:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content":
+                              '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"]}'}}]})
+
+    monkeypatch.setattr(llm_module, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(main, "USE_LOCAL", False)
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and main.counters["error_hosted"] == 1
+
+
+def test_scorer_allows_room_for_reasoning_tokens(monkeypatch):
+    seen = make_openai_hosted(
+        monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
+    client.post("/score", json=BODY)
+    assert seen["payload"]["max_completion_tokens"] == 1200
+
+
+def test_null_score_with_evidence_is_retried_then_falls_back():
+    null = '{"score": null, "confidence": 0, "evidence_ids": [], "reason": "no evidence"}'
+    make([null, null])
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and main.counters["null_with_evidence"] == 2 and main.counters["fallbacks"] == 1
+
+
+def test_null_on_every_attempt_abstains_with_the_model_reason():
+    null = '{"score": null, "confidence": 0, "evidence_ids": [], "reason": "evidence is about something else"}'
+    make([null, null], hosted_reply=null)
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] is None and "evidence is about something else" in r["reason"]
+
+
+def test_hosted_prompt_asks_for_every_supporting_id(monkeypatch):
+    seen = make_openai_hosted(
+        monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
+    client.post("/score", json=BODY)
+    assert "Cite every EVIDENCE id that supports the score" in seen["payload"]["messages"][1]["content"]

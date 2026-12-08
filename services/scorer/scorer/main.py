@@ -55,7 +55,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         first_chunk.setdefault(a.split("#")[0], a)
     ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
     unknown = [i for i in ids if i not in allowed_ids]
-    if unknown:
+    ids = [i for i in ids if i in allowed_ids]
+    if unknown and not ids:
         raise InvalidOutput(f"cited ids not in the evidence: {unknown[:3]}")
     if score is not None:
         if not isinstance(score, int | float) or not 0 <= score <= 5:
@@ -83,28 +84,38 @@ async def score(body: ScoreIn) -> DimensionScore:
     system, user = scorer_messages(body.dimension, body.idea, body.evidence, body.features, body.profile)
     attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else [("hosted", "hosted")]
     attempts.append(("hosted", "hosted"))
-    last_error = ""
+    last_error = null_reason = ""
     for i, (backend, label) in enumerate(attempts):
+        prompt = user if backend == "local" else f"{user}\nCite every EVIDENCE id that supports the score."
+        if last_error:
+            prompt += (f"\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
+                       "Cite evidence ids exactly as written in EVIDENCE.")
         try:
-            res = await client.complete(system, user, backend=backend, run_id=body.run_id)
+            res = await client.complete(system, prompt, backend=backend, run_id=body.run_id,
+                                        max_tokens=1200 if backend == "hosted" else 800)
             out = validate_output(res.text, body.dimension, allowed)
+            if out["score"] is None:
+                counters["null_with_evidence"] += 1
+                null_reason = out["reason"]
+                raise InvalidOutput("score was null although EVIDENCE has items; a null score is only for "
+                                    "evidence unrelated to the idea, and low anchors including 0 are valid scores")
         except (LLMError, InvalidOutput) as exc:
             last_error = str(exc)
             counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
             await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=label,
-                       input=user[:500], error=last_error, retries=i)
+                       input=prompt[:500], error=last_error, retries=i)
             continue
         if backend == "hosted" and USE_LOCAL:
             counters["fallbacks"] += 1
         counters[f"ok_{backend}"] += 1
         await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=res.model,
-                   input=user[:500], output=res.text[:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
+                   input=prompt[:500], output=res.text[:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
                    cost_usd=res.cost_usd, latency_ms=res.latency_ms, retries=i,
                    error="fallback to hosted model" if backend == "hosted" and USE_LOCAL else None)
         return DimensionScore(**base, **out, model=label if backend == "local" else res.model)
     counters["abstain_all_failed"] += 1
-    return DimensionScore(**base, score=None, confidence=0.0, reason=f"all models failed: {last_error}",
-                          model="none")
+    reason = f"model abstained: {null_reason}" if null_reason else f"all models failed: {last_error}"
+    return DimensionScore(**base, score=None, confidence=0.0, reason=reason[:600], model="none")
 
 
 @app.post("/score", response_model=DimensionScore)

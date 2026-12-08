@@ -92,3 +92,55 @@ def test_only_selected_scorers_run():
     r = client.post("/validate", json={**body(), "only": ["feasibility"]}).json()
     assert {s["dimension"] for s in r["scores"]} == {"feasibility", "learning"}
     assert {c["dimension"] for c in calls["score"]} == {"feasibility", "learning"}
+
+
+LONG = ("A revision planner that schedules exam study for students. It reads the exam timetable, splits every "
+        "subject into short sessions, moves missed sessions to free evenings, sends reminders before each block, "
+        "tracks which topics were covered, and shows a weekly view so a student can see whether the plan still "
+        "fits before the final papers begin in summer")
+
+
+def test_long_idea_keeps_relevant_demand_evidence():
+    r = client.post("/validate", json=body(text=LONG)).json()
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert demand["evidence"] and next(s for s in r["scores"] if s["dimension"] == "demand_pain")["score"] == 3.5
+
+
+def test_demand_falls_back_to_search_results_when_filter_removes_all():
+    req = {**body(text="Something with no shared words at all, zebra quokka"), "idea": {"title": "Zebra quokka",
+           "text": "Something with no shared words at all, zebra quokka"}}
+    r = client.post("/validate", json=req).json()
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert demand["evidence"] and not r["errors"]
+
+
+def test_feasibility_evidence_is_not_github_only():
+    client.post("/validate", json=body())
+    feas = next(c for c in calls["score"] if c["dimension"] == "feasibility")
+    assert {e["source"] for e in feas["evidence"]} - {"github"}
+
+
+def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
+    def slow(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/score" and json.loads(request.content)["dimension"] == "differentiation":
+            raise httpx.ReadTimeout("timed out", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(slow))
+    r = client.post("/validate", json=body()).json()
+    by_dim = {s["dimension"]: s for s in r["scores"]}
+    assert by_dim["differentiation"]["score"] is None and "ReadTimeout" in by_dim["differentiation"]["reason"]
+    assert by_dim["competition"]["score"] == 3.5 and not r["errors"]
+
+
+def test_relevance_uses_the_shorter_text():
+    assert F.relevance(LONG, "Students hate planning revision for exams") >= 0.3
+    assert F.overlap(LONG, "Students hate planning revision for exams") < 0.1
+
+
+def test_scorer_requests_are_kept_small():
+    many = [{**KB[0], "evidence_id": f"card_x{i}#c0", "card_id": f"card_x{i}", "quote": "revision exam " * 60}
+            for i in range(15)]
+    client.post("/validate", json={**body(), "evidence": many})
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert len(demand["evidence"]) <= 8 and all(len(e["quote"]) <= 250 for e in demand["evidence"])

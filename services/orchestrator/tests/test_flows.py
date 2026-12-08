@@ -190,3 +190,15 @@ def test_discover_debate_drops_defeated_idea_and_limits_rounds(fake):
     assert [i["title"] for i in res["ideas"]] == ["Revision planner"]
     assert res["dropped"] and res["dropped"][0]["title"] == "Notion clone"
     assert res["ideas"][0]["verdict"] in ("GO", "PIVOT", "NO-GO", "INSUFFICIENT_EVIDENCE")
+
+
+def test_insufficient_verdict_is_not_cached(fake):
+    fake.scores = {**fake.scores, "demand_pain": None}
+    ctx = run(validate_machine().run(ctx_for(fake), "CACHE"))
+    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert not fake.cache
+    fake.scores = {**fake.scores, "demand_pain": 3.5}
+    run(validate_machine().run(ctx_for(fake, run_id="run_t9"), "CACHE"))
+    val_calls = [b for h, _, b in fake.calls if h == "validators"]
+    assert val_calls[1]["only"] == ["demand"]
+    assert fake.cache

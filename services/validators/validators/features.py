@@ -41,6 +41,11 @@ def overlap(a: str, b: str) -> float:
     return len(ta & tb) / (len(ta) or 1)
 
 
+def relevance(a: str, b: str) -> float:
+    ta, tb = tokens(a), tokens(b)
+    return len(ta & tb) / (min(len(ta), len(tb)) or 1)
+
+
 def source_counts(evidence: list[dict[str, Any]]) -> dict[str, float]:
     cards = {e["card_id"] for e in evidence}
     platforms = {e.get("source", "") for e in evidence if e.get("source")}

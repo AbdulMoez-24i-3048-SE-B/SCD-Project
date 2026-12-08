@@ -209,7 +209,7 @@ async def score(ctx: RunContext) -> str:
         for g in todo:
             out = {"scores": [s for s in res["scores"] if s["dimension"] in dims[g]],
                    "facts": {k: res["facts"].get(k) for k in facts_for[g]}}
-            if g not in res.get("errors", {}):
+            if g not in res.get("errors", {}) and all(s.get("score") is not None for s in out["scores"]):
                 MEMO.put(keys[g], out)
             cached[g] = out
     scores = [s for g in SCORER_GROUPS for s in cached[g]["scores"]]  # type: ignore[index]
@@ -300,7 +300,8 @@ async def save(ctx: RunContext) -> str:
             "facts": ctx.data.get("facts", {}), "gate_inputs": ctx.data.get("gates"), "run_id": ctx.run_id,
             "scores_input": ctx.data.get("scores"), "profile_version": ctx.data["profile"]["version"]}
     await ctx.services.call("profile", "POST", f"/ideas/{idea_id}/verdicts", {"version": version, "payload": card})
-    await ctx.services.call("profile", "PUT", f"/cache/{ctx.data['cache_key']}", {"value": card})
+    if v["verdict"] != "INSUFFICIENT_EVIDENCE":
+        await ctx.services.call("profile", "PUT", f"/cache/{ctx.data['cache_key']}", {"value": card})
     try:
         await ctx.services.call("agentops", "POST", "/verdicts",
                                 {"run_id": ctx.run_id, "idea_id": idea_id, "version": version,
