@@ -124,3 +124,21 @@ def test_every_rubric_has_all_levels(dim):
     assert set(r["anchors"]) == {0, 1, 2, 3, 4, 5}
     assert {e["level"] for e in r["examples"]} == {0, 1, 2, 3, 4, 5}
     json.dumps(r)
+
+
+def test_hosted_timeout_counts_as_a_failed_attempt(monkeypatch):
+    tries = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        tries.append(1)
+        if len(tries) == 1:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content":
+                              '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"]}'}}]})
+
+    monkeypatch.setattr(llm_module, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(main, "USE_LOCAL", False)
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and main.counters["error_hosted"] == 1

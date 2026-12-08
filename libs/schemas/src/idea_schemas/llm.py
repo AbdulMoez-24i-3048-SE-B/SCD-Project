@@ -95,7 +95,10 @@ class LLMClient:
         if json_mode:
             payload["generationConfig"]["responseMimeType"] = "application/json"
         async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=90, transport=self.transport) as c:
-            r = await c.post("/llm", json={"provider": "gemini", "payload": payload, "run_id": run_id})
+            try:
+                r = await c.post("/llm", json={"provider": "gemini", "payload": payload, "run_id": run_id})
+            except httpx.HTTPError as exc:
+                raise LLMError(f"hosted model unreachable: {type(exc).__name__}") from exc
         if r.status_code != 200:
             raise LLMError(f"hosted model failed: HTTP {r.status_code} {r.text[:200]}")
         data = r.json()
@@ -116,7 +119,10 @@ class LLMClient:
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
         async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=90, transport=self.transport) as c:
-            r = await c.post("/llm", json={"provider": "openai", "payload": payload, "run_id": run_id})
+            try:
+                r = await c.post("/llm", json={"provider": "openai", "payload": payload, "run_id": run_id})
+            except httpx.HTTPError as exc:
+                raise LLMError(f"hosted model unreachable: {type(exc).__name__}") from exc
         if r.status_code != 200:
             raise LLMError(f"hosted model failed: HTTP {r.status_code} {r.text[:200]}")
         data = r.json()
