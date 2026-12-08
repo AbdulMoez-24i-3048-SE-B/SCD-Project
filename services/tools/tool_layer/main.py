@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 import time
 from collections import defaultdict
@@ -15,12 +16,14 @@ from idea_schemas.tracing import emit
 from pydantic import BaseModel, Field
 
 from tool_layer.connectors import Connectors
-from tool_layer.policy import Policy, RateLimiter, ResponseCache, RobotsCache
+from tool_layer.policy import Policy, RateLimiter, ResponseCache, RobotsCache, TokenBudget
 from tool_layer.sanitiser import sanitise, sanitise_json
 
 app = FastAPI(title="M5 Tool Layer")
 policy = Policy()
 limiter = RateLimiter()
+token_budget = TokenBudget()
+_sleep = asyncio.sleep
 robots = RobotsCache()
 cache = ResponseCache(policy.cache_ttl_s)
 pages_per_run: dict[str, int] = defaultdict(int)
@@ -177,11 +180,26 @@ def _llm_target(body: LLMIn) -> tuple[str, str, dict[str, str], dict[str, Any], 
         model = os.getenv("LLM_MODEL", "")
         host, url = urlsplit(base).hostname or "", base + "/chat/completions"
         headers, payload = {"Authorization": f"Bearer {key}"}, {**body.payload, "model": model}
-        if os.getenv("LLM_REASONING_EFFORT"):
-            payload["reasoning_effort"] = os.environ["LLM_REASONING_EFFORT"]
+        effort = os.getenv("LLM_REASONING_EFFORT") or ("low" if "gpt-oss" in model else "")
+        if effort:
+            payload["reasoning_effort"] = effort
     if not key or not model or host not in policy.domains or not url.startswith("https://"):
         return None
     return host, url, headers, payload, model
+
+
+def _estimate_tokens(payload: dict[str, Any]) -> int:
+    text = json.dumps(payload.get("messages") or payload.get("contents") or payload.get("system_instruction") or "")
+    out = payload.get("max_completion_tokens") or payload.get("max_tokens") or \
+        (payload.get("generationConfig") or {}).get("maxOutputTokens") or 1000
+    return int(len(text) / 3.5) + int(out)
+
+
+def _retry_after(r: httpx.Response | None) -> float:
+    try:
+        return min(float(r.headers.get("retry-after", "")), 60.0) if r is not None else 0.0
+    except ValueError:
+        return 0.0
 
 
 @app.post("/llm")
@@ -192,9 +210,13 @@ async def llm(body: LLMIn) -> dict[str, Any]:
         counters["llm_unavailable"] += 1
         raise HTTPException(503, "hosted model not configured")
     host, url, headers, payload, model = target
-    await limiter.wait(host, policy.domains[host].min_interval_s)
+    rule = policy.domains[host]
+    tokens = _estimate_tokens(payload)
     retries = 0
     while True:
+        if rule.tokens_per_minute:
+            await token_budget.reserve(host, tokens, rule.tokens_per_minute)
+        await limiter.wait(host, rule.min_interval_s)
         async with http_client() as c:
             try:
                 r = await c.post(url, json=payload, headers={**headers, "User-Agent": policy.user_agent}, timeout=60)
@@ -203,10 +225,13 @@ async def llm(body: LLMIn) -> dict[str, Any]:
         if r is not None and r.status_code not in (429, 500, 502, 503):
             break
         if retries >= MAX_RETRIES:
+            if r is not None and r.status_code == 429:
+                counters["llm_rate_limited"] += 1
+                raise HTTPException(429, "hosted model rate limit reached after retries")
             raise HTTPException(503, "hosted model unavailable after retries")
         retries += 1
         counters["llm_retries"] += 1
-        await asyncio.sleep(2**retries * 2)
+        await _sleep(_retry_after(r) or 2**retries * 2)
     counters["llm_calls"] += 1
     if r.status_code != 200:
         raise HTTPException(r.status_code, r.text[:300])
