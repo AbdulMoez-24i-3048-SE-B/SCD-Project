@@ -259,8 +259,9 @@ async def verdict(ctx: RunContext) -> str:
     v = await _verdict(ctx)
     ctx.data["verdict"] = v
     await ctx.event("verdict", verdict=v["verdict"], score=v["score"], stability=v["stability"])
-    if v["verdict"] == "INSUFFICIENT_EVIDENCE" and ctx.interactive and not ctx.data.get("deep_searched"):
-        await ctx.decide("insufficient evidence; searching the sources live before deciding")
+    gaps = v["verdict"] == "INSUFFICIENT_EVIDENCE" or any(s.get("score") is None for s in ctx.data["scores"])
+    if gaps and ctx.interactive and not ctx.data.get("deep_searched"):
+        await ctx.decide("evidence missing; searching the sources live before deciding")
         return "DEEP_SEARCH"
     all_pass = all(x == "pass" for x in v["gates"].values())
     return "CHALLENGE" if all_pass and v["verdict"] != "INSUFFICIENT_EVIDENCE" else "SAVE"
@@ -317,7 +318,7 @@ async def save(ctx: RunContext) -> str:
             "facts": ctx.data.get("facts", {}), "gate_inputs": ctx.data.get("gates"), "run_id": ctx.run_id,
             "scores_input": ctx.data.get("scores"), "profile_version": ctx.data["profile"]["version"]}
     await ctx.services.call("profile", "POST", f"/ideas/{idea_id}/verdicts", {"version": version, "payload": card})
-    if v["verdict"] != "INSUFFICIENT_EVIDENCE":
+    if v["verdict"] != "INSUFFICIENT_EVIDENCE" and all(s.get("score") is not None for s in ctx.data["scores"]):
         await ctx.services.call("profile", "PUT", f"/cache/{ctx.data['cache_key']}", {"value": card})
     try:
         await ctx.services.call("agentops", "POST", "/verdicts",

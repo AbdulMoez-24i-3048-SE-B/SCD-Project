@@ -7,6 +7,7 @@ retried once, then the hosted model is used and the fallback is logged.
 from __future__ import annotations
 
 import os
+import re
 from collections import defaultdict
 from typing import Any
 
@@ -46,6 +47,15 @@ class InvalidOutput(Exception):
     pass
 
 
+def _number(v: Any) -> Any:
+    if isinstance(v, str):
+        try:
+            return float(v.strip())
+        except ValueError:
+            return v
+    return v
+
+
 def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str, Any]:
     try:
         data = parse_json(raw)
@@ -53,8 +63,10 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         raise InvalidOutput("not valid JSON") from exc
     if not isinstance(data, dict):
         raise InvalidOutput("JSON is not an object")
-    score = data.get("score")
+    score = _number(data.get("score"))
     ids = data.get("evidence_ids") or []
+    if isinstance(ids, str):
+        ids = [i.strip() for i in re.split(r"[,\s]+", ids) if i.strip()]
     if not isinstance(ids, list) or not all(isinstance(i, str) for i in ids):
         raise InvalidOutput("evidence_ids must be a list of strings")
     first_chunk: dict[str, str] = {}
@@ -75,7 +87,7 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
             raise InvalidOutput("a score must cite the EVIDENCE ids it is based on; a score of 0 cites the items "
                                 "you checked that show no sign of it")
         score = round(float(score) * 2) / 2
-    conf = data.get("confidence", 0.5)
+    conf = _number(data.get("confidence", 0.5))
     if not isinstance(conf, int | float) or not 0 <= conf <= 1:
         raise InvalidOutput("confidence must be between 0 and 1")
     return {"score": score, "confidence": float(conf) if score is not None else 0.0, "evidence_ids": ids,

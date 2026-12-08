@@ -74,23 +74,27 @@ def apply_challenge(req: VerdictRequest, cfg: VerdictConfig) -> list[DimensionSc
 
 
 def weighted_score(values: dict[str, float], weights: dict[str, float]) -> float:
-    # Scores are 0-5 and weights add to 100, so dividing by 5 gives 0-100.
-    return _round(sum(weights[d] * values[d] for d in DIMENSIONS) / 5)
+    # Scores are 0-5 and weights add to 100, so dividing by 5 gives 0-100. A dimension whose scorer
+    # abstained has no value; the weights of the scored dimensions are rescaled to add to 100.
+    total = sum(weights[d] for d in values)
+    if total <= 0:
+        return 0.0
+    return _round(sum(weights[d] * values[d] for d in values) * 100 / total / 5)
 
 
 def overall_confidence(scores: list[DimensionScore], n_sources: int) -> float:
-    mean_conf = sum(s.confidence for s in scores) / len(scores)
+    mean_conf = sum(0.0 if s.abstained else s.confidence for s in scores) / len(scores)
     return _round(0.7 * mean_conf + 0.3 * min(1.0, n_sources / 5))
 
 
 def weakest_dimension(values: dict[str, float], weights: dict[str, float]) -> str:
-    # Lowest score first; on a tie the heavier weight matters more to the student.
-    return min(DIMENSIONS, key=lambda d: (values[d], -weights[d]))
+    # Lowest score first, an abstained dimension lowest of all; on a tie the heavier weight matters more.
+    return min(DIMENSIONS, key=lambda d: (values.get(d, -1.0), -weights[d]))
 
 
 def score_stage(values: dict[str, float], weights: dict[str, float], cfg: VerdictConfig) -> Scored:
     score = weighted_score(values, weights)
-    floor_ok = all(values[d] >= cfg.floor - EPS for d in FLOOR_DIMENSIONS)
+    floor_ok = all(d in values and values[d] >= cfg.floor - EPS for d in FLOOR_DIMENSIONS)
     weakest = weakest_dimension(values, weights)
     if score >= cfg.t_go - EPS and floor_ok:
         label = VerdictLabel.GO
@@ -136,6 +140,8 @@ def sensitivity(
                     f"({weights[d]:g} to {w[d]:g}): score {r.score:.1f}, {r.label.value}"
                 )
     for sign in (+1, -1):
+        if least_confident not in values:
+            break
         runs += 1
         v = dict(values)
         v[least_confident] = min(5.0, max(0.0, v[least_confident] + sign * cfg.score_shift))
@@ -233,14 +239,19 @@ def evaluate(req: VerdictRequest, cfg: VerdictConfig, overrides: dict[str, float
         return stop(VerdictLabel.NO_GO)
     gates["duplicate"] = "pass"
 
-    # A scorer that could not cite evidence abstains; the engine does not guess for it.
+    # A scorer that could not cite evidence abstains. The engine does not guess a value for it: the
+    # weighted score uses the scored dimensions, confidence counts it as 0, and among the first five
+    # it counts as a floor breach, so the verdict cannot be GO.
     abstained = [s.dimension.value for s in scores if s.abstained]
+    if len(abstained) == len(DIMENSIONS):
+        missing.extend(f"evidence for {d}" for d in abstained)
+        messages.append("Every scorer abstained for lack of evidence")
+        return stop(VerdictLabel.INSUFFICIENT_EVIDENCE)
     if abstained:
         missing.extend(f"evidence for {d}" for d in abstained)
-        messages.append("Scorers abstained for lack of evidence: " + ", ".join(abstained))
-        return stop(VerdictLabel.INSUFFICIENT_EVIDENCE)
+        messages.append("Scored without " + ", ".join(abstained) + " (no evidence to cite)")
 
-    values = {d: float(by_dim[d].score) for d in DIMENSIONS}  # type: ignore[arg-type]
+    values = {d: float(by_dim[d].score) for d in DIMENSIONS if d not in abstained}  # type: ignore[arg-type]
     conf = overall_confidence(scores, g.n_sources)
     base = score_stage(values, weights, cfg)
     if conf < cfg.min_confidence - EPS:
@@ -249,11 +260,12 @@ def evaluate(req: VerdictRequest, cfg: VerdictConfig, overrides: dict[str, float
         return stop(VerdictLabel.INSUFFICIENT_EVIDENCE, base.score, conf)
 
     if base.label == VerdictLabel.PIVOT:
-        messages.append(f"Weakest dimension: {base.weakest} ({values[base.weakest]:g})")
+        shown = f"{values[base.weakest]:g}" if base.weakest in values else "no evidence"
+        messages.append(f"Weakest dimension: {base.weakest} ({shown})")
     elif base.label == VerdictLabel.NO_GO:
         messages.append(f"Score {base.score:.1f} is below T_no {cfg.t_no:g}")
 
-    least_conf = min(DIMENSIONS, key=lambda d: (by_dim[d].confidence, -weights[d]))
+    least_conf = min(values, key=lambda d: (by_dim[d].confidence, -weights[d]))
     sens = sensitivity(values, weights, least_conf, base, cfg)
     stability = Stability.BORDERLINE if sens.flipped else Stability.STABLE
     return Outcome(base.label, stability, base.score, conf, gates, messages, missing, base.weakest, sens, scores)
@@ -278,13 +290,14 @@ def what_would_make_go(req: VerdictRequest, cfg: VerdictConfig, out: Outcome) ->
         return [WhatIfChange(change="Remove the blocker: " + "; ".join(g.risk_blockers), new_verdict="re-run needed")]
 
     by_dim = {s.dimension.value: s for s in out.scores}
-    if any(s.abstained for s in out.scores) or out.score is None:
+    blocked = [s.dimension.value for s in out.scores if s.abstained and s.dimension.value in FLOOR_DIMENSIONS]
+    if blocked or out.score is None:
         return [WhatIfChange(change="Collect evidence: " + "; ".join(out.missing), new_verdict="re-run needed")]
 
     weights = weights_for(req, cfg)
-    values = {d: float(by_dim[d].score) for d in DIMENSIONS}  # type: ignore[arg-type]
+    values = {d: float(by_dim[d].score) for d in DIMENSIONS if not by_dim[d].abstained}  # type: ignore[arg-type]
     best: list[tuple[int, float, WhatIfChange]] = []
-    for d in DIMENSIONS:
+    for d in values:
         v = values[d] + STEP
         while v <= 5.0 + EPS:
             trial = evaluate(req, cfg, overrides={**values, d: v})

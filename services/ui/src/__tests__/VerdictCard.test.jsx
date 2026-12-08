@@ -32,3 +32,9 @@ test('insufficient evidence says what was missing and does not guess', () => {
   expect(screen.getByText('-')).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Challenge' })).not.toBeInTheDocument();
 });
+
+test('a PIVOT with an abstained dimension shows what was missing', () => {
+  const card = { ...goCard, verdict: { ...goCard.verdict, verdict: 'PIVOT', missing: ['evidence for demand_pain'] } };
+  render(<VerdictCard card={card} />);
+  expect(screen.getByTestId('missing')).toHaveTextContent('evidence for demand_pain');
+});

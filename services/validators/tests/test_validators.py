@@ -192,3 +192,16 @@ def test_demand_tops_up_an_off_topic_complaint_with_related_products():
     client.post("/validate", json={**body(), "only": ["demand"]})
     demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
     assert "card_p#c0" in [e["evidence_id"] for e in demand["evidence"]]
+
+
+@pytest.mark.parametrize("text,blocked", [
+    ("An anti-spam filter for small forums", False),
+    ("A tool that detects cracked passwords in a company", False),
+    ("Beanstalk task queue dashboard", False),
+    ("Stop stalkers by flagging fake accounts", False),
+    ("Bulk DM sender that can spam followers", True),
+    ("A torrent client for movies", True),
+    ("Create fake accounts to boost likes", True),
+])
+def test_risk_blockers_ignore_protective_wording(text, blocked):
+    assert bool(F.risk_flags(text)["blockers"]) is blocked

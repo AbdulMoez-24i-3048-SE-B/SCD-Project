@@ -193,10 +193,10 @@ def test_discover_debate_drops_defeated_idea_and_limits_rounds(fake):
     assert res["ideas"][0]["verdict"] in ("GO", "PIVOT", "NO-GO", "INSUFFICIENT_EVIDENCE")
 
 
-def test_insufficient_verdict_is_not_cached(fake):
+def test_verdict_with_an_abstained_dimension_is_not_cached(fake):
     fake.scores = {**fake.scores, "demand_pain": None}
     ctx = run(validate_machine().run(ctx_for(fake), "CACHE"))
-    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert ctx.data["result"]["verdict"]["verdict"] == "PIVOT"
     assert not fake.cache
     fake.scores = {**fake.scores, "demand_pain": 3.5}
     run(validate_machine().run(ctx_for(fake, run_id="run_t9"), "CACHE"))
@@ -275,12 +275,12 @@ def test_insufficient_evidence_triggers_one_live_search_then_rescores(fake):
 def test_live_search_that_finds_nothing_keeps_the_verdict(fake):
     state = _demand_abstains_until_scouted(fake, added=0)
     ctx = run(validate_machine().run(ctx_for(fake), "CACHE"))
-    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert ctx.data["result"]["verdict"]["verdict"] == "PIVOT"
     assert state["scouts"] == 1 and state["validators"] == 1
 
 
 def test_background_runs_do_not_search_live_after_the_verdict(fake):
     state = _demand_abstains_until_scouted(fake, added=5)
     ctx = run(validate_machine().run(ctx_for(fake, interactive=False), "CACHE"))
-    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert ctx.data["result"]["verdict"]["verdict"] == "PIVOT"
     assert state["scouts"] == 0

@@ -109,9 +109,23 @@ def estimate_hours(core_features: list[str], text: str) -> float:
     return float(hours)
 
 
+GUARD_WORDS = ("anti", "detect", "detects", "detecting", "detection", "block", "blocks", "blocking", "prevent",
+               "prevents", "preventing", "stop", "stops", "filter", "filters", "report", "reports", "fight", "against",
+               "protect", "protects", "flag", "flags", "flagging", "catch", "catches", "catching", "fighting",
+               "reporting", "remove", "removes", "removing", "ban", "bans", "banning", "spot", "spots", "spotting")
+
+
+def _blocker_hit(keyword: str, low: str) -> bool:
+    for m in re.finditer(rf"\b{re.escape(keyword)}", low):
+        before = re.findall(r"[a-z]+", low[max(0, m.start() - 30):m.start()])[-3:]
+        if not any(w in GUARD_WORDS for w in before):
+            return True
+    return False
+
+
 def risk_flags(text: str) -> dict[str, Any]:
     low = text.lower()
-    blockers = [f"{name}: mentions '{k}'" for name, kws in BLOCKERS.items() for k in kws if k in low]
+    blockers = [f"{name}: mentions '{k}'" for name, kws in BLOCKERS.items() for k in kws if _blocker_hit(k, low)]
     regulated = [d for d, kws in REGULATED.items() if any(k in low for k in kws)]
     return {
         "handles_personal_data": float(any(k in low for k in PERSONAL_DATA)),

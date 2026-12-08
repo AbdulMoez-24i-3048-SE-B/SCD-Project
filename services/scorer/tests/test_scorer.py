@@ -39,7 +39,7 @@ client = TestClient(main.app)
 def test_valid_local_answer():
     make(['{"score": 4.2, "confidence": 0.8, "evidence_ids": ["card_a#c0", "card_b#c1"], "reason": "two sources"}'])
     r = client.post("/score", json=BODY).json()
-    assert r["score"] == 4.0 and r["model"].startswith("scorer-lora") and r["rubric_version"] == "demand_pain@v1"
+    assert r["score"] == 4.0 and r["model"].startswith("scorer-lora") and r["rubric_version"] == "demand_pain@v2"
 
 
 def test_invalid_json_retried_once_then_ok():
@@ -113,7 +113,7 @@ def test_all_backends_fail_abstains():
 def test_prompt_matches_training_format():
     from idea_schemas.prompting import scorer_messages
     system, user = scorer_messages("demand_pain", BODY["idea"], EVIDENCE)
-    assert system.startswith("Score the idea on demand_pain using rubric demand_pain@v1. Reply with JSON only.")
+    assert system.startswith("Score the idea on demand_pain using rubric demand_pain@v2. Reply with JSON only.")
     assert "[card_a#c0]" in user and user.startswith("IDEA:")
 
 
@@ -224,3 +224,9 @@ def test_rejected_answer_is_logged(monkeypatch, capsys):
           '{"score": 2, "confidence": 0.6, "evidence_ids": [], "reason": "no ids"}'])
     client.post("/score", json=BODY)
     assert '\\"reason\\": \\"no ids\\"' in capsys.readouterr().out
+
+
+def test_numbers_as_text_and_ids_as_one_string_are_accepted():
+    out = main.validate_output('{"score": "3.5", "confidence": "0.7", "evidence_ids": "card_a#c0, card_b#c1", '
+                               '"reason": "r"}', "demand_pain", {"card_a#c0", "card_b#c1"})
+    assert out["score"] == 3.5 and out["confidence"] == 0.7 and out["evidence_ids"] == ["card_a#c0", "card_b#c1"]

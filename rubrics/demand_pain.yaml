@@ -1,6 +1,6 @@
 # Rubric for Demand and pain. A change means a new version and a new evaluation (Guide section 7).
 dimension: demand_pain
-version: 1
+version: 2
 title: Demand and pain
 scale: 0-5 (higher is better for the student)
 anchors:
@@ -8,16 +8,17 @@ anchors:
     last 6 months.
   4: Four or more sources on two platforms show the problem clearly; complaints recur but growth is flat.
   3: Two or three sources show the problem, no clear growth.
-  2: Two weak or indirect mentions, or several mentions on one platform only.
-  1: A single weak or old mention.
+  2: Two weak or indirect mentions (for example products or repositories built for the same problem, or
+    feature requests), or several mentions on one platform only.
+  1: A single weak, old or indirect mention (for example one product built for the same problem).
   0: No evidence of the problem.
 features:
 - n_sources
 - n_platforms
 - complaint_count
 - trend_growth
-evidence_rule: Every score must cite evidence ids from the provided evidence. With no usable evidence, abstain (score
-  null).
+evidence_rule: Every score must cite evidence ids from the provided evidence. Weak, loose or indirect evidence
+  counts and fits the lower anchors. Abstain (score null) only when no item relates to the idea.
 output_schema:
   score: number 0-5 in steps of 0.5, or null to abstain
   confidence: 0-1
