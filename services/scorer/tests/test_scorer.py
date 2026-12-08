@@ -142,3 +142,9 @@ def test_hosted_timeout_counts_as_a_failed_attempt(monkeypatch):
     main.counters.clear()
     r = client.post("/score", json=BODY).json()
     assert r["score"] == 3 and main.counters["error_hosted"] == 1
+
+
+def test_invented_id_dropped_when_a_real_id_remains():
+    make(['{"score": 4, "confidence": 0.8, "evidence_ids": ["card_a#c0", "card_zzz#c9"], "reason": "r"}'])
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 4 and r["evidence_ids"] == ["card_a#c0"] and main.counters["fallbacks"] == 0

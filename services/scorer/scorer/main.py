@@ -55,7 +55,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         first_chunk.setdefault(a.split("#")[0], a)
     ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
     unknown = [i for i in ids if i not in allowed_ids]
-    if unknown:
+    ids = [i for i in ids if i in allowed_ids]
+    if unknown and not ids:
         raise InvalidOutput(f"cited ids not in the evidence: {unknown[:3]}")
     if score is not None:
         if not isinstance(score, int | float) or not 0 <= score <= 5:
