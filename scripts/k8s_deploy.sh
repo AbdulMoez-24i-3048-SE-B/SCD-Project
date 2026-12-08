@@ -23,7 +23,12 @@ for f in k8s/*.yaml; do
 done
 
 # Pods read the rules files at start, so a changed ConfigMap needs a restart to take effect
-kubectl rollout restart deploy/verdict deploy/orchestrator deploy/critic deploy/tools -n "$ns" >/dev/null
+for pair in verdict:config/verdict.yaml orchestrator:config/budgets.yaml critic:config/budgets.yaml tools:config/tools.yaml; do
+  d=${pair%%:*}; file=${pair#*:}
+  hash=$(tr -d '\r' < "$file" | sha256sum | cut -c1-16)
+  kubectl patch "deploy/$d" -n "$ns" --type merge \
+    -p "{\"spec\":{\"template\":{\"metadata\":{\"annotations\":{\"idea-validator/config-hash\":\"$hash\"}}}}}" >/dev/null
+done
 
 failed=()
 for d in $(kubectl get deploy -n "$ns" -o jsonpath='{range .items[?(@.spec.replicas>0)]}{.metadata.name}{" "}{end}'); do
@@ -32,7 +37,7 @@ for d in $(kubectl get deploy -n "$ns" -o jsonpath='{range .items[?(@.spec.repli
   fi
 done
 if [[ ${#failed[@]} -gt 0 ]]; then
-  for d in "${failed[@]}"; do kubectl rollout undo "deploy/$d" -n "$ns"; done
+  for d in "${failed[@]}"; do kubectl rollout undo "deploy/$d" -n "$ns" || echo "no earlier revision of $d to undo" >&2; done
   echo "rollout failed and was undone for: ${failed[*]}" >&2
   exit 1
 fi

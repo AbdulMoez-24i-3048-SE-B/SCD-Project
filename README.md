@@ -7,6 +7,8 @@ A student describes their skills and time. The system finds problems people are 
 INSUFFICIENT EVIDENCE verdict with the evidence behind it. Language models score; the verdict itself is
 decided by plain code (M11) from rules in `config/verdict.yaml`.
 
+See `COLD-START.md` for bringing everything back up after a restart.
+
 ## Layout
 
 | Path | What is there |
@@ -83,6 +85,7 @@ Load the knowledge base (keep the mount running in its own terminal while the Jo
 
 ```
 minikube mount ./data:/mnt/data
+kubectl delete job kb-import -n idea-validator --ignore-not-found
 sed "s/IMAGE_TAG/$TAG/" k8s/50-jobs.yaml | kubectl apply -f - -l job=kb-import
 ```
 
@@ -97,6 +100,7 @@ checksum next to it (`cd data/models && sha256sum scorer-lora-v1.Q4_K_M.gguf > s
 Then, with the mount running:
 
 ```
+kubectl delete job model-import -n idea-validator --ignore-not-found
 sed "s/IMAGE_TAG/$TAG/" k8s/50-jobs.yaml | kubectl apply -f - -l job=model-import
 kubectl scale deploy/model-server -n idea-validator --replicas=1
 kubectl patch configmap service-urls -n idea-validator --type merge -p '{"data":{"SCORER_BACKEND":"local"}}'

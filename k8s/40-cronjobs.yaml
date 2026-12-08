@@ -138,13 +138,14 @@ spec:
               valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD}}
             - {name: KB_DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/kb"}
             - {name: HF_HOME, value: /models}
+            - {name: FASTEMBED_CACHE_PATH, value: /models}
             volumeMounts:
             - {name: raw, mountPath: /data}
             - {name: models, mountPath: /models}
             securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
             resources:
               requests: {cpu: 200m, memory: 512Mi}
-              limits: {cpu: 1000m, memory: 1536Mi}
+              limits: {cpu: 1000m, memory: 3Gi}
           automountServiceAccountToken: false
           containers:
           - name: drift

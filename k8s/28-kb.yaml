@@ -26,6 +26,14 @@ spec:
     spec:
       securityContext: {runAsNonRoot: true, runAsUser: 10001, fsGroup: 10001}
       automountServiceAccountToken: false
+      initContainers:
+      - name: wait-for-postgres
+        image: postgres:16.6-alpine
+        command: ["sh", "-c", "until pg_isready -h postgres -p 5432 -U app; do sleep 2; done"]
+        securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
+        resources:
+          requests: {cpu: 10m, memory: 16Mi}
+          limits: {cpu: 100m, memory: 64Mi}
       containers:
       - name: kb
         image: localhost:5000/kb:IMAGE_TAG
@@ -34,19 +42,28 @@ spec:
         - configMapRef: {name: service-urls}
         env:
         - name: POSTGRES_PASSWORD
-          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD, optional: true}}
+          valueFrom: {secretKeyRef: {name: app-secrets, key: POSTGRES_PASSWORD}}
         - {name: KB_DATABASE_URL, value: "postgresql+psycopg://app:$(POSTGRES_PASSWORD)@postgres:5432/kb"}
         - {name: HF_HOME, value: "/models"}
+        - {name: FASTEMBED_CACHE_PATH, value: "/models"}
         volumeMounts:
         - {name: models, mountPath: /models}
+        startupProbe:
+          httpGet: {path: /health, port: 8000}
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 60
         readinessProbe:
           httpGet: {path: /ready, port: 8000}
           periodSeconds: 5
           failureThreshold: 3
+          timeoutSeconds: 3
         livenessProbe:
           httpGet: {path: /health, port: 8000}
           initialDelaySeconds: 10
           periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 6
         securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
         resources:
           requests: {cpu: 200m, memory: 512Mi}

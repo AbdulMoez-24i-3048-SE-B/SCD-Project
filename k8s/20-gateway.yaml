@@ -14,7 +14,6 @@ metadata:
   name: gateway
   namespace: idea-validator
 spec:
-  replicas: 2
   revisionHistoryLimit: 5
   strategy:
     type: RollingUpdate
@@ -34,16 +33,18 @@ spec:
         - configMapRef: {name: service-urls}
         env:
         - name: JWT_SECRET
-          valueFrom: {secretKeyRef: {name: app-secrets, key: JWT_SECRET, optional: true}}
+          valueFrom: {secretKeyRef: {name: app-secrets, key: JWT_SECRET}}
         - {name: CORS_ORIGINS, value: "http://idea-validator.local"}
         readinessProbe:
           httpGet: {path: /ready, port: 8000}
           periodSeconds: 5
           failureThreshold: 3
+          timeoutSeconds: 3
         livenessProbe:
           httpGet: {path: /health, port: 8000}
           initialDelaySeconds: 10
           periodSeconds: 15
+          timeoutSeconds: 3
         securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
         resources:
           requests: {cpu: 100m, memory: 128Mi}
