@@ -202,3 +202,23 @@ def test_insufficient_verdict_is_not_cached(fake):
     val_calls = [b for h, _, b in fake.calls if h == "validators"]
     assert val_calls[1]["only"] == ["demand"]
     assert fake.cache
+
+
+def test_spend_updates_while_a_long_step_runs(fake, monkeypatch):
+    from orchestrator import runtime
+
+    monkeypatch.setattr(runtime, "SPEND_REFRESH_S", 0.05)
+    ctx = ctx_for(fake)
+    traced = {"tokens": 0}
+
+    async def slow_call(service, method, path, body=None, **kw):
+        if service == "agentops":
+            traced["tokens"] += 100
+            return {"summary": {"cost_usd": traced["tokens"] / 1e6, "tokens": traced["tokens"]}}
+        await asyncio.sleep(0.3)
+        return {}
+
+    monkeypatch.setattr(ctx.services, "call", slow_call)
+    run(ctx.tool("validators", "validators", "POST", "/validate", {}))
+    during = [e["tokens"] for e in ctx.history if e["type"] == "spend"][:-1]
+    assert len(during) >= 3 and during == sorted(during) and during[-1] > during[0]
