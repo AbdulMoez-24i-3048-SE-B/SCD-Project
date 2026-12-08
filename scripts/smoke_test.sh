@@ -24,7 +24,7 @@ email="smoke-$(date +%s)@example.com"
 pass="smoke-$(date +%s)-pw"
 if api -X POST "http://$ip/auth/register" -d "{\"email\":\"$email\",\"password\":\"$pass\"}" >/dev/null &&
    token=$(api -X POST "http://$ip/auth/login" -d "{\"email\":\"$email\",\"password\":\"$pass\"}" |
-           python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])') &&
+           sed -E 's/.*"token" *: *"([^"]+)".*/\1/') &&
    api "http://$ip/profile" -H "Authorization: Bearer $token" >/dev/null; then
   echo "PASS register, login, profile"
 else
