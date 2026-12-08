@@ -143,7 +143,8 @@ class IdeaService:
                     break
             scores = {d: None for d in DIMENSIONS}
             if v:
-                for sc in v.payload.get("scores", []):
+                body = v.payload["verdict"] if isinstance(v.payload.get("verdict"), dict) else v.payload
+                for sc in body.get("scores", []):
                     scores[sc["dimension"]] = sc.get("score")
             rows[idea_id] = {
                 "title": idea.title,

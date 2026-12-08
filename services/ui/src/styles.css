@@ -862,10 +862,11 @@ label.inline select { width: auto; }
 .s-dot.sel { stroke: var(--ink); stroke-width: 2; }
 .compare { display: grid; gap: 12px; }
 .cmp-head { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.cmp-idea { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.cmp-idea i { width: 14px; height: 14px; border-radius: 4px; background: currentColor; }
-.cmp-idea strong { color: var(--ink); }
-.cmp-score { margin-left: auto; font-size: 22px; font-weight: 700; color: var(--ink); }
+.cmp-idea { display: grid; grid-template-columns: 14px 1fr auto; column-gap: 10px; row-gap: 6px; align-items: start; }
+.cmp-idea i { width: 14px; height: 14px; margin-top: 3px; border-radius: 4px; background: currentColor; }
+.cmp-idea strong { color: var(--ink); line-height: 1.35; }
+.cmp-idea > :nth-child(3) { grid-column: 2; justify-self: start; }
+.cmp-score { grid-column: 3; grid-row: 1 / span 2; font-size: 22px; font-weight: 700; color: var(--ink); }
 .radar { width: 100%; max-width: 420px; height: auto; margin: 0 auto; display: block; overflow: visible; }
 .rd-grid { fill: none; stroke: var(--line); }
 .rd-a, .rd-b { stroke-width: 2; transition: all 0.8s ease-out; }
