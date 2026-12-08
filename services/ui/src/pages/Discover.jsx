@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import { loadRun, saveRun } from '../activeRun.js';
@@ -58,12 +58,29 @@ function Funnel({ result }) {
 }
 
 export default function Discover() {
-  const resumed = loadRun('discover');
-  const [niche, setNiche] = useState(resumed ? resumed.niche : '');
-  const [runId, setRunId] = useState(resumed ? resumed.runId : null);
-  const [result, setResult] = useState(resumed ? resumed.result : null);
+  const [niche, setNiche] = useState('');
+  const [runId, setRunId] = useState(null);
+  const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [sel, setSel] = useState(0);
+
+  // Coming back to the page: reconnect to a running job, or show the last
+  // results again. Both are read from the run record on the server.
+  useEffect(() => {
+    const id = loadRun('discover');
+    if (!id) return undefined;
+    let stop = false;
+    api(`/runs/${id}`).then((run) => {
+      if (stop) return;
+      setNiche(run.request?.niche || '');
+      if (run.status === 'done') setResult(run.result?.result || null);
+      else if (run.status === 'queued' || run.status === 'running') setRunId(id);
+      else saveRun('discover', null);
+    }).catch(() => {
+      if (!stop) saveRun('discover', null);
+    });
+    return () => { stop = true; };
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
@@ -71,7 +88,7 @@ export default function Discover() {
     setResult(null);
     try {
       const r = await api('/discover', { method: 'POST', body: { niche: niche || null, max_ideas: 5 } });
-      saveRun('discover', { runId: r.run_id, niche, result: null });
+      saveRun('discover', r.run_id);
       setRunId(r.run_id);
     } catch (err) {
       setError(err.message);
@@ -82,8 +99,7 @@ export default function Discover() {
     if (ev.status === 'done') {
       setResult(ev.result);
       setSel(0);
-      // Keep the results so coming back to this page shows them again
-      saveRun('discover', { runId: null, niche, result: ev.result });
+      // The run id stays saved, so coming back to this page shows these results again
     } else {
       setError(ev.error || `Run ${ev.status}`);
       saveRun('discover', null);

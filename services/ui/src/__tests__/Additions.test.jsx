@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import Home from '../pages/Home.jsx';
+import Validate from '../pages/Validate.jsx';
+import Discover from '../pages/Discover.jsx';
 import Ops from '../pages/Ops.jsx';
 import Knowledge, { looksForeign } from '../pages/Knowledge.jsx';
 import Schematic from '../components/Schematic.jsx';
@@ -125,11 +127,29 @@ test('the select chevron turns while the list is open', () => {
   expect(onChange).toHaveBeenCalled();
 });
 
-test('a started run is remembered per page and cleared when done', () => {
+test('only a well-formed run id is remembered, per page, and cleared when done', () => {
   expect(loadRun('validate')).toBeNull();
-  saveRun('validate', { runId: 'run_9', idea: 'x' });
-  expect(loadRun('validate')).toEqual({ runId: 'run_9', idea: 'x' });
+  saveRun('validate', 'run_ab12cd34ef');
+  expect(loadRun('validate')).toBe('run_ab12cd34ef');
   expect(loadRun('discover')).toBeNull();
   saveRun('validate', null);
   expect(loadRun('validate')).toBeNull();
+  sessionStorage.setItem('active-run:validate', '<img src=x>');
+  expect(loadRun('validate')).toBeNull();
+});
+
+test('coming back to Validate shows the idea from the run record', async () => {
+  saveRun('validate', 'run_ab12cd34ef');
+  DATA['/runs/run_ab12cd34ef'] = { run_id: 'run_ab12cd34ef', status: 'queued', request: { title: 'Cost dashboard', text: 'Teams cannot see agent costs.' } };
+  render(<MemoryRouter><Validate /></MemoryRouter>);
+  expect(await screen.findByText('Cost dashboard')).toBeInTheDocument();
+  expect(screen.getByText('Teams cannot see agent costs.')).toBeInTheDocument();
+});
+
+test('coming back to Discover after it finished shows the last results', async () => {
+  saveRun('discover', 'run_ab12cd34ef');
+  DATA['/runs/run_ab12cd34ef'] = { run_id: 'run_ab12cd34ef', status: 'done', request: { niche: 'devtools' }, result: { result: { ideas: [], dropped: [], niches: [] } } };
+  render(<MemoryRouter><Discover /></MemoryRouter>);
+  await waitFor(() => expect(calls.some((c) => c.path === '/runs/run_ab12cd34ef')).toBe(true));
+  expect(await screen.findByDisplayValue('devtools')).toBeInTheDocument();
 });

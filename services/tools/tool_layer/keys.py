@@ -39,7 +39,7 @@ def reset_seconds(text: str | None) -> float | None:
     if not text:
         return None
     total, found = 0.0, False
-    for num, unit in re.findall(r"([\d.]+)(ms|h|m|s)", text):
+    for num, unit in re.findall(r"(\d+(?:\.\d+)?)(ms|h|m|s)", text):
         found = True
         total += float(num) * {"ms": 0.001, "s": 1, "m": 60, "h": 3600}[unit]
     return total if found else None
@@ -100,10 +100,10 @@ class KeyRing:
     # ---- language model: base URL per key, model choice ---------------------------------------
     def base_url(self, slot: int | None = None) -> str:
         slot = slot or self.active_slot("llm") or 1
-        return (self.env.get(_env_name("LLM_BASE_URL", slot)) or self.env.get("LLM_BASE_URL", "")).rstrip("/")
+        return (self.env.get(_env_name("LLM_BASE_URL", slot)) or self.env.get("LLM_BASE_URL") or "").rstrip("/")
 
     def model(self) -> str:
-        return self._get("llm:model") or self.env.get("LLM_MODEL", "")
+        return self._get("llm:model") or self.env.get("LLM_MODEL") or ""
 
     def set_model(self, model: str) -> None:
         if not re.fullmatch(r"[\w./:-]{1,120}", model):
@@ -139,7 +139,9 @@ class KeyRing:
         if limits:
             u["limits"] = limits
         if status == 429:
-            wait = reset_seconds(limits.get("tokens_reset")) or reset_seconds(limits.get("requests_reset"))
+            raw = headers or {}
+            wait = reset_seconds(raw.get(LIMIT_HEADERS["tokens_reset"]))
+            wait = wait or reset_seconds(raw.get(LIMIT_HEADERS["requests_reset"]))
             retry = (headers or {}).get("retry-after")
             if retry and retry.replace(".", "", 1).isdigit():
                 wait = max(wait or 0, float(retry))

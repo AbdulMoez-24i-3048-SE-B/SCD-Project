@@ -107,6 +107,14 @@ def test_runs_and_approvals():
     assert r["status"] == "done"
 
 
+def test_run_record_returns_the_request_for_resuming():
+    uid = register()
+    client.post("/runs", json={"run_id": "run_2", "user_id": uid, "kind": "validate",
+                               "request": {"title": "Cost dashboard", "text": "Teams cannot see costs."}})
+    run = client.get("/runs/run_2").json()
+    assert run["request"]["title"] == "Cost dashboard"
+
+
 def test_cache_hit_visible_and_key_includes_versions():
     k1 = verdict_key("My idea", "u_1", 1, "r1")
     k2 = verdict_key("My idea", "u_1", 2, "r1")

@@ -175,7 +175,8 @@ class RunService:
         r = self.runs.get(run_id)
         if r is None:
             raise NotFoundError("run not found")
-        return {"run_id": r.id, "user_id": r.user_id, "kind": r.kind, "status": r.status, "result": r.result}
+        return {"run_id": r.id, "user_id": r.user_id, "kind": r.kind, "status": r.status, "request": r.request,
+                "result": r.result}
 
     def update(self, run_id: str, status: str | None, result: dict | None, cost: float | None) -> dict:
         if self.runs.update(run_id, status, result, cost) is None:

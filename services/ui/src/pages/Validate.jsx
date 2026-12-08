@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
 import { loadRun, saveRun } from '../activeRun.js';
@@ -7,19 +7,35 @@ import LiveRun from '../components/LiveRun.jsx';
 import WorkflowSteps from '../components/WorkflowSteps.jsx';
 
 export default function Validate() {
-  const resumed = loadRun('validate');
-  const [title, setTitle] = useState(resumed ? resumed.title : '');
-  const [text, setText] = useState(resumed ? resumed.text : '');
-  const [runId, setRunId] = useState(resumed ? resumed.runId : null);
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const [runId, setRunId] = useState(() => loadRun('validate'));
   const [error, setError] = useState(null);
   const navigate = useNavigate();
+
+  // Coming back to a run: the idea is read from the run record, not from storage
+  useEffect(() => {
+    const id = loadRun('validate');
+    if (!id) return undefined;
+    let stop = false;
+    api(`/runs/${id}`).then((run) => {
+      if (stop) return;
+      setTitle(run.request?.title || '');
+      setText(run.request?.text || '');
+    }).catch(() => {
+      if (stop) return;
+      saveRun('validate', null);
+      setRunId(null);
+    });
+    return () => { stop = true; };
+  }, []);
 
   async function submit(e) {
     e.preventDefault();
     setError(null);
     try {
       const r = await api('/validate', { method: 'POST', body: { title, text } });
-      saveRun('validate', { runId: r.run_id, title, text });
+      saveRun('validate', r.run_id);
       setRunId(r.run_id);
     } catch (err) {
       setError(err.message);

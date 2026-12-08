@@ -47,8 +47,8 @@ function ThemeToggle() {
 function SideNav() {
   useLocation();
   const live = {
-    '/validate': Boolean(loadRun('validate')?.runId),
-    '/discover': Boolean(loadRun('discover')?.runId),
+    '/validate': Boolean(loadRun('validate')),
+    '/discover': Boolean(loadRun('discover')),
   };
   return (
     <nav className="side-nav" aria-label="main">
