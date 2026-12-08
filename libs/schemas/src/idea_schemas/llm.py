@@ -94,7 +94,7 @@ class LLMClient:
         }
         if json_mode:
             payload["generationConfig"]["responseMimeType"] = "application/json"
-        async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=90, transport=self.transport) as c:
+        async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=300, transport=self.transport) as c:
             try:
                 r = await c.post("/llm", json={"provider": "gemini", "payload": payload, "run_id": run_id})
             except httpx.HTTPError as exc:
@@ -118,7 +118,7 @@ class LLMClient:
         }
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
-        async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=90, transport=self.transport) as c:
+        async with httpx.AsyncClient(base_url=TOOLS_URL, timeout=300, transport=self.transport) as c:
             try:
                 r = await c.post("/llm", json={"provider": "openai", "payload": payload, "run_id": run_id})
             except httpx.HTTPError as exc:
