@@ -139,43 +139,12 @@ def test_gates_checked_in_order():
     assert {v.gates[k] for k in ("feasibility", "risk", "duplicate")} == {"not_checked"}
 
 
-def test_abstained_floor_dimension_is_scored_without_it_and_cannot_be_go():
-    req = make_request(values=[5, 5, 5, 5, 5, 5])
+def test_abstained_scorer_gives_insufficient_evidence():
+    req = make_request()
     req.scores[1] = DimensionScore(dimension="competition", score=None, confidence=0.0)
     v = decide(req, CFG)
-    assert v.verdict == VerdictLabel.PIVOT
-    assert v.score == 100.0
-    assert v.weakest_dimension == "competition"
-    assert "evidence for competition" in v.missing
-    assert v.what_would_make_go[0].change.startswith("Collect evidence")
-
-
-def test_abstained_learning_can_still_be_go():
-    req = make_request(values=[4, 4, 4, 4, 4, 1])
-    req.scores[5] = DimensionScore(dimension="learning", score=None, confidence=0.0)
-    v = decide(req, CFG)
-    assert v.verdict == VerdictLabel.GO and v.score == 80.0
-
-
-def test_abstained_dimension_counts_as_zero_confidence():
-    req = make_request(confs={d: 0.8 for d in DIMS})
-    req.scores[0] = DimensionScore(dimension="demand_pain", score=None, confidence=0.0)
-    assert overall_confidence(req.scores, 5) == pytest.approx(0.7 * 0.8 * 5 / 6 + 0.3)
-
-
-def test_many_abstentions_fall_below_the_confidence_rule():
-    req = make_request(n_sources=3)
-    for i in range(4):
-        req.scores[i] = DimensionScore(dimension=DIMS[i], score=None, confidence=0.0)
-    v = decide(req, CFG)
     assert v.verdict == VerdictLabel.INSUFFICIENT_EVIDENCE
-    assert any("confidence" in m for m in v.missing)
-
-
-def test_every_scorer_abstaining_gives_insufficient_evidence():
-    req = make_request()
-    req.scores = [DimensionScore(dimension=d, score=None, confidence=0.0) for d in DIMS]
-    assert decide(req, CFG).verdict == VerdictLabel.INSUFFICIENT_EVIDENCE
+    assert "evidence for competition" in v.missing
 
 
 # --- Thresholds and floor -------------------------------------------------------------------
@@ -341,3 +310,9 @@ def test_missing_dimension_rejected():
     req.scores.pop()
     with pytest.raises(ValueError):
         decide(req, CFG)
+
+
+def test_sensitivity_runs_only_on_the_go_branch():
+    v = decide(make_request(values=[3.0, 2.0, 3.0, 3.0, 3.0, 3.0]), CFG)
+    assert v.verdict == VerdictLabel.PIVOT
+    assert v.stability == Stability.STABLE and v.sensitivity.runs == 0

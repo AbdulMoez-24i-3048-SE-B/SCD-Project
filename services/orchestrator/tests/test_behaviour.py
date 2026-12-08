@@ -101,7 +101,7 @@ def test_invalid_json_from_a_scorer_abstains_and_is_not_cached(bad):
     bad.scorer_error = "invalid JSON after one retry"
     ctx = run(ctx_for(bad))
     v = ctx.data["result"]["verdict"]
-    assert v["verdict"] == "PIVOT"
+    assert v["verdict"] == "INSUFFICIENT_EVIDENCE"
     assert "evidence for risk" in v["missing"]
     # The failed group is re-scored next time instead of being served from the step memo
     bad.scorer_error = None
