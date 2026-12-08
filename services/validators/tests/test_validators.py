@@ -92,3 +92,16 @@ def test_only_selected_scorers_run():
     r = client.post("/validate", json={**body(), "only": ["feasibility"]}).json()
     assert {s["dimension"] for s in r["scores"]} == {"feasibility", "learning"}
     assert {c["dimension"] for c in calls["score"]} == {"feasibility", "learning"}
+
+
+def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
+    def slow(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/score" and json.loads(request.content)["dimension"] == "differentiation":
+            raise httpx.ReadTimeout("timed out", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(slow))
+    r = client.post("/validate", json=body()).json()
+    by_dim = {s["dimension"]: s for s in r["scores"]}
+    assert by_dim["differentiation"]["score"] is None and "ReadTimeout" in by_dim["differentiation"]["reason"]
+    assert by_dim["competition"]["score"] == 3.5 and not r["errors"]

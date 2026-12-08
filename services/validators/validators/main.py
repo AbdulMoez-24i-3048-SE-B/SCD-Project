@@ -61,8 +61,12 @@ async def m10(dimension: str, idea: dict, evidence: list[dict], feats: dict, pro
               run_id: str) -> DimensionScore:
     body = {"dimension": dimension, "idea": idea, "evidence": evidence[:12], "features": feats,
             "profile": profile, "run_id": run_id}
-    async with httpx.AsyncClient(base_url=SCORER_URL, timeout=90, transport=_transport) as c:
-        r = await c.post("/score", json=body)
+    try:
+        async with httpx.AsyncClient(base_url=SCORER_URL, timeout=180, transport=_transport) as c:
+            r = await c.post("/score", json=body)
+    except httpx.HTTPError as exc:
+        return DimensionScore(dimension=Dimension(dimension), score=None,
+                              reason=f"scorer unreachable: {type(exc).__name__}")
     if r.status_code != 200:
         return DimensionScore(dimension=Dimension(dimension), score=None, reason=f"scorer HTTP {r.status_code}")
     return DimensionScore(**r.json())
