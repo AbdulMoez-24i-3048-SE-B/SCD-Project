@@ -59,10 +59,11 @@ async def kb_search(query: str, run_id: str, k: int = 8, **filters: Any) -> list
 
 async def m10(dimension: str, idea: dict, evidence: list[dict], feats: dict, profile: dict | None,
               run_id: str) -> DimensionScore:
-    body = {"dimension": dimension, "idea": idea, "evidence": evidence[:12], "features": feats,
+    small = [{**e, "quote": str(e.get("quote", ""))[:250]} for e in evidence[:8]]
+    body = {"dimension": dimension, "idea": idea, "evidence": small, "features": feats,
             "profile": profile, "run_id": run_id}
     try:
-        async with httpx.AsyncClient(base_url=SCORER_URL, timeout=180, transport=_transport) as c:
+        async with httpx.AsyncClient(base_url=SCORER_URL, timeout=420, transport=_transport) as c:
             r = await c.post("/score", json=body)
     except httpx.HTTPError as exc:
         return DimensionScore(dimension=Dimension(dimension), score=None,

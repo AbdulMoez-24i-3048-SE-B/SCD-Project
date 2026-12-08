@@ -136,3 +136,11 @@ def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
 def test_relevance_uses_the_shorter_text():
     assert F.relevance(LONG, "Students hate planning revision for exams") >= 0.3
     assert F.overlap(LONG, "Students hate planning revision for exams") < 0.1
+
+
+def test_scorer_requests_are_kept_small():
+    many = [{**KB[0], "evidence_id": f"card_x{i}#c0", "card_id": f"card_x{i}", "quote": "revision exam " * 60}
+            for i in range(15)]
+    client.post("/validate", json={**body(), "evidence": many})
+    demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
+    assert len(demand["evidence"]) <= 8 and all(len(e["quote"]) <= 250 for e in demand["evidence"])
