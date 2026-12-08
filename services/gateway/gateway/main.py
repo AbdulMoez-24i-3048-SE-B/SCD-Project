@@ -96,7 +96,6 @@ async def health():
 
 @app.get("/ready")
 async def ready():
-    await call("profile", "GET", "/health")
     return {"status": "ready"}
 
 
