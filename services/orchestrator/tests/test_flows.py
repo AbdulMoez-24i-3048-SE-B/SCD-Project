@@ -252,3 +252,50 @@ def test_gate_ignores_evidence_marked_unrelated_or_from_abstaining_scorers(fake)
     card = run(validate_machine().run(ctx_for(fake), "CACHE")).data["result"]
     assert card["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
     assert card["gate_inputs"]["n_sources"] == 1
+
+
+def _demand_abstains_until_scouted(fake, added):
+    real = fake.handle
+    state = {"scouted": False, "validators": 0, "scouts": 0}
+
+    def handle(request):
+        host = request.url.host
+        if host == "scouts":
+            state["scouts"] += 1
+            state["scouted"] = True
+            real(request)
+            return httpx.Response(200, json={"per_source": {"github": 3}, "ingested": {"added": added}})
+        resp = real(request)
+        if host == "validators":
+            state["validators"] += 1
+            if not state["scouted"]:
+                data = resp.json()
+                for s in data["scores"]:
+                    if s["dimension"] == "demand_pain":
+                        s.update(score=None, evidence_ids=[], reason="model abstained: no evidence")
+                return httpx.Response(200, json=data)
+        return resp
+
+    fake.handle = handle
+    return state
+
+
+def test_insufficient_evidence_triggers_one_live_search_then_rescores(fake):
+    state = _demand_abstains_until_scouted(fake, added=5)
+    ctx = run(validate_machine().run(ctx_for(fake), "CACHE"))
+    assert ctx.data["result"]["verdict"]["verdict"] == "GO"
+    assert state["scouts"] == 1 and state["validators"] == 2
+
+
+def test_live_search_that_finds_nothing_keeps_the_verdict(fake):
+    state = _demand_abstains_until_scouted(fake, added=0)
+    ctx = run(validate_machine().run(ctx_for(fake), "CACHE"))
+    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert state["scouts"] == 1 and state["validators"] == 1
+
+
+def test_background_runs_do_not_search_live_after_the_verdict(fake):
+    state = _demand_abstains_until_scouted(fake, added=5)
+    ctx = run(validate_machine().run(ctx_for(fake, interactive=False), "CACHE"))
+    assert ctx.data["result"]["verdict"]["verdict"] == "INSUFFICIENT_EVIDENCE"
+    assert state["scouts"] == 0

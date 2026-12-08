@@ -72,7 +72,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         if not isinstance(score, int | float) or not 0 <= score <= 5:
             raise InvalidOutput("score must be between 0 and 5")
         if not ids:
-            raise InvalidOutput("a score without evidence ids is not allowed")
+            raise InvalidOutput("a score must cite the EVIDENCE ids it is based on; a score of 0 cites the items "
+                                "you checked that show no sign of it")
         score = round(float(score) * 2) / 2
     conf = data.get("confidence", 0.5)
     if not isinstance(conf, int | float) or not 0 <= conf <= 1:
