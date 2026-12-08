@@ -89,7 +89,8 @@ async def score(body: ScoreIn) -> DimensionScore:
         prompt = user if not last_error else (f"{user}\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
                                               "Cite evidence ids exactly as written in EVIDENCE.")
         try:
-            res = await client.complete(system, prompt, backend=backend, run_id=body.run_id)
+            res = await client.complete(system, prompt, backend=backend, run_id=body.run_id,
+                                        max_tokens=2000 if backend == "hosted" else 800)
             out = validate_output(res.text, body.dimension, allowed)
         except (LLMError, InvalidOutput) as exc:
             last_error = str(exc)

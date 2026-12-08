@@ -126,24 +126,6 @@ def test_every_rubric_has_all_levels(dim):
     json.dumps(r)
 
 
-def test_hosted_timeout_counts_as_a_failed_attempt(monkeypatch):
-    tries = []
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        tries.append(1)
-        if len(tries) == 1:
-            raise httpx.ReadTimeout("timed out", request=request)
-        return httpx.Response(200, json={"choices": [{"message": {"content":
-                              '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"]}'}}]})
-
-    monkeypatch.setattr(llm_module, "LLM_PROVIDER", "openai")
-    monkeypatch.setattr(main, "USE_LOCAL", False)
-    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
-    main.counters.clear()
-    r = client.post("/score", json=BODY).json()
-    assert r["score"] == 3 and main.counters["error_hosted"] == 1
-
-
 def test_invented_id_dropped_when_a_real_id_remains():
     make(['{"score": 4, "confidence": 0.8, "evidence_ids": ["card_a#c0", "card_zzz#c9"], "reason": "r"}'])
     r = client.post("/score", json=BODY).json()
@@ -165,3 +147,28 @@ def test_retry_tells_the_model_what_was_wrong():
     assert r["score"] == 3
     assert "not valid JSON" not in seen[0]["messages"][1]["content"]
     assert "not valid JSON" in seen[1]["messages"][1]["content"]
+
+
+def test_hosted_timeout_counts_as_a_failed_attempt(monkeypatch):
+    tries = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        tries.append(1)
+        if len(tries) == 1:
+            raise httpx.ReadTimeout("timed out", request=request)
+        return httpx.Response(200, json={"choices": [{"message": {"content":
+                              '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"]}'}}]})
+
+    monkeypatch.setattr(llm_module, "LLM_PROVIDER", "openai")
+    monkeypatch.setattr(main, "USE_LOCAL", False)
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and main.counters["error_hosted"] == 1
+
+
+def test_scorer_allows_room_for_reasoning_tokens(monkeypatch):
+    seen = make_openai_hosted(
+        monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
+    client.post("/score", json=BODY)
+    assert seen["payload"]["max_completion_tokens"] == 2000
