@@ -9,6 +9,14 @@ const IDEAS = [
   { idea_id: 'idea_pv', title: 'Pivot idea', source: 'generated', versions: 1, latest_verdict: 'PIVOT', latest_score: 62 },
 ];
 
+const sc = (v) => Object.fromEntries(['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'].map((d) => [d, v]));
+const COMPARE = {
+  ideas: {
+    idea_go: { title: 'Go idea', verdict: 'GO', score: 75, scores: sc(4) },
+    idea_pv: { title: 'Pivot idea', verdict: 'PIVOT', score: 62, scores: sc(3) },
+  },
+};
+
 let calls;
 
 beforeEach(() => {
@@ -16,7 +24,9 @@ beforeEach(() => {
   calls = [];
   global.fetch = vi.fn(async (url, opts = {}) => {
     calls.push({ url, method: opts.method || 'GET', body: opts.body ? JSON.parse(opts.body) : null });
-    const data = url.endsWith('/ideas/delete') ? { deleted: JSON.parse(opts.body).idea_ids.length } : IDEAS;
+    if (url.includes('/compare?a=idea_bad')) return { ok: false, status: 404, json: async () => ({ detail: 'idea not found' }) };
+    const data = url.endsWith('/ideas/delete') ? { deleted: JSON.parse(opts.body).idea_ids.length }
+      : url.includes('/compare') ? COMPARE : IDEAS;
     return { ok: true, status: 200, json: async () => data };
   });
 });
@@ -71,4 +81,29 @@ test('compare still needs exactly two selected ideas', async () => {
   expect(compare).toBeEnabled();
   fireEvent.click(within(rows[2]).getByRole('checkbox'));
   expect(compare).toBeDisabled();
+});
+
+test('compare shows both ideas on the radar with their numbers', async () => {
+  await renderHistory();
+  fireEvent.click(screen.getByRole('checkbox', { name: 'select Go idea' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'select Pivot idea' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Compare the two selected ideas' }));
+  const card = await screen.findByTestId('comparison');
+  expect(calls.some((c) => c.url === 'http://api.test/compare?a=idea_go&b=idea_pv')).toBe(true);
+  expect(within(card).getByRole('img', { name: 'scores of both ideas per dimension' })).toBeInTheDocument();
+  expect(within(card).getByRole('table', { name: 'comparison' })).toHaveTextContent('Go idea');
+  expect(within(card).getAllByText('75').length).toBeGreaterThan(0);
+});
+
+test('a failed compare says why next to the button', async () => {
+  IDEAS.unshift({ idea_id: 'idea_bad', title: 'Gone idea', source: 'own', versions: 1, latest_verdict: 'GO', latest_score: 70 });
+  try {
+    await renderHistory();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select Gone idea' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'select Go idea' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Compare the two selected ideas' }));
+    expect(await screen.findByText(/Could not compare/)).toBeInTheDocument();
+  } finally {
+    IDEAS.shift();
+  }
 });

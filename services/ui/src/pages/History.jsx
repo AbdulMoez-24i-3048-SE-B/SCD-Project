@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
@@ -101,6 +101,14 @@ export default function History() {
   const [filter, setFilter] = useState('all');
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const [cmpError, setCmpError] = useState(null);
+  const cmpRef = useRef(null);
+
+  // The comparison renders under the table, which can be off screen with a long history
+  useEffect(() => {
+    if (cmp && cmpRef.current && cmpRef.current.scrollIntoView) cmpRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [cmp]);
 
   useEffect(() => {
     api('/ideas').then(setIdeas).catch((e) => setError(e.message));
@@ -153,10 +161,14 @@ export default function History() {
   }
 
   async function compare() {
+    setComparing(true);
+    setCmpError(null);
     try {
-      setCmp(await api(`/compare?a=${pick[0]}&b=${pick[1]}`));
+      setCmp(await api(`/compare?a=${encodeURIComponent(pick[0])}&b=${encodeURIComponent(pick[1])}`));
     } catch (e) {
-      setError(e.message);
+      setCmpError(`Could not compare: ${e.message}`);
+    } finally {
+      setComparing(false);
     }
   }
 
@@ -234,13 +246,17 @@ export default function History() {
               </button>
             )}
             {!confirming && (
-              <button type="button" disabled={pick.length !== 2} onClick={compare}>Compare the two selected ideas</button>
+              <button type="button" disabled={pick.length !== 2 || comparing} onClick={compare}>
+                {comparing ? 'Comparing...' : 'Compare the two selected ideas'}
+              </button>
             )}
+            {!confirming && pick.length > 0 && pick.length !== 2 && <span className="muted small">Select exactly two ideas to compare.</span>}
+            {cmpError && <span className="error" role="alert">{cmpError}</span>}
           </div>
         </>
       )}
       {cmp && (
-        <div className="card compare">
+        <div className="card compare" ref={cmpRef} data-testid="comparison">
           <div className="cmp-head">
             {pick.map((id, k) => {
               const it = cmp.ideas[id];
