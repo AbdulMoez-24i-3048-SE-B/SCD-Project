@@ -169,6 +169,7 @@ class Verdict(StrictModel):
     missing: list[str] = Field(default_factory=list)
     weights: dict[str, float]
     thresholds: dict[str, float]
+    rules: dict[str, float] = Field(default_factory=dict)
     scores: list[DimensionScore]
     weakest_dimension: str | None
     what_would_make_go: list[WhatIfChange] = Field(default_factory=list)

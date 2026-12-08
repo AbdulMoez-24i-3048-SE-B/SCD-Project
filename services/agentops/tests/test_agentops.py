@@ -68,3 +68,9 @@ def test_drift_report_saved_and_served():
     assert client.post("/drift", json=rep).status_code == 200
     assert client.get("/drift/latest").json()["flags"] == rep["flags"]
     assert "Latest drift report" in client.get("/dashboard").text
+
+
+def test_evals_serve_finetune_and_retrieval_results():
+    r = client.get("/evals").json()
+    assert r["finetune"] and all("rows" not in m and "mae" in m for m in r["finetune"])
+    assert "recall_at_5" in r["retrieval_baseline"]

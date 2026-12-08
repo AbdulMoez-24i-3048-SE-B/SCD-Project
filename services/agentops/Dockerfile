@@ -12,6 +12,9 @@ COPY libs/schemas/src/idea_schemas ./idea_schemas
 COPY services/agentops/agentops ./agentops
 COPY rubrics ./rubrics
 COPY prompts ./prompts
+COPY eval/results ./eval/results
+COPY eval/retrieval/baseline.json ./eval/retrieval/baseline.json
+COPY eval/verdict ./eval/verdict
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 10001
 EXPOSE 8000

@@ -56,7 +56,7 @@ async def cache(ctx: RunContext) -> str:
     except ServiceError:
         await ctx.event("cache", hit=False)
         return "INTAKE"
-    ctx.data["result"] = hit["value"]
+    ctx.data["result"] = {**hit["value"], "served_from_cache": True}
     await ctx.event("cache", hit=True, key=key)
     await ctx.decide("verdict served from cache", key=key)
     return "DONE"
@@ -316,7 +316,13 @@ async def save(ctx: RunContext) -> str:
             "verdict_before_challenge": ctx.data.get("verdict_before_challenge"),
             "evidence_index": ctx.data.get("evidence_index", {}), "intake": ctx.data.get("intake"),
             "facts": ctx.data.get("facts", {}), "gate_inputs": ctx.data.get("gates"), "run_id": ctx.run_id,
-            "scores_input": ctx.data.get("scores"), "profile_version": ctx.data["profile"]["version"]}
+            "scores_input": ctx.data.get("scores"), "profile_version": ctx.data["profile"]["version"],
+            "profile": {k: ctx.data["profile"].get(k) for k in ("goal", "skills", "hours_per_week", "weeks_available",
+                                                                "team_size", "compute", "interests")},
+            "available_hours": available_hours(ctx.data["profile"]),
+            "evidence_retrieved": {"cards": len({e["card_id"] for e in ctx.data.get("evidence", [])}),
+                                   "platforms": sorted({e.get("source", "") for e in ctx.data.get("evidence", [])})},
+            "deep_searched": bool(ctx.data.get("deep_searched"))}
     await ctx.services.call("profile", "POST", f"/ideas/{idea_id}/verdicts", {"version": version, "payload": card})
     if v["verdict"] != "INSUFFICIENT_EVIDENCE" and all(s.get("score") is not None for s in ctx.data["scores"]):
         await ctx.services.call("profile", "PUT", f"/cache/{ctx.data['cache_key']}", {"value": card})

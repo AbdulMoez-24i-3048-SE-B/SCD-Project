@@ -215,3 +215,55 @@ async def idea_versions(idea_id: str, user: str = Depends(current_user)):
 @app.get("/compare")
 async def compare(a: str, b: str, user: str = Depends(current_user)):
     return await call("profile", "GET", "/compare", params={"a": a, "b": b, "user_id": user})
+
+
+@app.get("/runs/{run_id}/trace")
+async def run_trace(run_id: str, user: str = Depends(current_user)):
+    await _owned_run(run_id, user)
+    return await call("agentops", "GET", f"/runs/{run_id}/trace")
+
+
+@app.get("/ops/metrics")
+async def ops_metrics(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/metrics.json")
+
+
+@app.get("/ops/drift")
+async def ops_drift(user: str = Depends(current_user)):
+    try:
+        return await call("agentops", "GET", "/drift/latest")
+    except HTTPException as exc:
+        if exc.status_code == 404:
+            return None
+        raise
+
+
+@app.get("/ops/registry")
+async def ops_registry(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/registry")
+
+
+@app.get("/ops/evals")
+async def ops_evals(user: str = Depends(current_user)):
+    return await call("agentops", "GET", "/evals")
+
+
+@app.get("/kb/stats")
+async def kb_stats(user: str = Depends(current_user)):
+    return await call("kb", "GET", "/stats")
+
+
+@app.get("/kb/niches")
+async def kb_niches(user: str = Depends(current_user)):
+    return await call("kb", "GET", "/niches")
+
+
+class KbSearchIn(BaseModel):
+    query: str = Field(min_length=2, max_length=400)
+    k: int = Field(default=8, ge=1, le=20)
+    sources: list[str] | None = None
+
+
+@app.post("/kb/search")
+async def kb_search(body: KbSearchIn, user: str = Depends(current_user)):
+    return await call("kb", "POST", "/search", json={**body.model_dump(exclude_none=True), "run_id": "ui-search"})

@@ -43,6 +43,8 @@ services:
     environment:
       PROFILE_URL: http://profile:8000
       ORCHESTRATOR_URL: http://orchestrator:8000
+      KB_URL: http://kb:8000
+      AGENTOPS_URL: http://agentops:8000
       CORS_ORIGINS: http://localhost:5173,http://localhost:8080
     ports: ["8000:8000"]
     depends_on: [profile]
