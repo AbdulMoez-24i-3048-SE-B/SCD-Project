@@ -202,3 +202,19 @@ def test_insufficient_verdict_is_not_cached(fake):
     val_calls = [b for h, _, b in fake.calls if h == "validators"]
     assert val_calls[1]["only"] == ["demand"]
     assert fake.cache
+
+
+def test_evidence_keeps_one_chunk_per_card(fake, monkeypatch):
+    ctx = ctx_for(fake)
+    ctx.data["idea"] = {"title": "Revision planner", "text": "A planner that spreads exam revision over weeks"}
+    items = {"items": [{"evidence_id": "card_a#c0", "card_id": "card_a"},
+                       {"evidence_id": "card_a#c1", "card_id": "card_a"},
+                       {"evidence_id": "card_b#c0", "card_id": "card_b"}]}
+
+    async def call(service, method, path, body=None, **kw):
+        return {"items": body["items"]} if path == "/guard-evidence" else items
+
+    monkeypatch.setattr(ctx.services, "call", call)
+    monkeypatch.setattr(ctx, "refresh_spend", lambda: asyncio.sleep(0))
+    got = run(validate_flow._search(ctx))
+    assert [i["evidence_id"] for i in got] == ["card_a#c0", "card_b#c0"]

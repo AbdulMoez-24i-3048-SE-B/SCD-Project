@@ -147,8 +147,14 @@ def hybrid_search(query: str, k: int, f: Filters, rerank: bool = True) -> list[d
         pool = [(*p[:3], sc) for p, sc in zip(pool, scores, strict=True)]
         pool.sort(key=lambda p: p[3], reverse=True)
 
-    out = []
-    for cid, card, text, score in pool[:k]:
+    out: list[dict] = []
+    seen_cards: set[str] = set()
+    for cid, card, text, score in pool:
+        if card.id in seen_cards:
+            continue
+        if len(out) >= k:
+            break
+        seen_cards.add(card.id)
         src = urls.get(card.id)
         out.append({
             "evidence_id": cid, "card_id": card.id, "quote": text[:400], "source": card.source,

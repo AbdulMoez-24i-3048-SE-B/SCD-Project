@@ -52,8 +52,13 @@ class ValidateIn(BaseModel):
 
 
 async def kb_search(query: str, run_id: str, k: int = 8, **filters: Any) -> list[dict[str, Any]]:
-    async with httpx.AsyncClient(base_url=KB_URL, timeout=20, transport=_transport) as c:
-        r = await c.post("/search", json={"query": query[:400], "k": k, "run_id": run_id, **filters})
+    try:
+        async with httpx.AsyncClient(base_url=KB_URL, timeout=120, transport=_transport) as c:
+            r = await c.post("/search", json={"query": query[:400], "k": k, "run_id": run_id, **filters})
+    except httpx.HTTPError as exc:
+        await emit(run_id=run_id, agent="validators", kind="tool_call", tool="search_kb", input=query[:200],
+                   output="search failed, continuing without it", error=f"{type(exc).__name__}: {exc}")
+        return []
     return r.json().get("items", []) if r.status_code == 200 else []
 
 
@@ -77,8 +82,9 @@ def _merge(*lists: list[dict]) -> list[dict]:
     seen, out = set(), []
     for lst in lists:
         for e in lst:
-            if e["evidence_id"] not in seen:
-                seen.add(e["evidence_id"])
+            key = e.get("card_id") or e["evidence_id"]
+            if key not in seen:
+                seen.add(key)
                 out.append(e)
     return out
 

@@ -1,7 +1,12 @@
+import asyncio
+import time
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from ingestion.embed import COLLECTION, qdrant
 from ingestion.store import Base, engine
+from kb import main as kb_main
 from kb.main import app
 from kb.search import keyword_index
 
@@ -69,3 +74,60 @@ def test_niches_round_trip(client):
     assert client.put("/niches", json=body).json()["niches"] == 1
     assert client.get("/niches").json()[0]["monthly"]["2025-05"]["launches"] == 1
     assert client.get(f"/cards/{card_id}").json()["niche_id"] == "n1"
+
+
+def test_search_does_not_block_other_requests(monkeypatch):
+    def slow_search(*args, **kwargs):
+        time.sleep(1.0)
+        return []
+
+    monkeypatch.setattr(kb_main, "hybrid_search", slow_search)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://kb") as c:
+            start = time.perf_counter()
+            search = asyncio.create_task(c.post("/search", json={"query": "anything"}))
+            await asyncio.sleep(0.1)
+            health = await c.get("/health")
+            waited = time.perf_counter() - start
+            await search
+        return health.status_code, waited
+
+    status, waited = asyncio.run(run())
+    assert status == 200 and waited < 0.5
+
+
+def test_at_most_two_searches_run_at_once(monkeypatch):
+    import threading
+
+    lock = threading.Lock()
+    state = {"now": 0, "peak": 0}
+
+    def tracked_search(*args, **kwargs):
+        with lock:
+            state["now"] += 1
+            state["peak"] = max(state["peak"], state["now"])
+        time.sleep(0.2)
+        with lock:
+            state["now"] -= 1
+        return []
+
+    monkeypatch.setattr(kb_main, "hybrid_search", tracked_search)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://kb") as c:
+            await asyncio.gather(*(c.post("/search", json={"query": f"query {i}"}) for i in range(7)))
+
+    asyncio.run(run())
+    assert state["peak"] == 2
+
+
+def test_search_returns_one_chunk_per_card(client):
+    long_text = " ".join(f"Exam revision planner sentence number {i} about study schedules." for i in range(60))
+    client.post("/ingest", json={"items": [
+        {"external_id": "gh_long", "platform": "github", "name": "LongPlanner", "url": "https://github.com/a/long",
+         "summary": "Revision planner with a very long readme", "text": long_text, "published_at": "2025-06-01",
+         "fetched_at": "2026-12-01"}]})
+    items = client.post("/search", json={"query": "exam revision planner study schedules", "k": 8}).json()["items"]
+    card_ids = [i["card_id"] for i in items]
+    assert len(card_ids) == len(set(card_ids)) and len(card_ids) >= 2

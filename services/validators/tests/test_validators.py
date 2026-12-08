@@ -144,3 +144,34 @@ def test_scorer_requests_are_kept_small():
     client.post("/validate", json={**body(), "evidence": many})
     demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
     assert len(demand["evidence"]) <= 8 and all(len(e["quote"]) <= 250 for e in demand["evidence"])
+
+
+def test_kb_timeout_does_not_drop_scores():
+    def slow_kb(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            raise httpx.ReadTimeout("kb busy", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(slow_kb))
+    r = client.post("/validate", json={**body(), "evidence": KB}).json()
+    assert not r["errors"]
+    scored = {s["dimension"] for s in r["scores"] if s["score"] is not None}
+    assert {"demand_pain", "feasibility", "learning", "risk"} <= scored
+
+
+def test_failed_kb_search_is_traced(capsys):
+    def down(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            raise httpx.ConnectError("kb down", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(down))
+    client.post("/validate", json={**body(), "evidence": KB})
+    out = capsys.readouterr().out
+    assert '"tool": "search_kb"' in out and "ConnectError: kb down" in out
+
+
+def test_merge_keeps_one_chunk_per_card():
+    first = [{"evidence_id": "card_a#c0", "card_id": "card_a"}, {"evidence_id": "card_b#c0", "card_id": "card_b"}]
+    second = [{"evidence_id": "card_a#c1", "card_id": "card_a"}, {"evidence_id": "card_c#c0", "card_id": "card_c"}]
+    assert [e["evidence_id"] for e in main._merge(first, second)] == ["card_a#c0", "card_b#c0", "card_c#c0"]
