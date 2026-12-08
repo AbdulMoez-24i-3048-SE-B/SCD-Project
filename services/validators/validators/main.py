@@ -133,8 +133,9 @@ async def feasibility_scorer(body: ValidateIn) -> dict[str, Any]:
              "effort_ratio": round(hours / available, 3) if available else 99.0,
              "skill_match": round(len([s for s in need if s in have]) / len(need), 3) if need else 1.0,
              "compute_need": 1.0 if "ml" in need else 0.0}
-    similar = await kb_search(f"open source {text}", body.run_id, k=6, sources=["github"])
-    ev = similar or body.evidence[:4]
+    similar, wider = await asyncio.gather(kb_search(f"open source {text}", body.run_id, k=4, sources=["github"]),
+                                          kb_search(text, body.run_id, k=4))
+    ev = _merge(similar, wider) or body.evidence[:4]
     learn_feats = {"skill_overlap_with_interests": round(F.overlap(" ".join(p.get("interests", []) + need), text), 3),
                    "new_skills": float(len([s for s in need if s not in have]))}
     s_feas, s_learn = await asyncio.gather(

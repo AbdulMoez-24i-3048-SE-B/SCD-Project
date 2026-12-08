@@ -94,19 +94,6 @@ def test_only_selected_scorers_run():
     assert {c["dimension"] for c in calls["score"]} == {"feasibility", "learning"}
 
 
-def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
-    def slow(request: httpx.Request) -> httpx.Response:
-        if request.url.path == "/score" and json.loads(request.content)["dimension"] == "differentiation":
-            raise httpx.ReadTimeout("timed out", request=request)
-        return handler(request)
-
-    main.use_transport(httpx.MockTransport(slow))
-    r = client.post("/validate", json=body()).json()
-    by_dim = {s["dimension"]: s for s in r["scores"]}
-    assert by_dim["differentiation"]["score"] is None and "ReadTimeout" in by_dim["differentiation"]["reason"]
-    assert by_dim["competition"]["score"] == 3.5 and not r["errors"]
-
-
 LONG = ("A revision planner that schedules exam study for students. It reads the exam timetable, splits every "
         "subject into short sessions, moves missed sessions to free evenings, sends reminders before each block, "
         "tracks which topics were covered, and shows a weekly view so a student can see whether the plan still "
@@ -125,6 +112,25 @@ def test_demand_falls_back_to_search_results_when_filter_removes_all():
     r = client.post("/validate", json=req).json()
     demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
     assert demand["evidence"] and not r["errors"]
+
+
+def test_feasibility_evidence_is_not_github_only():
+    client.post("/validate", json=body())
+    feas = next(c for c in calls["score"] if c["dimension"] == "feasibility")
+    assert {e["source"] for e in feas["evidence"]} - {"github"}
+
+
+def test_one_dimension_timeout_does_not_drop_its_pair(monkeypatch):
+    def slow(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/score" and json.loads(request.content)["dimension"] == "differentiation":
+            raise httpx.ReadTimeout("timed out", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(slow))
+    r = client.post("/validate", json=body()).json()
+    by_dim = {s["dimension"]: s for s in r["scores"]}
+    assert by_dim["differentiation"]["score"] is None and "ReadTimeout" in by_dim["differentiation"]["reason"]
+    assert by_dim["competition"]["score"] == 3.5 and not r["errors"]
 
 
 def test_relevance_uses_the_shorter_text():
