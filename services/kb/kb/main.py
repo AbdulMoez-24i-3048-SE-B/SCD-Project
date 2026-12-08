@@ -1,6 +1,7 @@
 """M6 Knowledge Base: POST /search, POST /ingest, card lookups, freshness and coverage."""
 from __future__ import annotations
 
+import asyncio
 import time
 from datetime import date
 from typing import Any
@@ -56,7 +57,7 @@ class NicheIn(BaseModel):
 async def search(body: SearchIn) -> dict:
     start = time.perf_counter()
     f = Filters(body.sources, body.niches, body.date_from, body.date_to)
-    items = hybrid_search(body.query, body.k, f, rerank=body.rerank)
+    items = await asyncio.to_thread(hybrid_search, body.query, body.k, f, rerank=body.rerank)
     ms = int((time.perf_counter() - start) * 1000)
     await emit(run_id=body.run_id, agent="kb", kind="tool_call", tool="search_kb", input=body.query,
                output=f"{len(items)} items", latency_ms=ms)

@@ -144,3 +144,16 @@ def test_scorer_requests_are_kept_small():
     client.post("/validate", json={**body(), "evidence": many})
     demand = next(c for c in calls["score"] if c["dimension"] == "demand_pain")
     assert len(demand["evidence"]) <= 8 and all(len(e["quote"]) <= 250 for e in demand["evidence"])
+
+
+def test_kb_timeout_does_not_drop_scores():
+    def slow_kb(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/search":
+            raise httpx.ReadTimeout("kb busy", request=request)
+        return handler(request)
+
+    main.use_transport(httpx.MockTransport(slow_kb))
+    r = client.post("/validate", json={**body(), "evidence": KB}).json()
+    assert not r["errors"]
+    scored = {s["dimension"] for s in r["scores"] if s["score"] is not None}
+    assert {"demand_pain", "feasibility", "learning", "risk"} <= scored

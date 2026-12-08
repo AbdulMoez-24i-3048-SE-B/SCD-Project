@@ -1,7 +1,12 @@
+import asyncio
+import time
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from ingestion.embed import COLLECTION, qdrant
 from ingestion.store import Base, engine
+from kb import main as kb_main
 from kb.main import app
 from kb.search import keyword_index
 
@@ -69,3 +74,24 @@ def test_niches_round_trip(client):
     assert client.put("/niches", json=body).json()["niches"] == 1
     assert client.get("/niches").json()[0]["monthly"]["2025-05"]["launches"] == 1
     assert client.get(f"/cards/{card_id}").json()["niche_id"] == "n1"
+
+
+def test_search_does_not_block_other_requests(monkeypatch):
+    def slow_search(*args, **kwargs):
+        time.sleep(1.0)
+        return []
+
+    monkeypatch.setattr(kb_main, "hybrid_search", slow_search)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://kb") as c:
+            start = time.perf_counter()
+            search = asyncio.create_task(c.post("/search", json={"query": "anything"}))
+            await asyncio.sleep(0.1)
+            health = await c.get("/health")
+            waited = time.perf_counter() - start
+            await search
+        return health.status_code, waited
+
+    status, waited = asyncio.run(run())
+    assert status == 200 and waited < 0.5

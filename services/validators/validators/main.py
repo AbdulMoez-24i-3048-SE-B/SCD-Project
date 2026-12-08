@@ -52,8 +52,11 @@ class ValidateIn(BaseModel):
 
 
 async def kb_search(query: str, run_id: str, k: int = 8, **filters: Any) -> list[dict[str, Any]]:
-    async with httpx.AsyncClient(base_url=KB_URL, timeout=20, transport=_transport) as c:
-        r = await c.post("/search", json={"query": query[:400], "k": k, "run_id": run_id, **filters})
+    try:
+        async with httpx.AsyncClient(base_url=KB_URL, timeout=120, transport=_transport) as c:
+            r = await c.post("/search", json={"query": query[:400], "k": k, "run_id": run_id, **filters})
+    except httpx.HTTPError:
+        return []
     return r.json().get("items", []) if r.status_code == 200 else []
 
 
