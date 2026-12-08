@@ -35,13 +35,20 @@ spec:
         ports: [{containerPort: 8080}]
         volumeMounts:
         - {name: models, mountPath: /models, readOnly: true}
+        startupProbe:
+          httpGet: {path: /health, port: 8080}
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 30
         readinessProbe:
           httpGet: {path: /health, port: 8080}
           periodSeconds: 10
+          timeoutSeconds: 3
         livenessProbe:
           httpGet: {path: /health, port: 8080}
           initialDelaySeconds: 60
           periodSeconds: 20
+          timeoutSeconds: 3
         securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
         resources:
           requests: {cpu: 500m, memory: 1536Mi}
