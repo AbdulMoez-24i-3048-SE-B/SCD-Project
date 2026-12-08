@@ -230,14 +230,12 @@ async def score(ctx: RunContext) -> str:
     facts: dict[str, Any] = {}
     for g in SCORER_GROUPS:
         facts.update(cached[g]["facts"])  # type: ignore[index]
-    cited = {i for s in scores for i in s.get("evidence_ids", [])}
-    used = cited | {i for s in scores if s.get("score") is not None for i in s.get("evidence_used", [])}
-    ids = sorted(used)
-    resolved = await ctx.tool("retriever", "kb", "POST", "/evidence/batch", {"ids": ids}) if ids else {"found": {}}
+    cited = sorted({i for s in scores for i in s.get("evidence_ids", [])})
+    resolved = await ctx.tool("retriever", "kb", "POST", "/evidence/batch", {"ids": cited}) if cited else {"found": {}}
     found = resolved["found"]
     ctx.data.update(scores=scores, facts=facts, evidence_index={
         k: {"url": v["url"], "source": v["source"], "name": v["name"], "quote": v["quote"][:300]}
-        for k, v in found.items() if k in cited})
+        for k, v in found.items()})
     ctx.data["gates"] = {
         "n_sources": len({v["card_id"] for v in found.values()}),
         "n_platforms": len({v["source"] for v in found.values()}),

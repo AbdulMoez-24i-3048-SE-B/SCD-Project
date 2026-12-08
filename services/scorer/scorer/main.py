@@ -36,8 +36,10 @@ class ScoreIn(BaseModel):
 
 
 RELEVANCE_RULE = ('Also return "relevant": an object with every EVIDENCE id as a key and true or false as its '
-                  "value, true when that item is about this idea and bears on this dimension. "
-                  'evidence_ids must list every id marked true, not one example.')
+                  "value. Be generous: mark true any item that touches the idea's problem, users or features, even "
+                  "loosely or indirectly (a product built for the same problem is an indirect mention). "
+                  "evidence_ids must list every id marked true, not one example. Weak or indirect items fit the low "
+                  "anchors (1 or 2); abstain only when no item relates to the idea at all.")
 
 
 class InvalidOutput(Exception):
@@ -60,10 +62,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
         first_chunk.setdefault(a.split("#")[0], a)
     ids = [first_chunk.get(i, i) if "#" not in i else i for i in ids]
     relevant = data.get("relevant")
-    unrelated: list[str] = []
     if isinstance(relevant, dict):
         ids += [k for k, v in relevant.items() if v is True and k not in ids]
-        unrelated = [k for k, v in relevant.items() if v is False and k not in ids]
     unknown = [i for i in ids if i not in allowed_ids]
     ids = [i for i in ids if i in allowed_ids]
     if unknown and not ids:
@@ -71,8 +71,6 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     if score is not None:
         if not isinstance(score, int | float) or not 0 <= score <= 5:
             raise InvalidOutput("score must be between 0 and 5")
-        if not ids and score == 0:
-            ids = sorted(allowed_ids)
         if not ids:
             raise InvalidOutput("a score must cite the EVIDENCE ids it is based on; a score of 0 cites the items "
                                 "you checked that show no sign of it")
@@ -80,9 +78,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     conf = data.get("confidence", 0.5)
     if not isinstance(conf, int | float) or not 0 <= conf <= 1:
         raise InvalidOutput("confidence must be between 0 and 1")
-    used = [i for i in sorted(allowed_ids) if i not in unrelated] if score is not None else []
     return {"score": score, "confidence": float(conf) if score is not None else 0.0, "evidence_ids": ids,
-            "evidence_used": used, "reason": str(data.get("reason", ""))[:600]}
+            "reason": str(data.get("reason", ""))[:600]}
 
 
 async def score(body: ScoreIn) -> DimensionScore:

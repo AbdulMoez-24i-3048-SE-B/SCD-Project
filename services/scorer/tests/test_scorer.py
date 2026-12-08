@@ -193,7 +193,7 @@ def test_hosted_prompt_asks_for_every_supporting_id(monkeypatch):
         monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
     client.post("/score", json=BODY)
     content = seen["payload"]["messages"][1]["content"]
-    assert '"relevant"' in content and "every id marked true" in content
+    assert '"relevant"' in content and "every id marked true" in content and "indirect mention" in content
 
 
 def test_relevance_map_adds_citations_and_drops_unrelated_items():
@@ -202,25 +202,15 @@ def test_relevance_map_adds_citations_and_drops_unrelated_items():
         '"relevant": {"card_a#c0": true, "card_b#c1": true, "card_c#c0": false}, "reason": "r"}',
         "competition", {"card_a#c0", "card_b#c1", "card_c#c0"})
     assert out["evidence_ids"] == ["card_a#c0", "card_b#c1"]
-    assert out["evidence_used"] == ["card_a#c0", "card_b#c1"]
 
 
-def test_without_relevance_map_every_shown_item_counts_as_used():
-    out = main.validate_output('{"score": 2, "confidence": 0.7, "evidence_ids": ["card_a#c0"], "reason": "r"}',
-                               "competition", {"card_a#c0", "card_b#c1"})
-    assert out["evidence_ids"] == ["card_a#c0"] and out["evidence_used"] == ["card_a#c0", "card_b#c1"]
 
 
-def test_abstention_uses_no_evidence():
-    out = main.validate_output('{"score": null, "confidence": 0, "evidence_ids": [], "reason": "unrelated"}',
-                               "competition", {"card_a#c0"})
-    assert out["evidence_used"] == []
 
-
-def test_zero_without_ids_cites_the_items_checked():
-    out = main.validate_output('{"score": 0, "confidence": 0.6, "evidence_ids": [], "reason": "no one complains"}',
-                               "demand_pain", {"card_a#c0", "card_b#c1"})
-    assert out["score"] == 0 and out["evidence_ids"] == ["card_a#c0", "card_b#c1"]
+def test_any_score_without_ids_is_rejected():
+    with pytest.raises(main.InvalidOutput):
+        main.validate_output('{"score": 0, "confidence": 0.6, "evidence_ids": [], "reason": "none"}',
+                             "demand_pain", {"card_a#c0"})
 
 
 def test_nonzero_score_without_ids_is_still_rejected():
