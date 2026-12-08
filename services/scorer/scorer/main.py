@@ -86,20 +86,22 @@ async def score(body: ScoreIn) -> DimensionScore:
     attempts.append(("hosted", "hosted"))
     last_error = ""
     for i, (backend, label) in enumerate(attempts):
+        prompt = user if not last_error else (f"{user}\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
+                                              "Cite evidence ids exactly as written in EVIDENCE.")
         try:
-            res = await client.complete(system, user, backend=backend, run_id=body.run_id)
+            res = await client.complete(system, prompt, backend=backend, run_id=body.run_id)
             out = validate_output(res.text, body.dimension, allowed)
         except (LLMError, InvalidOutput) as exc:
             last_error = str(exc)
             counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
             await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=label,
-                       input=user[:500], error=last_error, retries=i)
+                       input=prompt[:500], error=last_error, retries=i)
             continue
         if backend == "hosted" and USE_LOCAL:
             counters["fallbacks"] += 1
         counters[f"ok_{backend}"] += 1
         await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=res.model,
-                   input=user[:500], output=res.text[:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
+                   input=prompt[:500], output=res.text[:500], tokens_in=res.tokens_in, tokens_out=res.tokens_out,
                    cost_usd=res.cost_usd, latency_ms=res.latency_ms, retries=i,
                    error="fallback to hosted model" if backend == "hosted" and USE_LOCAL else None)
         return DimensionScore(**base, **out, model=label if backend == "local" else res.model)

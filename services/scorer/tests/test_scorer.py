@@ -148,3 +148,20 @@ def test_invented_id_dropped_when_a_real_id_remains():
     make(['{"score": 4, "confidence": 0.8, "evidence_ids": ["card_a#c0", "card_zzz#c9"], "reason": "r"}'])
     r = client.post("/score", json=BODY).json()
     assert r["score"] == 4 and r["evidence_ids"] == ["card_a#c0"] and main.counters["fallbacks"] == 0
+
+
+def test_retry_tells_the_model_what_was_wrong():
+    seen = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(request.content))
+        text = "not json" if len(seen) == 1 else '{"score": 3, "confidence": 0.7, "evidence_ids": ["card_a#c0"]}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": text}}],
+                                         "usage": {"prompt_tokens": 1, "completion_tokens": 1}})
+
+    main.client = LLMClient(transport=httpx.MockTransport(handler), mode="live")
+    main.counters.clear()
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3
+    assert "not valid JSON" not in seen[0]["messages"][1]["content"]
+    assert "not valid JSON" in seen[1]["messages"][1]["content"]
