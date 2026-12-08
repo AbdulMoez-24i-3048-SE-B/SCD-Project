@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api.js';
+import { loadRun, saveRun } from '../activeRun.js';
 import Icon from '../components/Icon.jsx';
 import LiveRun from '../components/LiveRun.jsx';
 import WorkflowSteps from '../components/WorkflowSteps.jsx';
 
 export default function Validate() {
-  const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
-  const [runId, setRunId] = useState(null);
+  const resumed = loadRun('validate');
+  const [title, setTitle] = useState(resumed ? resumed.title : '');
+  const [text, setText] = useState(resumed ? resumed.text : '');
+  const [runId, setRunId] = useState(resumed ? resumed.runId : null);
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
@@ -17,6 +19,7 @@ export default function Validate() {
     setError(null);
     try {
       const r = await api('/validate', { method: 'POST', body: { title, text } });
+      saveRun('validate', { runId: r.run_id, title, text });
       setRunId(r.run_id);
     } catch (err) {
       setError(err.message);
@@ -24,6 +27,7 @@ export default function Validate() {
   }
 
   function done(ev) {
+    saveRun('validate', null);
     if (ev.status === 'done' && ev.result) navigate(`/ideas/${ev.result.idea_id}`);
     else {
       setError(ev.error || `Run ${ev.status}`);
@@ -49,11 +53,11 @@ export default function Validate() {
         </div>
       ) : (
         <div className="run-split">
-          <form className="card" onSubmit={submit}>
+          <form className="card idea-form" onSubmit={submit}>
             <label>Title<input required minLength={3} maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
             <label>
               <span>Describe the idea: who it is for, the problem, and the main features</span>
-              <textarea required minLength={20} maxLength={5000} rows={9} value={text} onChange={(e) => setText(e.target.value)} />
+              <textarea required minLength={20} maxLength={5000} rows={13} value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             <div className="form-foot">
               <span className={`counter ${text.length > 0 && text.length < 20 ? 'warn' : ''}`}>{text.length} / 5000</span>

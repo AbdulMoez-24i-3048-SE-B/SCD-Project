@@ -6,21 +6,25 @@ import time
 
 import httpx
 
+ENV = {"github": "GITHUB_TOKEN", "producthunt": "PRODUCTHUNT_TOKEN"}
+
 
 class Connectors:
-    def __init__(self, client_factory):
+    def __init__(self, client_factory, token=None):
         self.client_factory = client_factory
+        # token(group) returns the active key for that group (see keys.KeyRing)
+        self.token = token or (lambda group: os.getenv(ENV[group]))
         self._reddit_token: tuple[str, float] | None = None
 
     async def headers(self, connector: str, user_agent: str) -> dict[str, str]:
         h = {"User-Agent": user_agent, "Accept": "application/json"}
-        if connector == "github" and os.getenv("GITHUB_TOKEN"):
-            h["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
+        if connector == "github" and self.token("github"):
+            h["Authorization"] = f"Bearer {self.token('github')}"
             h["X-GitHub-Api-Version"] = "2022-11-28"
         elif connector == "reddit":
             h["Authorization"] = f"Bearer {await self._reddit(user_agent)}"
-        elif connector == "producthunt" and os.getenv("PRODUCTHUNT_TOKEN"):
-            h["Authorization"] = f"Bearer {os.environ['PRODUCTHUNT_TOKEN']}"
+        elif connector == "producthunt" and self.token("producthunt"):
+            h["Authorization"] = f"Bearer {self.token('producthunt')}"
         return h
 
     async def _reddit(self, user_agent: str) -> str:

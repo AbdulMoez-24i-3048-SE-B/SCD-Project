@@ -4,6 +4,7 @@ import Trace from '../pages/Trace.jsx';
 import Ops from '../pages/Ops.jsx';
 import Knowledge from '../pages/Knowledge.jsx';
 import WorkflowSteps from '../components/WorkflowSteps.jsx';
+import TraceView from '../components/TraceView.jsx';
 
 const rec = (step_id, agent, kind, extra = {}) => ({
   run_id: 'run_1', step_id, agent, kind, tool: null, model: null, input: `in ${step_id}`, output: `out ${step_id}`,
@@ -94,4 +95,13 @@ test('knowledge base search shows the result count on the search path and the qu
   expect(await screen.findByText('1 evidence id')).toBeInTheDocument();
   expect(screen.getByText('We cannot see what each agent costs.')).toBeInTheDocument();
   expect(screen.getByText('card_a#c0')).toBeInTheDocument();
+});
+
+test('the AI answers tab lists what each model said, errors included', async () => {
+  DATA['/runs/run_1/trace'].records.push(rec(4, 'market_scorer', 'llm_call', { output: '{"score":3,"confidence":0.7,"evidence_ids":["c1#c0"],"reason":"steady demand"}' }));
+  render(<MemoryRouter><TraceView runId="run_1" embedded /></MemoryRouter>);
+  fireEvent.click(await screen.findByRole('tab', { name: 'AI answers (2)' }));
+  expect(await screen.findByText(/steady demand/)).toBeInTheDocument();
+  expect(screen.getAllByText(/score was null/).length).toBeGreaterThan(0);
+  DATA['/runs/run_1/trace'].records.pop();
 });

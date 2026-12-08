@@ -131,3 +131,30 @@ def test_search_returns_one_chunk_per_card(client):
     items = client.post("/search", json={"query": "exam revision planner study schedules", "k": 8}).json()["items"]
     card_ids = [i["card_id"] for i in items]
     assert len(card_ids) == len(set(card_ids)) and len(card_ids) >= 2
+
+
+class FakeLLM:
+    def __init__(self, reply):
+        self.reply, self.calls = reply, 0
+
+    async def complete(self, system, user, **kw):
+        from idea_schemas.llm import LLMResult
+        self.calls += 1
+        return LLMResult(self.reply, 20, 10, 0.0, "fake-model", 5)
+
+
+def test_translate_returns_english_and_caches(client, monkeypatch):
+    fake = FakeLLM('{"language": "German", "translation": "Exporting grades is slow."}')
+    monkeypatch.setattr(kb_main, "llm", fake)
+    kb_main._translations.clear()
+    first = client.post("/translate", json={"text": "Der Notenexport ist langsam."}).json()
+    again = client.post("/translate", json={"text": "Der Notenexport ist langsam."}).json()
+    assert first == {"language": "German", "translation": "Exporting grades is slow.", "cached": False}
+    assert again["cached"] is True
+    assert fake.calls == 1
+
+
+def test_translate_without_a_translation_is_an_error(client, monkeypatch):
+    monkeypatch.setattr(kb_main, "llm", FakeLLM('{"language": "German"}'))
+    kb_main._translations.clear()
+    assert client.post("/translate", json={"text": "Hallo"}).status_code == 502

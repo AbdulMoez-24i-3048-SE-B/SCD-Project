@@ -142,3 +142,27 @@ def test_trace_of_another_users_run_is_hidden():
     RUNS["run_3"] = {**RUNS["run_1"], "run_id": "run_3", "user_id": "u_other"}
     h = {"Authorization": f"Bearer {token()}"}
     assert client.get("/runs/run_3/trace", headers=h).status_code == 404
+
+
+def test_key_routes_reach_the_tools_layer_and_need_a_login():
+    seen = []
+
+    def tools(request: httpx.Request) -> httpx.Response:
+        seen.append((request.url.host, request.method, request.url.path, request.content))
+        return httpx.Response(200, json={"groups": []})
+
+    clients.use_transport(httpx.MockTransport(tools))
+    assert client.get("/ops/keys").status_code == 401
+    h = {"Authorization": f"Bearer {token_with(fake_backend)}"}
+    clients.use_transport(httpx.MockTransport(tools))
+    assert client.get("/ops/keys", headers=h).status_code == 200
+    assert client.post("/ops/keys/active", json={"group": "llm", "slot": 2}, headers=h).status_code == 200
+    assert client.post("/ops/keys/model", json={"model": "openai/gpt-oss-20b"}, headers=h).status_code == 200
+    assert client.post("/ops/keys/model", json={"model": "bad model; rm"}, headers=h).status_code == 422
+    assert [(host, m, p) for host, m, p, _ in seen] == [
+        ("tools", "GET", "/keys"), ("tools", "POST", "/keys/active"), ("tools", "POST", "/keys/model")]
+
+
+def token_with(handler):
+    clients.use_transport(httpx.MockTransport(handler))
+    return token()

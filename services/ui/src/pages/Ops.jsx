@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
-import { Donut, HBars, Ring, StatStrip, VERDICT_TEXT } from '../components/viz.jsx';
+import Select from '../components/Select.jsx';
+import { SkCard, SkStrip } from '../components/Skeleton.jsx';
+import { CountUp, Donut, HBars, Ring, StatStrip, VERDICT_TEXT } from '../components/viz.jsx';
 
 const pct = (n) => `${Math.round((n || 0) * 1000) / 10}%`;
 const VORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
@@ -153,6 +155,155 @@ function Registry({ r }) {
   );
 }
 
+function modelSource(models) {
+  if (models === null) return 'Asking the provider for its models…';
+  return models.source === 'provider' ? 'List from the provider for the key in use.' : 'From LLM_MODELS in .env.';
+}
+
+const pctOf = (rem, lim) => (typeof rem === 'number' && typeof lim === 'number' && lim > 0 ? rem / lim : null);
+
+function LimitBar({ label, remaining, limit, reset }) {
+  const f = pctOf(remaining, limit);
+  if (f === null) return null;
+  return (
+    <div className="lim">
+      <div className="lim-top"><span>{label}</span><span className="muted">{remaining.toLocaleString()} of {limit.toLocaleString()} left{reset ? `, resets in ${reset}` : ''}</span></div>
+      <span className={`lim-bar${f < 0.15 ? ' low' : ''}`}><i style={{ width: `${f * 100}%` }} /></span>
+    </div>
+  );
+}
+
+// API keys by provider: names, usage and limits only. Switching a key or the
+// model takes effect on the next call; the tools layer keeps the key values.
+function Keys() {
+  const [groups, setGroups] = useState(null);
+  const [models, setModels] = useState(null);
+  const [busy, setBusy] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    let stop = false;
+    let timer;
+    async function load() {
+      try {
+        const r = await api('/ops/keys');
+        if (!stop) setGroups(r.groups);
+      } catch (e) {
+        if (!stop) setError(e.message);
+      }
+      if (!stop) timer = setTimeout(() => { void load(); }, 10000);
+    }
+    void load();
+    api('/ops/keys/models').then((r) => !stop && setModels(r)).catch(() => !stop && setModels({ models: [], source: 'none' }));
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, []);
+
+  async function choose(group, slot) {
+    setBusy(`${group}${slot}`);
+    setError(null);
+    try {
+      setGroups((await api('/ops/keys/active', { method: 'POST', body: { group, slot } })).groups);
+      if (group === 'llm') setModels((await api('/ops/keys/models')));
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function useModel(model) {
+    setBusy('model');
+    setError(null);
+    try {
+      setGroups((await api('/ops/keys/model', { method: 'POST', body: { model } })).groups);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (!groups) {
+    return (
+      <section className="card span-6 keys" aria-label="API keys">
+        <div className="card-head"><h2>API keys</h2></div>
+        {error ? <p className="error">{error}</p> : <div className="keys-grid">{[0, 1, 2].map((i) => <div key={i} className="sk-block" style={{ height: 150 }} />)}</div>}
+      </section>
+    );
+  }
+  const llm = groups.find((g) => g.group === 'llm');
+  const others = groups.filter((g) => g.group !== 'llm');
+  const modelList = models ? [...new Set([llm.model, ...models.models].filter(Boolean))] : [llm.model];
+  return (
+    <section className="card span-6 keys" aria-label="API keys">
+      <div className="card-head">
+        <h2>API keys</h2>
+        <span className="muted">Names only: the keys stay in the tools layer. Usage and limits come from the provider.</span>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      <div className="keys-top">
+        <div>
+          <p className="kv-h">{llm.label}{llm.host ? `, ${llm.host}` : ''}</p>
+          {llm.keys.length === 0 && <p className="muted">No key set. Add LLM_API_KEY to .env.</p>}
+          <div className="keys-grid" role="radiogroup" aria-label="Language model key">
+            {llm.keys.map((k) => {
+              const L = k.limits || {};
+              return (
+                <button
+                  key={k.slot}
+                  type="button"
+                  role="radio"
+                  aria-checked={k.active}
+                  className={`key-card${k.active ? ' on' : ''}${k.limited ? ' limited' : ''}`}
+                  disabled={busy !== null}
+                  onClick={() => !k.active && choose('llm', k.slot)}
+                >
+                  <span className="kc-head">
+                    <b>{k.name}</b>
+                    {k.active && <span className="kc-badge">in use</span>}
+                    {k.limited && <span className="kc-badge bad">limit hit, {k.limited_for_s}s</span>}
+                  </span>
+                  <span className="kc-used"><CountUp value={k.tokens_used} format={(v) => Math.round(v).toLocaleString()} /> tokens used, {k.calls} calls</span>
+                  <LimitBar label="Tokens per minute" remaining={L.tokens_remaining} limit={L.tokens_limit} reset={L.tokens_reset} />
+                  <LimitBar label="Requests per day" remaining={L.requests_remaining} limit={L.requests_limit} reset={L.requests_reset} />
+                  {!L.tokens_limit && <span className="muted small">Limits show after the first call through this key.</span>}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <div className="model-pick">
+          <p className="kv-h">Model</p>
+          <label className="sr-only" htmlFor="model-select">Model</label>
+          <Select id="model-select" value={llm.model} disabled={busy !== null || modelList.length < 2} onChange={(e) => useModel(e.target.value)}>
+            {modelList.map((m) => <option key={m} value={m}>{m}</option>)}
+          </Select>
+          <p className="muted small">{modelSource(models)}</p>
+        </div>
+      </div>
+      <div className="keys-others">
+        {others.map((g) => (
+          <div key={g.group} className="ko">
+            <b>{g.label}</b>
+            {g.keys.length === 0 ? <span className="muted small">not set</span> : (
+              <div className="seg" role="radiogroup" aria-label={`${g.label} key`}>
+                {g.keys.map((k) => (
+                  <button key={k.slot} type="button" role="radio" aria-checked={k.active} className={k.active ? 'on' : ''} disabled={busy !== null} onClick={() => !k.active && choose(g.group, k.slot)}>
+                    {k.name}{k.calls ? ` (${k.calls})` : ''}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Ops() {
   const metrics = useLoad('/ops/metrics');
   const drift = useLoad('/ops/drift');
@@ -181,14 +332,16 @@ export default function Ops() {
           ]}
         />
       )}
+      {metrics.data === undefined && <SkStrip n={7} />}
       <div className="bento">
-        {m && <Verdicts m={m} />}
-        {m && <Cache m={m} />}
-        {evals.data && <Retrieval e={evals.data} />}
-        {drift.data !== undefined && !drift.error && <Drift d={drift.data} />}
-        {m && <Latency m={m} />}
-        {evals.data && <FineTune e={evals.data} />}
-        {registry.data && <Registry r={registry.data} />}
+        <Keys />
+        {m ? <Verdicts m={m} /> : metrics.data === undefined && <SkCard className="span-2" height={260} />}
+        {m ? <Cache m={m} /> : metrics.data === undefined && <SkCard className="span-2" height={260} />}
+        {evals.data ? <Retrieval e={evals.data} /> : evals.data === undefined && <SkCard className="span-2" height={260} />}
+        {drift.data !== undefined ? !drift.error && <Drift d={drift.data} /> : <SkCard className="span-4" height={320} lines={[30, 80, 70, 90, 60]} />}
+        {m ? <Latency m={m} /> : metrics.data === undefined && <SkCard className="span-2" height={320} lines={[80, 65, 50, 40, 30]} />}
+        {evals.data ? <FineTune e={evals.data} /> : evals.data === undefined && <SkCard className="span-4" height={340} />}
+        {registry.data ? <Registry r={registry.data} /> : registry.data === undefined && <SkCard className="span-2" height={340} lines={[90, 90, 90, 90, 90, 90]} />}
       </div>
     </main>
   );

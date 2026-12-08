@@ -1,11 +1,13 @@
 import { decisionPath } from './DecisionFlow.jsx';
 import { reducedMotion, VERDICT_TEXT } from './viz.jsx';
 
-const W = 660;
+const W = 748;
 const ROW = 62;
 const NODE_H = 42;
-const LEFT = { x: 12, w: 330 };
-const RIGHT = { x: 380, w: 270 };
+// Left lane: deep search, which the Validate workflow runs once when evidence is thin
+const LANE = { x: 8, w: 92 };
+const LEFT = { x: 120, w: 322 };
+const RIGHT = { x: 474, w: 266 };
 const rowY = (r) => 16 + r * ROW;
 
 const NODES = [
@@ -66,6 +68,9 @@ export default function Schematic({ card, selected, onSelect }) {
   return (
     <svg className="schematic" viewBox={`0 0 ${W} ${height}`} aria-label="decision flow" data-testid="decision-flow">
       <defs>
+        <marker id="lane-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+          <path d="M0 0 L10 5 L0 10 z" className="lane-arrowhead" />
+        </marker>
         <pattern id="sch-grid" width="16" height="16" patternUnits="userSpaceOnUse">
           <path d="M16 0H0V16" className="grid-line" />
         </pattern>
@@ -78,11 +83,10 @@ export default function Schematic({ card, selected, onSelect }) {
       {pathPts.length > 1 && <path d={pulsePath} pathLength={1} className="wire lit spine" style={{ animationDuration: endDelay }} />}
 
       {motion && pathPts.length > 1 && (
-        <circle r="5" className={`pulse v-${outV}`}>
-          <animateMotion dur={`${order.length * 0.22}s`} fill="freeze" path={pulsePath} />
-          <animate attributeName="opacity" from="1" to="0" begin={`${order.length * 0.22}s`} dur="0.5s" fill="freeze" />
-        </circle>
+        <path d={pulsePath} pathLength={1} className={`glow-run v-${outV}`} style={{ animationDuration: endDelay }} />
       )}
+
+      <DeepLane deep={Boolean(card.deep_searched)} selected={selected} keyProps={keyProps} delay={delay('evidence')} motion={motion} />
 
       {NODES.map((n) => {
         const st = state[n.key] || 'idle';
@@ -121,5 +125,31 @@ export default function Schematic({ card, selected, onSelect }) {
         );
       })}
     </svg>
+  );
+}
+
+// Deep search is not a box in Figure 4: it sits beside the two gates that can
+// send a run to it (thin evidence before scoring, unscored dimensions after).
+function DeepLane({ deep, selected, keyProps, delay, motion }) {
+  const cx = LANE.x + LANE.w / 2;
+  const top = rowY(2.6);
+  const yE = rowY(1) + NODE_H / 2;
+  const yS = rowY(5) + NODE_H / 2;
+  const loop = `M${LEFT.x} ${yE - 6} H${cx + 8} V${top} M${cx - 8} ${top} V${yE + 6} H${LEFT.x}`;
+  const gaps = `M${LEFT.x} ${yS} H${cx} V${top + 76}`;
+  return (
+    <g className={`lane${deep ? ' ran' : ''}`}>
+      <path d={loop} className="wire lane-wire" markerEnd="url(#lane-arrow)" />
+      <path d={gaps} className="wire lane-wire" />
+      <text x={LEFT.x - 6} y={yE - 11} className="wire-label lane-label" style={{ textAnchor: 'end' }}>thin</text>
+      <text x={LEFT.x - 6} y={yS - 6} className="wire-label lane-label" style={{ textAnchor: 'end' }}>gaps</text>
+      <g className={`node lane-node ${deep ? 'n-info' : 'n-idle'} ${selected === 'deep' ? 'sel' : ''}`} data-testid="node-deep" {...keyProps('deep', deep ? 'Deep search ran in this run' : 'Deep search, not needed in this run')}>
+        <rect x={LANE.x} y={top} width={LANE.w} height="76" rx="10" className="node-box" />
+        <text x={cx} y={top + 26} className="node-text lane-text">Deep</text>
+        <text x={cx} y={top + 42} className="node-text lane-text">search</text>
+        <text x={cx} y={top + 62} className="out-why lane-sub">{deep ? 'ran once' : 'not needed'}</text>
+      </g>
+      {deep && motion && <path d={loop} pathLength={1} className="glow-run v-info" style={{ animationDelay: delay, animationDuration: '1.1s' }} />}
+    </g>
   );
 }

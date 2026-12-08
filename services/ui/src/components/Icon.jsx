@@ -1,4 +1,11 @@
 const PATHS = {
+  home: (
+    <>
+      <path d="M3.5 11 12 4l8.5 7" />
+      <path d="M6 9.5V20h12V9.5" />
+      <path d="M10 20v-5h4v5" />
+    </>
+  ),
   logo: (
     <>
       <path d="M12 2.5 20.5 7v10L12 21.5 3.5 17V7z" />

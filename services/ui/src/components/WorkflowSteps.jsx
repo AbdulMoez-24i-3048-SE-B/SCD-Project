@@ -37,6 +37,9 @@ export function stepStatus(kind, seen, current, finished) {
   });
 }
 
+// The validators service runs these four scorers in parallel inside one call
+const SCORER_GROUPS = [['demand', 'D'], ['competition', 'C'], ['feasibility', 'F'], ['risk', 'R']];
+
 const GAP = 108;
 const X0 = 54;
 const Y = 76;
@@ -45,7 +48,7 @@ const R = 22;
 // Figure 3 / Figure 2 drawn as a wired pipeline. Each tool call sends a pulse
 // along the wire into the step that is running. In demo mode (before a run)
 // a pulse loops along the whole line to show the order of the steps.
-export default function WorkflowSteps({ kind = 'validate', seen = [], current = null, finished = false, calls = [], rounds = 0, picked = null, onPick, demo = false }) {
+export default function WorkflowSteps({ kind = 'validate', seen = [], current = null, finished = false, calls = [], rounds = 0, picked = null, onPick, demo = false, cachedScorers = [] }) {
   const steps = WORKFLOWS[kind] || VALIDATE;
   const status = demo ? steps.map(() => 'todo') : stepStatus(kind, seen, current, finished);
   const activeIdx = status.indexOf('active');
@@ -54,9 +57,10 @@ export default function WorkflowSteps({ kind = 'validate', seen = [], current = 
   const cx = (i) => X0 + GAP * i;
   const target = activeIdx >= 0 ? activeIdx : null;
   const scorerIdx = kind === 'validate' ? 2 : -1;
-  const scorerCalls = calls.filter((c) => c.step === 'score').length;
   const motion = !reducedMotion();
-  const H = scorerIdx >= 0 ? 162 : (kind === 'discover' ? 166 : 136);
+  const HEIGHT = { validate: 172, discover: 166 };
+  const H = HEIGHT[kind] || 136;
+  const SCORER_STATE = { done: 'all four reported', active: 'running in parallel' };
   const pick = (i) => onPick && onPick(i);
 
   return (
@@ -79,29 +83,32 @@ export default function WorkflowSteps({ kind = 'validate', seen = [], current = 
           </g>
         )}
         {scorerIdx >= 0 && (
-          <g className="p-scorers" aria-label={`${Math.min(scorerCalls, 4)} of 4 scorers reported`}>
-            {[0, 1, 2, 3].map((k) => {
+          <g className={`p-scorers s-${status[scorerIdx]}`} aria-label={`scorers: ${SCORER_STATE[status[scorerIdx]] || 'not started'}`}>
+            {SCORER_GROUPS.map(([g, label], k) => {
               const sx = cx(scorerIdx) - 39 + k * 26;
-              const on = scorerCalls > k || status[scorerIdx] === 'done';
+              const on = status[scorerIdx] === 'done' || cachedScorers.includes(g);
               return (
-                <g key={k}>
-                  <line x1={cx(scorerIdx)} y1={Y + R} x2={sx} y2={136} className={`p-branch${on ? ' lit' : ''}`} />
-                  <circle cx={sx} cy={141} r="7" className={`p-sub${on ? ' on' : ''}`} />
+                <g key={g} className={`p-scorer${on ? ' on' : ''}`} style={{ animationDelay: `${k * 0.3}s` }}>
+                  <line x1={cx(scorerIdx)} y1={Y + R} x2={sx} y2={134} className="p-branch" />
+                  <circle cx={sx} cy={141} r="7" className="p-sub" />
+                  <text x={sx} y={162} className="p-sub-label">{label}</text>
+                  <title>{`${g} scorer${cachedScorers.includes(g) ? ', from cache' : ''}`}</title>
                 </g>
               );
             })}
           </g>
         )}
         {motion && demo && (
-          <circle r="5" className="pulse">
-            <animateMotion dur="6s" repeatCount="indefinite" path={`M${cx(0)} ${Y} L${cx(steps.length - 1)} ${Y}`} />
-          </circle>
+          <path d={`M${cx(0)} ${Y} L${cx(steps.length - 1)} ${Y}`} pathLength={1} className="glow-run loop" style={{ animationDuration: '7s' }} />
         )}
         {motion && !demo && target !== null && calls.length > 0 && (
-          <circle key={calls.length} r="5" className="pulse">
-            <animateMotion dur="0.7s" fill="freeze" path={`M${cx(Math.max(target - 1, 0))} ${Y} L${cx(target)} ${Y}`} />
-            <animate attributeName="opacity" values="1;1;0" keyTimes="0;0.8;1" dur="0.7s" fill="freeze" />
-          </circle>
+          <path
+            key={calls.length}
+            d={`M${cx(Math.max(target - 1, 0))} ${Y} L${cx(target)} ${Y}`}
+            pathLength={1}
+            className="glow-run"
+            style={{ animationDuration: '0.8s' }}
+          />
         )}
         {steps.map((s, i) => (
           <g

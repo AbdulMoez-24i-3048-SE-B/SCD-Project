@@ -230,3 +230,22 @@ def test_numbers_as_text_and_ids_as_one_string_are_accepted():
     out = main.validate_output('{"score": "3.5", "confidence": "0.7", "evidence_ids": "card_a#c0, card_b#c1", '
                                '"reason": "r"}', "demand_pain", {"card_a#c0", "card_b#c1"})
     assert out["score"] == 3.5 and out["confidence"] == 0.7 and out["evidence_ids"] == ["card_a#c0", "card_b#c1"]
+
+
+def test_every_item_marked_unrelated_abstains_without_retry():
+    unrelated = ('{"score": 0, "confidence": 0.8, "evidence_ids": [], "reason": "no evidence", '
+                 '"relevant": {"card_a#c0": false, "card_b#c1": false}}')
+    make([unrelated, unrelated])
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] is None
+    assert r["reason"].startswith("evidence unrelated")
+    assert main.counters["abstain_unrelated"] == 1
+    assert main.counters["invalid_local"] == 0
+
+
+def test_one_related_item_still_needs_a_real_score():
+    out = main.validate_output(
+        '{"score": 1, "confidence": 0.6, "evidence_ids": [], "relevant": {"card_a#c0": true, "card_b#c1": false}}',
+        "demand_pain", {"card_a#c0", "card_b#c1"})
+    assert out["score"] == 1
+    assert out["evidence_ids"] == ["card_a#c0"]

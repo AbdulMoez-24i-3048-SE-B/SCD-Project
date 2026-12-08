@@ -1,6 +1,21 @@
 import { useEffect, useState } from 'react';
+import Select from '../components/Select.jsx';
+import { SkCard, SkStrip } from '../components/Skeleton.jsx';
 import { api } from '../api.js';
 import { Donut, HBars, StatStrip } from '../components/viz.jsx';
+
+const EN_WORDS = new Set(['the', 'and', 'to', 'of', 'a', 'is', 'in', 'for', 'it', 'that', 'with', 'on', 'this', 'i', 'you', 'we', 'are', 'my', 'not', 'how', 'what', 'can', 'be', 'or', 'an']);
+
+// A rough check, good enough to decide whether to offer a translation:
+// mostly non-Latin letters, or Latin words with almost no common English ones.
+export function looksForeign(text) {
+  const letters = (text || '').match(/\p{L}/gu) || [];
+  if (letters.length < 12) return false;
+  const latin = letters.filter((c) => /[a-z]/i.test(c)).length / letters.length;
+  if (latin < 0.6) return true;
+  const words = (text.toLowerCase().match(/[a-z']+/g) || []);
+  return words.length >= 8 && words.filter((w) => EN_WORDS.has(w)).length / words.length < 0.06;
+}
 
 const SRC_CLS = { github: 'c-0', hackernews: 'c-1', producthunt: 'c-2' };
 const TREND_CLS = { rising: 'c-2', steady: 'c-0', saturated: 'c-1', falling: 'c-4' };
@@ -201,6 +216,16 @@ const WIRES = [
 
 // The hybrid search path. While a search runs the wires flow; when results
 // arrive a pulse travels each stage in order and the last node shows the count.
+function nodeText(k, label, state, count) {
+  if (k !== 'ev' || state !== 'done') return label;
+  return `${count} evidence id${count === 1 ? '' : 's'}`;
+}
+
+function pathState(busy, items) {
+  if (busy) return 'busy';
+  return items ? 'done' : 'idle';
+}
+
 function HybridPath({ state, count, run }) {
   return (
     <svg viewBox="0 0 800 96" className={`hybrid ${state}`} role="img" aria-label="query, keyword and vector search, fusion, rerank, evidence ids">
@@ -208,18 +233,53 @@ function HybridPath({ state, count, run }) {
         <path key={d} d={d} pathLength="1" className="hy-wire" style={{ animationDelay: `${delay}s` }} />
       ))}
       {state === 'done' && WIRES.map(([d, delay]) => (
-        <circle key={`${run}${d}`} r="4" className="pulse">
-          <animateMotion dur="0.35s" begin={`${delay}s`} fill="freeze" path={d} />
-          <animate attributeName="opacity" values="0;1;1;0" keyTimes="0;0.05;0.9;1" dur="0.35s" begin={`${delay}s`} fill="freeze" />
-        </circle>
+        <path key={`${run}${d}`} d={d} pathLength={1} className="glow-run v-info" style={{ animationDelay: `${delay}s`, animationDuration: '0.45s' }} />
       ))}
       {NODES.map(([k, label, x, y, w], i) => (
         <g key={k} className={`hy-node hy-${k}`} style={{ animationDelay: `${i * 0.18}s` }}>
           <rect x={x} y={y - 14} width={w} height="28" rx="14" />
-          <text x={x + w / 2} y={y + 4}>{k === 'ev' && state === 'done' ? `${count} evidence id${count === 1 ? '' : 's'}` : label}</text>
+          <text x={x + w / 2} y={y + 4}>{nodeText(k, label, state, count)}</text>
         </g>
       ))}
     </svg>
+  );
+}
+
+function Translatable({ text }) {
+  const [state, setState] = useState({ status: 'idle' });
+  const [showOriginal, setShowOriginal] = useState(false);
+  const foreign = looksForeign(text);
+
+  async function translate() {
+    setState({ status: 'busy' });
+    try {
+      const r = await api('/kb/translate', { method: 'POST', body: { text } });
+      setState({ status: 'done', ...r });
+      setShowOriginal(false);
+    } catch (e) {
+      setState({ status: 'error', message: e.message });
+    }
+  }
+
+  const translated = state.status === 'done' && !showOriginal;
+  return (
+    <div className="translatable">
+      <blockquote className={`quote${translated ? ' translated' : ''}`} key={translated ? 't' : 'o'}>
+        {translated ? state.translation : text}
+      </blockquote>
+      {foreign && state.status !== 'done' && (
+        <button type="button" className="secondary small-btn" onClick={translate} disabled={state.status === 'busy'}>
+          {state.status === 'busy' ? 'Translating…' : 'Translate to English'}
+        </button>
+      )}
+      {state.status === 'done' && (
+        <p className="muted small tr-note">
+          {showOriginal ? 'Original text.' : `Translated from ${state.language}.`}{' '}
+          <button type="button" className="link" onClick={() => setShowOriginal(!showOriginal)}>{showOriginal ? 'Show the translation' : 'Show the original'}</button>
+        </p>
+      )}
+      {state.status === 'error' && <p className="error small">{state.message}</p>}
+    </div>
   );
 }
 
@@ -255,15 +315,15 @@ function Search() {
       <div className="card-head"><h2>Search the knowledge base</h2><span className="muted">hybrid search, then rerank</span></div>
       <form className="row" onSubmit={run}>
         <input aria-label="Search query" placeholder="for example: flaky tests in CI" value={query} minLength={2} required onChange={(e) => setQuery(e.target.value)} />
-        <select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
+        <Select aria-label="Source" value={source} onChange={(e) => setSource(e.target.value)}>
           <option value="">All sources</option>
           <option value="github">GitHub</option>
           <option value="hackernews">Hacker News</option>
           <option value="producthunt">Product Hunt</option>
-        </select>
+        </Select>
         <button type="submit" disabled={busy}>Search</button>
       </form>
-      <HybridPath state={busy ? 'busy' : items ? 'done' : 'idle'} count={items ? items.length : 0} run={runs} />
+      <HybridPath state={pathState(busy, items)} count={items ? items.length : 0} run={runs} />
       {error && <p className="error" role="alert">{error}</p>}
       {items && (
         <div className="search-split">
@@ -279,7 +339,7 @@ function Search() {
                 >
                   <span className="res-rank">{n + 1}</span>
                   <span className="res-main">
-                    <strong>{it.name}</strong>
+                    <strong>{it.name}{looksForeign(`${it.name} ${it.quote}`) && <span className="lang-chip">not English</span>}</strong>
                     <span className="res-bar"><i style={{ width: `${Math.max(6, (it.score / top) * 100)}%` }} /></span>
                   </span>
                   <span className="res-score">{it.score}</span>
@@ -291,7 +351,7 @@ function Search() {
             <div className="res-detail" key={picked.evidence_id}>
               <p className="eyebrow">{picked.source}, {picked.kind}</p>
               <h3 className="insp-title"><a href={picked.url} target="_blank" rel="noreferrer">{picked.name}</a></h3>
-              <blockquote className="quote">{picked.quote}</blockquote>
+              <Translatable key={picked.evidence_id} text={picked.quote} />
               <dl className="kv2">
                 <div><dt>Evidence id</dt><dd><code>{picked.evidence_id}</code></dd></div>
                 <div><dt>Rerank score</dt><dd>{picked.score}</dd></div>
@@ -323,9 +383,14 @@ export default function Knowledge() {
         <p className="muted">The searchable memory of ideas and the source of every piece of evidence: sources, card counts, freshness, coverage, niches and retrieval.</p>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {stats && <Stats s={stats} />}
+      {stats ? <Stats s={stats} /> : !error && (
+        <div aria-label="Loading knowledge base">
+          <SkStrip n={5} />
+          <div className="bento four">{[0, 1, 2, 3].map((i) => <SkCard key={i} height={300} lines={i ? [40, 85, 70, 90, 60] : undefined} />)}</div>
+        </div>
+      )}
       <div className="bento kb-lower">
-        {niches && <Niches niches={niches} />}
+        {niches ? <Niches niches={niches} /> : !error && <SkCard className="span-6" height={400} />}
       </div>
       <Search />
     </main>

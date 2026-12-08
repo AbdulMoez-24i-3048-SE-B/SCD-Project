@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api.js';
 import LiveRun from '../components/LiveRun.jsx';
+import { SkVerdict } from '../components/Skeleton.jsx';
 import VerdictCard from '../components/VerdictCard.jsx';
 
 export default function Idea() {
@@ -75,7 +76,7 @@ export default function Idea() {
           }}
         />
       )}
-      {!current && !error && <div className="card skeleton" aria-label="Loading idea" />}
+      {!current && !error && <SkVerdict />}
       {current && current.verdict && (
         <>
           <blockquote className="pitch idea-text">{current.text}</blockquote>

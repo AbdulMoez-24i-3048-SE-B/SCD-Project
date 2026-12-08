@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import AiAnswer, { agentLabel } from './AiAnswer.jsx';
 import { StatStrip } from './viz.jsx';
 
 const money = (n) => `$${(n || 0).toFixed(5)}`;
@@ -91,12 +92,13 @@ const isLive = (r) => Boolean(r && r.status && !DONE.includes(r.status));
 
 // The trace of one run: a timeline of every record on the left, the record
 // you select on the right. Used on the trace page and in the trace drawer.
-export default function TraceView({ runId }) {
+export default function TraceView({ runId, embedded = false }) {
   const [trace, setTrace] = useState(null);
   const [run, setRun] = useState(null);
   const [error, setError] = useState(null);
   const [open, setOpen] = useState(null);
   const [kind, setKind] = useState('all');
+  const [view, setView] = useState('timeline');
 
   useEffect(() => {
     let stop = false;
@@ -124,15 +126,16 @@ export default function TraceView({ runId }) {
   }, [runId]);
 
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (!trace) return <div className="card skeleton" aria-label="Loading trace" />;
+  if (!trace) return <TraceSkeleton />;
 
   const s = trace.summary;
   const records = trace.records.filter((r) => kind === 'all' || r.kind === kind);
   const picked = open !== null ? trace.records.find((r) => r.step_id === open) : null;
   const live = isLive(run);
 
+  const answers = trace.records.filter((r) => r.kind === 'llm_call' || r.kind === 'decision');
   return (
-    <div className="trace-view">
+    <div className={`trace-view${embedded ? ' embedded' : ''}`}>
       <StatStrip
         items={[
           { label: 'Records', value: s.steps, testid: 'trace-steps' },
@@ -144,24 +147,53 @@ export default function TraceView({ runId }) {
       />
       <div className="tv-grid">
         <div className="tv-main">
-          <section className="card">
-            <div className="row between">
-              <h2>Timeline{live && <><span className="live-dot" aria-hidden="true" /><span className="sr-only">, updating</span></>}</h2>
-              <fieldset className="legend">
-                <legend className="sr-only">Filter by kind</legend>
-                {KINDS.map(([k, label]) => (
-                  <button key={k} type="button" className={`lg lg-${k}${kind === k ? ' on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(kind === k ? 'all' : k)}>
-                    <i />{label}
-                  </button>
-                ))}
-              </fieldset>
+          <div className="seg tv-tabs" role="tablist" aria-label="trace view">
+            <button type="button" role="tab" aria-selected={view === 'timeline'} className={view === 'timeline' ? 'on' : ''} onClick={() => setView('timeline')}>Timeline</button>
+            <button type="button" role="tab" aria-selected={view === 'answers'} className={view === 'answers' ? 'on' : ''} onClick={() => setView('answers')}>
+              AI answers ({trace.records.filter((r) => r.kind === 'llm_call').length})
+            </button>
+            {live && <span className="tv-live"><span className="live-dot" aria-hidden="true" />updating</span>}
+          </div>
+          {view === 'timeline' ? (
+            <div className="tab-panel" key="timeline">
+              <section className="card">
+                <div className="row between">
+                  <h2>Timeline</h2>
+                  <fieldset className="legend">
+                    <legend className="sr-only">Filter by kind</legend>
+                    {KINDS.map(([k, label]) => (
+                      <button key={k} type="button" className={`lg lg-${k}${kind === k ? ' on' : ''}`} aria-pressed={kind === k} onClick={() => setKind(kind === k ? 'all' : k)}>
+                        <i />{label}
+                      </button>
+                    ))}
+                  </fieldset>
+                </div>
+                <Waterfall records={records} open={open} onOpen={(id) => setOpen(open === id ? null : id)} />
+              </section>
+              <section className="card">
+                <h2>By agent</h2>
+                <AgentBars byAgent={s.by_agent} />
+              </section>
             </div>
-            <Waterfall records={records} open={open} onOpen={(id) => setOpen(open === id ? null : id)} />
-          </section>
-          <section className="card">
-            <h2>By agent</h2>
-            <AgentBars byAgent={s.by_agent} />
-          </section>
+          ) : (
+            <div className="tab-panel" key="answers">
+              <ol className="convo" data-testid="ai-answers">
+                {answers.length === 0 && <li className="muted">No model calls in this run yet.</li>}
+                {answers.map((r) => (
+                  <li key={`${r.step_id}-${r.ts}`} className={`cv cv-${r.kind}${open === r.step_id ? ' on' : ''}`}>
+                    {r.kind === 'decision' ? (
+                      <p className="cv-note"><span>{agentLabel(r.agent)}</span>{r.output}</p>
+                    ) : (
+                      <button type="button" className="cv-msg" onClick={() => setOpen(r.step_id)} aria-pressed={open === r.step_id}>
+                        <span className="cv-who"><b>{agentLabel(r.agent)}</b><span className="muted">{r.model || 'model'}, step {r.step_id}</span></span>
+                        <AiAnswer record={r} compact />
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
         <aside className="inspector" aria-label="record detail">
           {picked ? (
@@ -177,16 +209,37 @@ export default function TraceView({ runId }) {
                 {picked.cache_hit && <div><dt>Cache</dt><dd>hit</dd></div>}
               </dl>
               {picked.error && <p className="error">error: {picked.error}</p>}
+              {picked.kind === 'llm_call' && (
+                <>
+                  <p className="kv-h">What the model answered</p>
+                  <AiAnswer record={picked} />
+                </>
+              )}
               <p className="kv-h">Input</p><pre>{picked.input || '-'}</pre>
               <p className="kv-h">Output</p><pre>{picked.output || '-'}</pre>
             </div>
           ) : (
             <div className="insp-empty">
               <svg viewBox="0 0 120 60" aria-hidden="true"><rect x="8" y="10" width="44" height="8" rx="4" /><rect x="30" y="26" width="70" height="8" rx="4" className="hl" /><rect x="58" y="42" width="30" height="8" rx="4" /></svg>
-              <p>Select a bar in the timeline to read its full input and output here.</p>
+              <p>Select a bar in the timeline, or an answer, to read its full input and output here.</p>
             </div>
           )}
         </aside>
+      </div>
+    </div>
+  );
+}
+
+function TraceSkeleton() {
+  return (
+    <div className="trace-view" aria-label="Loading trace">
+      <div className="statstrip">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="stat2 sk-block" style={{ height: 66 }} />)}</div>
+      <div className="tv-grid">
+        <div className="tv-main">
+          <div className="sk-block" style={{ height: 36, width: 240, borderRadius: 999 }} />
+          <div className="card sk-card">{[90, 70, 82, 55, 64, 40].map((w, i) => <div key={i} className="sk-line" style={{ width: `${w}%`, marginLeft: `${i * 4}%` }} />)}</div>
+        </div>
+        <div className="inspector sk-card"><div className="sk-line" style={{ width: '40%' }} /><div className="sk-line" style={{ width: '80%' }} /><div className="sk-block" style={{ height: 160 }} /></div>
       </div>
     </div>
   );

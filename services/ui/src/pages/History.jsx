@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import Select from '../components/Select.jsx';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
+import { SkCard, SkTable } from '../components/Skeleton.jsx';
 import { DIMS, Donut, SHORT, VERDICT_TEXT, useMounted } from '../components/viz.jsx';
 
 const VORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
@@ -101,7 +103,6 @@ export default function History() {
   const [filter, setFilter] = useState('all');
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [comparing, setComparing] = useState(false);
   const [cmpError, setCmpError] = useState(null);
   const pickKey = pick.join(',');
 
@@ -115,31 +116,21 @@ export default function History() {
   }, []);
 
   const shown = (ideas || []).filter((i) => FILTERS[filter].keep(i.latest_verdict));
-  const insufficient = (ideas || []).filter((i) => i.latest_verdict === 'INSUFFICIENT_EVIDENCE').map((i) => i.idea_id);
   const allShownPicked = shown.length > 0 && shown.every((i) => pick.includes(i.idea_id));
 
   function toggle(id) {
-    setCmp(null);
     setConfirming(false);
     setPick((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   }
 
   function toggleShown() {
-    setCmp(null);
     setConfirming(false);
     const ids = shown.map((i) => i.idea_id);
     setPick((p) => (allShownPicked ? p.filter((x) => !ids.includes(x)) : [...new Set([...p, ...ids])]));
   }
 
-  function pickInsufficient() {
-    setCmp(null);
-    setConfirming(false);
-    setPick(insufficient);
-  }
-
   function changeFilter(value) {
     setFilter(value);
-    setCmp(null);
     setConfirming(false);
     setPick((p) => p.filter((id) => (ideas || []).some((i) => i.idea_id === id && FILTERS[value].keep(i.latest_verdict))));
   }
@@ -162,15 +153,12 @@ export default function History() {
 
   async function compare() {
     const [a, b] = pick;
-    setComparing(true);
     setCmpError(null);
     try {
       const r = await api(`/compare?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`);
       setCmp({ ...r, pair: [a, b] });
     } catch (e) {
       setCmpError(`Could not compare: ${e.message}`);
-    } finally {
-      setComparing(false);
     }
   }
 
@@ -185,7 +173,12 @@ export default function History() {
         <p className="muted">Every idea you checked or discovered, with its latest verdict. Select one to preview it, two to compare them, or several to delete them.</p>
       </header>
       {error && <p className="error" role="alert">{error}</p>}
-      {ideas === null && !error && <div className="card skeleton" aria-label="Loading history" />}
+      {ideas === null && !error && (
+        <div className="workspace" aria-label="Loading history">
+          <div className="ws-main"><SkCard height={120} /><SkTable rows={7} /></div>
+          <SkCard height={360} lines={[40, 70, 55]} />
+        </div>
+      )}
       {ideas !== null && ideas.length === 0 && (
         <div className="empty">
           <Icon name="history" size={28} />
@@ -199,12 +192,12 @@ export default function History() {
             <div className="toolbar history-tools">
               <label className="inline filter">
                 <span className="muted">Show</span>
-                <select aria-label="Filter by verdict" value={filter} onChange={(e) => changeFilter(e.target.value)}>
+                <Select aria-label="Filter by verdict" value={filter} onChange={(e) => changeFilter(e.target.value)}>
                   {Object.entries(FILTERS).map(([k, f]) => <option key={k} value={k}>{f.label}</option>)}
-                </select>
+                </Select>
               </label>
-              <button type="button" className="secondary" disabled={insufficient.length === 0} onClick={pickInsufficient}>
-                Select all insufficient evidence ({insufficient.length})
+              <button type="button" className="secondary" disabled={shown.length === 0} onClick={toggleShown} aria-pressed={allShownPicked}>
+                {allShownPicked ? 'Unselect all' : 'Select all'}
               </button>
             </div>
             <div className="card table-wrap">
@@ -240,35 +233,15 @@ export default function History() {
                 </tbody>
               </table>
             </div>
-            <div className="toolbar">
-              <span className="muted" data-testid="picked">{pick.length} selected</span>
-              {confirming ? (
-                <>
-                  <span>Delete {pick.length} idea{pick.length === 1 ? '' : 's'} and all their versions and verdicts? This cannot be undone.</span>
-                  <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={deleting}>Cancel</button>
-                  <button type="button" className="danger" onClick={removePicked} disabled={deleting}>
-                    {deleting ? 'Deleting...' : `Yes, delete ${pick.length}`}
-                  </button>
-                </>
-              ) : (
-                <button type="button" className="secondary" disabled={pick.length === 0} onClick={() => setConfirming(true)}>
-                  Delete selected
-                </button>
-              )}
-              {!confirming && (
-                <button type="button" disabled={pick.length !== 2} aria-busy={comparing} onClick={compare}>
-                  Compare the two selected ideas
-                </button>
-              )}
-            </div>
           </div>
+          <div className="insp-col">
           <aside className="inspector" aria-label="selection">
             {pick.length === 0 && <Overview ideas={ideas} />}
             {pick.length === 1 && byId[pick[0]] && <Preview idea={byId[pick[0]]} />}
             {pick.length === 2 && (
               <>
                 {cmpError && <p className="error" role="alert">{cmpError}</p>}
-                {!showCmp && !cmpError && <div className="skeleton tall" aria-label="Comparing" />}
+                {!showCmp && !cmpError && <div className="sk-card" aria-label="Comparing"><div className="sk-line" style={{ width: '30%' }} /><div className="sk-block sk-round" style={{ width: 240, height: 240 }} /><div className="sk-line" style={{ width: '70%' }} /></div>}
                 {showCmp && <Comparison cmp={cmp} pick={pick} />}
               </>
             )}
@@ -279,6 +252,26 @@ export default function History() {
               </div>
             )}
           </aside>
+          {pick.length > 0 && (
+            <div className={`delete-bar card${confirming ? ' confirming' : ''}`} key={confirming ? 'c' : 'd'}>
+              {confirming ? (
+                <>
+                  <p>Delete {pick.length} idea{pick.length === 1 ? '' : 's'} and all their versions and verdicts? This cannot be undone.</p>
+                  <div className="row">
+                    <button type="button" className="secondary" onClick={() => setConfirming(false)} disabled={deleting}>Cancel</button>
+                    <button type="button" className="danger" onClick={removePicked} disabled={deleting}>
+                      {deleting ? 'Deleting...' : `Yes, delete ${pick.length}`}
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <button type="button" className="danger-outline" onClick={() => setConfirming(true)}>
+                  Delete selected ({pick.length})
+                </button>
+              )}
+            </div>
+          )}
+          </div>
         </div>
       )}
     </main>

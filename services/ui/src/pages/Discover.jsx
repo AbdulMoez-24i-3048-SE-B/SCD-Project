@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
+import { loadRun, saveRun } from '../activeRun.js';
 import Icon from '../components/Icon.jsx';
 import LiveRun from '../components/LiveRun.jsx';
 import WorkflowSteps from '../components/WorkflowSteps.jsx';
@@ -57,9 +58,10 @@ function Funnel({ result }) {
 }
 
 export default function Discover() {
-  const [niche, setNiche] = useState('');
-  const [runId, setRunId] = useState(null);
-  const [result, setResult] = useState(null);
+  const resumed = loadRun('discover');
+  const [niche, setNiche] = useState(resumed ? resumed.niche : '');
+  const [runId, setRunId] = useState(resumed ? resumed.runId : null);
+  const [result, setResult] = useState(resumed ? resumed.result : null);
   const [error, setError] = useState(null);
   const [sel, setSel] = useState(0);
 
@@ -69,6 +71,7 @@ export default function Discover() {
     setResult(null);
     try {
       const r = await api('/discover', { method: 'POST', body: { niche: niche || null, max_ideas: 5 } });
+      saveRun('discover', { runId: r.run_id, niche, result: null });
       setRunId(r.run_id);
     } catch (err) {
       setError(err.message);
@@ -79,8 +82,12 @@ export default function Discover() {
     if (ev.status === 'done') {
       setResult(ev.result);
       setSel(0);
+      // Keep the results so coming back to this page shows them again
+      saveRun('discover', { runId: null, niche, result: ev.result });
+    } else {
+      setError(ev.error || `Run ${ev.status}`);
+      saveRun('discover', null);
     }
-    else setError(ev.error || `Run ${ev.status}`);
     setRunId(null);
   }
 

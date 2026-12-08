@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import TraceView from './TraceView.jsx';
 
 const OpenTrace = createContext(null);
+const CLOSE_MS = 260;
 
 // Lets any screen open a run's trace in a panel over the current page, so the
 // user keeps their place (and their login, which lives in this tab only).
@@ -11,7 +11,7 @@ export function TraceProvider({ children }) {
   return (
     <OpenTrace.Provider value={setRunId}>
       {children}
-      {runId && <Drawer runId={runId} onClose={() => setRunId(null)} />}
+      {runId && <Drawer runId={runId} onClosed={() => setRunId(null)} />}
     </OpenTrace.Provider>
   );
 }
@@ -26,27 +26,39 @@ export function TraceLink({ runId, children = 'Open the trace', className = '' }
   );
 }
 
-function Drawer({ runId, onClose }) {
-  const close = useRef(null);
-  const before = useRef(typeof document !== 'undefined' ? document.activeElement : null);
+// A tab opened with window.open gets a copy of this tab's session storage,
+// which holds the login, so the trace page opens without asking to sign in.
+function openInNewTab(path) {
+  window.open(path, '_blank');
+}
+
+function Drawer({ runId, onClosed }) {
+  const [closing, setClosing] = useState(false);
+  const closeBtn = useRef(null);
+  const before = useRef(typeof document === 'undefined' ? null : document.activeElement);
+
+  const close = useCallback(() => {
+    setClosing(true);
+    setTimeout(onClosed, CLOSE_MS);
+  }, [onClosed]);
 
   useEffect(() => {
     const was = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    close.current && close.current.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    closeBtn.current?.focus();
+    const onKey = (e) => e.key === 'Escape' && close();
     window.addEventListener('keydown', onKey);
     const back = before.current;
     return () => {
       document.body.style.overflow = was;
       window.removeEventListener('keydown', onKey);
-      back && back.focus && back.focus();
+      back?.focus?.();
     };
-  }, [onClose]);
+  }, [close]);
 
   return (
-    <div className="drawer-layer">
-      <button type="button" className="drawer-scrim" onClick={onClose} aria-label="Close the trace" tabIndex={-1} />
+    <div className={`drawer-layer${closing ? ' closing' : ''}`}>
+      <button type="button" className="drawer-scrim" onClick={close} aria-label="Close the trace" tabIndex={-1} />
       <section className="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
         <header className="drawer-head">
           <div>
@@ -54,14 +66,14 @@ function Drawer({ runId, onClose }) {
             <h2 id="drawer-title">Run <code>{runId}</code></h2>
           </div>
           <div className="row">
-            <Link to={`/runs/${runId}/trace`} className="small-link" onClick={onClose}>Open as a page</Link>
-            <button type="button" className="ghost icon-btn" ref={close} onClick={onClose} aria-label="Close the trace">
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
+            <button type="button" className="secondary small-btn" onClick={() => openInNewTab(`/runs/${runId}/trace`)}>Open in a new tab</button>
+            <button type="button" className="x-btn" ref={closeBtn} onClick={close} aria-label="Close the trace">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" /></svg>
             </button>
           </div>
         </header>
         <div className="drawer-body">
-          <TraceView runId={runId} />
+          <TraceView runId={runId} embedded />
         </div>
       </section>
     </div>

@@ -91,6 +91,19 @@ function StepDetail({ k, card }) {
   const r = v.rules || {};
   const t = v.thresholds;
   const index = card.evidence_index || {};
+  if (k === 'deep') {
+    return (
+      <div>
+        <h3>Deep search</h3>
+        <p>
+          {card.deep_searched
+            ? 'This run searched the sources live once, because the knowledge base was thin for this idea. Any new cards went into the knowledge base before the evidence was retrieved and scored.'
+            : 'Not needed in this run: the knowledge base already had enough evidence.'}
+        </p>
+        <p className="muted small">The Validate workflow runs it at most once, either before scoring when the evidence gate would fail, or after a verdict that left dimensions unscored. Figure 4 then decides on the new evidence.</p>
+      </div>
+    );
+  }
   if (k === 'evidence') {
     const bySource = {};
     Object.values(index).forEach((e) => { (bySource[e.source] = bySource[e.source] || new Set()).add(e.name); });
@@ -310,7 +323,7 @@ export default function VerdictCard({ card, onChallenge, onWhatIf, busy }) {
               <button key={k} type="button" className={`tab ${sel === k ? 'on' : ''}`} onClick={() => setSel(k)}>{label}</button>
             ))}
           </div>
-          {panel}
+          <div className="panel-swap" key={sel}>{panel}</div>
           </div>
         </aside>
       </div>

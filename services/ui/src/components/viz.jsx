@@ -209,36 +209,48 @@ export function Meter({ value, max = 1, mark, className = '' }) {
   );
 }
 
-// Ring split into coloured arcs, one per part; the total sits in the middle.
+const atTurn = (c, r, f) => {
+  const a = f * 2 * Math.PI - Math.PI / 2;
+  return [c + r * Math.cos(a), c + r * Math.sin(a)];
+};
+
+// An arc from fraction f0 to f1 of the full turn, starting at 12 o'clock
+function arcPath(c, r, f0, f1) {
+  if (f1 - f0 >= 0.9999) return `M${c} ${c - r} A${r} ${r} 0 1 1 ${c - 0.01} ${c - r}`;
+  const [x0, y0] = atTurn(c, r, f0);
+  const [x1, y1] = atTurn(c, r, f1);
+  return `M${x0} ${y0} A${r} ${r} 0 ${f1 - f0 > 0.5 ? 1 : 0} 1 ${x1} ${y1}`;
+}
+
+// Ring split into exact arcs, one per part; thin dividers are drawn on top so
+// no slice is shortened. Each arc draws in after the one before it.
 export function Donut({ parts, size = 170, label }) {
-  const on = useMounted();
   const total = parts.reduce((a, p) => a + p.value, 0);
+  const c = size / 2;
   const r = size / 2 - 14;
-  const c = 2 * Math.PI * r;
+  const shown = parts.filter((p) => p.value > 0);
   let at = 0;
+  const arcs = shown.map((p) => {
+    const f0 = at / total;
+    at += p.value;
+    return { ...p, f0, f1: at / total };
+  });
   return (
     <figure className="donut">
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={parts.map((p) => `${p.label}: ${p.value}`).join(', ')}>
-        <circle cx={size / 2} cy={size / 2} r={r} className="d-track" />
-        {total > 0 && parts.map((p) => {
-          const len = (p.value / total) * c;
-          const el = (
-            <circle
-              key={p.label}
-              cx={size / 2}
-              cy={size / 2}
-              r={r}
-              className={`d-arc ${p.cls || ''}`}
-              strokeDasharray={`${on ? Math.max(len - 2, 0) : 0} ${c}`}
-              strokeDashoffset={-at}
-              transform={`rotate(-90 ${size / 2} ${size / 2})`}
-            />
-          );
-          at += len;
-          return el;
+        <circle cx={c} cy={c} r={r} className="d-track" />
+        {total > 0 && arcs.map((a, i) => (
+          <path key={a.label} d={arcPath(c, r, a.f0, a.f1)} pathLength={1} className={`d-arc ${a.cls || ''}`} style={{ animationDelay: `${0.1 + a.f0 * 0.7}s`, animationDuration: `${Math.max(0.2, (a.f1 - a.f0) * 0.8)}s` }}>
+            <title>{`${a.label}: ${a.value} of ${total} (${Math.round(((a.f1 - a.f0) * 1000)) / 10}%)`}</title>
+          </path>
+        ))}
+        {arcs.length > 1 && arcs.map((a) => {
+          const [x0, y0] = atTurn(c, r - 9, a.f0);
+          const [x1, y1] = atTurn(c, r + 9, a.f0);
+          return <line key={`d${a.label}`} x1={x0} y1={y0} x2={x1} y2={y1} className="d-divider" />;
         })}
-        <text x={size / 2} y={size / 2 + 2} className="d-total">{total}</text>
-        <text x={size / 2} y={size / 2 + 22} className="d-label">{label}</text>
+        <text x={c} y={c + 2} className="d-total"><CountUp value={total} /></text>
+        <text x={c} y={c + 22} className="d-label">{label}</text>
       </svg>
       <figcaption className="d-legend">
         {parts.map((p) => (
@@ -254,13 +266,12 @@ export function Ring({ value, label, size = 112, good = true }) {
   const on = useMounted();
   const v = Math.max(0, Math.min(1, value || 0));
   const r = size / 2 - 10;
-  const c = 2 * Math.PI * r;
   return (
     <figure className={`ring ${good ? 'r-good' : 'r-bad'}`}>
       <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
         <circle cx={size / 2} cy={size / 2} r={r} className="d-track" />
-        <circle cx={size / 2} cy={size / 2} r={r} className="ring-arc" strokeDasharray={`${on ? v * c : 0} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
-        <text x={size / 2} y={size / 2 + 6} className="ring-val">{Math.round(v * 1000) / 10}%</text>
+        {v > 0 && <path d={arcPath(size / 2, r, 0, v)} pathLength={1} className="ring-arc" style={{ strokeDasharray: `${on ? 1 : 0} 1` }} />}
+        <text x={size / 2} y={size / 2 + 6} className="ring-val"><CountUp value={v * 100} format={(x) => `${Math.round(x * 10) / 10}%`} /></text>
       </svg>
       <figcaption>{label}</figcaption>
     </figure>

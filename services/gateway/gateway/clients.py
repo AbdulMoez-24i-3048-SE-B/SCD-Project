@@ -22,8 +22,8 @@ def _client(base: str) -> httpx.AsyncClient:
 
 
 async def call(service: str, method: str, path: str, **kw: Any) -> Any:
-    base = {"profile": settings.profile_url, "kb": settings.kb_url,
-            "agentops": settings.agentops_url}.get(service, settings.orchestrator_url)
+    base = {"profile": settings.profile_url, "kb": settings.kb_url, "agentops": settings.agentops_url,
+            "tools": settings.tools_url}.get(service, settings.orchestrator_url)
     async with _client(base) as c:
         try:
             r = await c.request(method, path, **kw)

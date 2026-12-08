@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { api, streamRun } from '../api.js';
+import AiAnswer, { agentLabel } from './AiAnswer.jsx';
 import { TraceLink } from './TraceDrawer.jsx';
 import { CountUp } from './viz.jsx';
 import WorkflowSteps, { WORKFLOWS } from './WorkflowSteps.jsx';
@@ -60,7 +61,7 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   const [answers, setAnswers] = useState({});
   const [spend, setSpend] = useState({ cost_usd: 0, tokens: 0, steps: 0 });
   const [error, setError] = useState(null);
-  const [started] = useState(() => Date.now());
+  const [mounted] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [ended, setEnded] = useState(null);
   const [focus, setFocus] = useState(null);
@@ -74,7 +75,7 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
     stream(
       runId,
       (raw) => {
-        const ev = { ...raw, _t: Date.now() };
+        const ev = { ...raw, _t: raw.ts ? raw.ts * 1000 : Date.now() };
         setEvents((list) => [...list, ev]);
         if (ev.type === 'spend') setSpend({ cost_usd: ev.cost_usd, tokens: ev.tokens, steps: ev.steps });
         if (ev.type === 'question') setQuestion(ev.questions);
@@ -105,7 +106,9 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   const seen = events.filter((e) => e.type === 'step').map((e) => e.agent);
   const rounds = seen.filter((a) => a === 'ideate').length;
   const cacheHit = events.find((e) => e.type === 'cache' && e.hit);
+  const cachedScorers = events.filter((e) => e.type === 'cache' && e.hit && (e.what || '').startsWith('scorers ')).flatMap((e) => e.what.slice(8).split(','));
   const finished = Boolean(ended);
+  const started = events.length ? events[0]._t : mounted;
 
   function pickStep(i) {
     const hit = [...entries].reverse().find((en) => en.idx === i);
@@ -127,6 +130,7 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
   }
 
   return (
+    <div className="live-grid">
     <section className={`card live${finished ? ' finished' : ''}`} aria-label="live run">
       <div className="live-head">
         <span className="pulse" aria-hidden="true" />
@@ -154,6 +158,7 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
         rounds={rounds}
         picked={focus !== null && entries[focus] ? entries[focus].idx : null}
         onPick={pickStep}
+        cachedScorers={cachedScorers}
       />
       {cacheHit && (
         <p className="chip cache" data-testid="cache-hit">
@@ -197,7 +202,7 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
         </div>
         {entries.length === 0 && <p className="muted small act-wait">Waiting for the first step…</p>}
         <ol className="stack" data-testid="activity">
-          {[...entries].reverse().map((en) => {
+          {entries.map((en) => {
             const s = steps[en.idx];
             const next = entries[en.key + 1];
             const running = !next && !finished;
@@ -236,5 +241,60 @@ export default function LiveRun({ runId, onDone, kind = 'validate', stream = str
       </div>
       {error && <p className="error">{error}</p>}
     </section>
+    <LivePanel runId={runId} finished={finished} step={current ? current.agent : null} />
+    </div>
+  );
+}
+
+// What the models are saying while the run is going, read from the run's trace.
+// Newest first; orchestrator decisions sit between the answers as short notes.
+function LivePanel({ runId, finished, step }) {
+  const [records, setRecords] = useState(null);
+
+  useEffect(() => {
+    let stop = false;
+    let timer;
+    async function load() {
+      try {
+        const t = await api(`/runs/${runId}/trace`);
+        if (!stop) setRecords(t.records.filter((r) => r.kind === 'llm_call' || r.kind === 'decision'));
+      } catch {
+        if (!stop) setRecords((r) => r || []);
+      }
+      if (!stop && !finished) timer = setTimeout(() => { void load(); }, 2500);
+    }
+    void load();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [runId, finished]);
+
+  const answers = (records || []).filter((r) => r.kind === 'llm_call').length;
+  return (
+    <aside className="inspector live-panel" aria-label="what the agents are saying">
+      <p className="eyebrow">Now</p>
+      <h3 className="insp-title now-step" key={step || 'start'}>{step ? (NOTE[step] || agentLabel(step)) : 'Starting the run'}</h3>
+      <div className="lp-head">
+        <h3>What the agents are saying</h3>
+        <span className="muted small">{answers} answer{answers === 1 ? '' : 's'}</span>
+      </div>
+      {records === null && <div className="sk-card">{[80, 60, 90].map((w) => <div key={w} className="sk-line" style={{ width: `${w}%` }} />)}</div>}
+      {records !== null && records.length === 0 && <p className="muted small">No model has answered yet. Answers appear here as each agent replies.</p>}
+      <ol className="convo lp-feed" data-testid="live-answers">
+        {[...(records || [])].reverse().slice(0, 40).map((r) => (
+          <li key={`${r.step_id}-${r.ts}`} className={`cv cv-${r.kind}`}>
+            {r.kind === 'decision' ? (
+              <p className="cv-note"><span>{agentLabel(r.agent)}</span>{r.output}</p>
+            ) : (
+              <div className="cv-msg static">
+                <span className="cv-who"><b>{agentLabel(r.agent)}</b><span className="muted">{r.model || 'model'}</span></span>
+                <AiAnswer record={r} compact />
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+    </aside>
   );
 }

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
+import Select from '../components/Select.jsx';
 import { api } from '../api.js';
+import { SkCard } from '../components/Skeleton.jsx';
 import { CountUp } from '../components/viz.jsx';
 
 const split = (s) => s.split(',').map((x) => x.trim()).filter(Boolean);
@@ -89,7 +91,7 @@ export default function Profile() {
   if (!p) {
     return (
       <main className="wide">
-        {error ? <p className="error" role="alert">{error}</p> : <div className="card skeleton" aria-label="Loading profile" />}
+        {error ? <p className="error" role="alert">{error}</p> : <div className="workspace" aria-label="Loading profile"><SkCard height={520} lines={[30, 90, 30, 90, 30, 60, 30, 60]} /><SkCard height={420} lines={[40, 60, 90, 90, 50]} /></div>}
       </main>
     );
   }
@@ -121,21 +123,21 @@ export default function Profile() {
         <fieldset>
           <legend>Setup</legend>
           <div className="grid2">
-            <label>
+            <label htmlFor="profile-compute">
               <span>Compute</span>
-              <select value={p.compute} onChange={set('compute')}>
+              <Select id="profile-compute" value={p.compute} onChange={set('compute')}>
                 <option value="laptop">Laptop</option>
                 <option value="free_gpu">Free GPU (Colab/Kaggle)</option>
                 <option value="paid">Paid cloud</option>
-              </select>
+              </Select>
             </label>
-            <label>
+            <label htmlFor="profile-goal">
               <span>Goal</span>
-              <select value={p.goal} onChange={set('goal')}>
+              <Select id="profile-goal" value={p.goal} onChange={set('goal')}>
                 <option value="startup">Startup</option>
                 <option value="portfolio">Portfolio</option>
                 <option value="course_project">Course project</option>
-              </select>
+              </Select>
             </label>
           </div>
         </fieldset>

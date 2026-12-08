@@ -243,6 +243,36 @@ async def ops_registry(user: str = Depends(current_user)):
     return await call("agentops", "GET", "/registry")
 
 
+class ActiveKeyIn(BaseModel):
+    group: str = Field(pattern="^(llm|gemini|github|producthunt)$")
+    slot: int = Field(ge=1, le=5)
+
+
+class ModelIn(BaseModel):
+    model: str = Field(min_length=1, max_length=120, pattern=r"^[\w./:-]+$")
+
+
+# API keys: the tools layer holds them; these routes only pass names, usage and choices
+@app.get("/ops/keys")
+async def ops_keys(user: str = Depends(current_user)):
+    return await call("tools", "GET", "/keys")
+
+
+@app.post("/ops/keys/active")
+async def ops_key_active(body: ActiveKeyIn, user: str = Depends(current_user)):
+    return await call("tools", "POST", "/keys/active", json=body.model_dump())
+
+
+@app.post("/ops/keys/model")
+async def ops_key_model(body: ModelIn, user: str = Depends(current_user)):
+    return await call("tools", "POST", "/keys/model", json=body.model_dump())
+
+
+@app.get("/ops/keys/models")
+async def ops_key_models(user: str = Depends(current_user)):
+    return await call("tools", "GET", "/keys/models")
+
+
 @app.get("/ops/evals")
 async def ops_evals(user: str = Depends(current_user)):
     return await call("agentops", "GET", "/evals")
@@ -262,6 +292,15 @@ class KbSearchIn(BaseModel):
     query: str = Field(min_length=2, max_length=400)
     k: int = Field(default=8, ge=1, le=20)
     sources: list[str] | None = None
+
+
+class TranslateIn(BaseModel):
+    text: str = Field(min_length=1, max_length=4000)
+
+
+@app.post("/kb/translate")
+async def kb_translate(body: TranslateIn, user: str = Depends(current_user)):
+    return await call("kb", "POST", "/translate", json=body.model_dump())
 
 
 @app.post("/kb/search")
