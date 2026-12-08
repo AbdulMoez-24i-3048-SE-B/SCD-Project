@@ -171,4 +171,25 @@ def test_scorer_allows_room_for_reasoning_tokens(monkeypatch):
     seen = make_openai_hosted(
         monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
     client.post("/score", json=BODY)
-    assert seen["payload"]["max_completion_tokens"] == 2000
+    assert seen["payload"]["max_completion_tokens"] == 1200
+
+
+def test_null_score_with_evidence_is_retried_then_falls_back():
+    null = '{"score": null, "confidence": 0, "evidence_ids": [], "reason": "no evidence"}'
+    make([null, null])
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] == 3 and main.counters["null_with_evidence"] == 2 and main.counters["fallbacks"] == 1
+
+
+def test_null_on_every_attempt_abstains_with_the_model_reason():
+    null = '{"score": null, "confidence": 0, "evidence_ids": [], "reason": "evidence is about something else"}'
+    make([null, null], hosted_reply=null)
+    r = client.post("/score", json=BODY).json()
+    assert r["score"] is None and "evidence is about something else" in r["reason"]
+
+
+def test_hosted_prompt_asks_for_every_supporting_id(monkeypatch):
+    seen = make_openai_hosted(
+        monkeypatch, '{"score": 3, "confidence": 0.6, "evidence_ids": ["card_a#c0"], "reason": "r"}')
+    client.post("/score", json=BODY)
+    assert "Cite every EVIDENCE id that supports the score" in seen["payload"]["messages"][1]["content"]

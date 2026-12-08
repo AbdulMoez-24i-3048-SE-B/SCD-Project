@@ -84,14 +84,21 @@ async def score(body: ScoreIn) -> DimensionScore:
     system, user = scorer_messages(body.dimension, body.idea, body.evidence, body.features, body.profile)
     attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else [("hosted", "hosted")]
     attempts.append(("hosted", "hosted"))
-    last_error = ""
+    last_error = null_reason = ""
     for i, (backend, label) in enumerate(attempts):
-        prompt = user if not last_error else (f"{user}\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
-                                              "Cite evidence ids exactly as written in EVIDENCE.")
+        prompt = user if backend == "local" else f"{user}\nCite every EVIDENCE id that supports the score."
+        if last_error:
+            prompt += (f"\nYOUR PREVIOUS ANSWER WAS REJECTED: {last_error}. "
+                       "Cite evidence ids exactly as written in EVIDENCE.")
         try:
             res = await client.complete(system, prompt, backend=backend, run_id=body.run_id,
-                                        max_tokens=2000 if backend == "hosted" else 800)
+                                        max_tokens=1200 if backend == "hosted" else 800)
             out = validate_output(res.text, body.dimension, allowed)
+            if out["score"] is None:
+                counters["null_with_evidence"] += 1
+                null_reason = out["reason"]
+                raise InvalidOutput("score was null although EVIDENCE has items; a null score is only for "
+                                    "evidence unrelated to the idea, and low anchors including 0 are valid scores")
         except (LLMError, InvalidOutput) as exc:
             last_error = str(exc)
             counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
@@ -107,8 +114,8 @@ async def score(body: ScoreIn) -> DimensionScore:
                    error="fallback to hosted model" if backend == "hosted" and USE_LOCAL else None)
         return DimensionScore(**base, **out, model=label if backend == "local" else res.model)
     counters["abstain_all_failed"] += 1
-    return DimensionScore(**base, score=None, confidence=0.0, reason=f"all models failed: {last_error}",
-                          model="none")
+    reason = f"model abstained: {null_reason}" if null_reason else f"all models failed: {last_error}"
+    return DimensionScore(**base, score=None, confidence=0.0, reason=reason[:600], model="none")
 
 
 @app.post("/score", response_model=DimensionScore)
