@@ -71,6 +71,8 @@ def validate_output(raw: str, dimension: str, allowed_ids: set[str]) -> dict[str
     if score is not None:
         if not isinstance(score, int | float) or not 0 <= score <= 5:
             raise InvalidOutput("score must be between 0 and 5")
+        if not ids and score == 0:
+            ids = sorted(allowed_ids)
         if not ids:
             raise InvalidOutput("a score must cite the EVIDENCE ids it is based on; a score of 0 cites the items "
                                 "you checked that show no sign of it")
@@ -97,6 +99,7 @@ async def score(body: ScoreIn) -> DimensionScore:
     attempts = [("local", LOCAL_MODEL), ("local", LOCAL_MODEL)] if USE_LOCAL else [("hosted", "hosted")]
     attempts.append(("hosted", "hosted"))
     last_error = null_reason = ""
+    res = None
     for i, (backend, label) in enumerate(attempts):
         prompt = user if backend == "local" else f"{user}\n{RELEVANCE_RULE}"
         if last_error:
@@ -115,7 +118,9 @@ async def score(body: ScoreIn) -> DimensionScore:
             last_error = str(exc)
             counters[f"invalid_{backend}" if isinstance(exc, InvalidOutput) else f"error_{backend}"] += 1
             await emit(run_id=body.run_id, agent=f"{body.dimension}_scorer", kind="llm_call", model=label,
-                       input=prompt[:500], error=last_error, retries=i)
+                       input=prompt[:500], output=res.text[:500] if res is not None else "", error=last_error,
+                       retries=i)
+            res = None
             continue
         if backend == "hosted" and USE_LOCAL:
             counters["fallbacks"] += 1

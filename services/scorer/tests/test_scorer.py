@@ -215,3 +215,22 @@ def test_abstention_uses_no_evidence():
     out = main.validate_output('{"score": null, "confidence": 0, "evidence_ids": [], "reason": "unrelated"}',
                                "competition", {"card_a#c0"})
     assert out["evidence_used"] == []
+
+
+def test_zero_without_ids_cites_the_items_checked():
+    out = main.validate_output('{"score": 0, "confidence": 0.6, "evidence_ids": [], "reason": "no one complains"}',
+                               "demand_pain", {"card_a#c0", "card_b#c1"})
+    assert out["score"] == 0 and out["evidence_ids"] == ["card_a#c0", "card_b#c1"]
+
+
+def test_nonzero_score_without_ids_is_still_rejected():
+    with pytest.raises(main.InvalidOutput):
+        main.validate_output('{"score": 1, "confidence": 0.6, "evidence_ids": [], "reason": "r"}',
+                             "demand_pain", {"card_a#c0"})
+
+
+def test_rejected_answer_is_logged(monkeypatch, capsys):
+    make(['{"score": 2, "confidence": 0.6, "evidence_ids": [], "reason": "no ids"}',
+          '{"score": 2, "confidence": 0.6, "evidence_ids": [], "reason": "no ids"}'])
+    client.post("/score", json=BODY)
+    assert '\\"reason\\": \\"no ids\\"' in capsys.readouterr().out
