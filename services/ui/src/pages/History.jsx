@@ -2,8 +2,86 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
+import { DIMS, SHORT, VERDICT_TEXT, useMounted } from '../components/viz.jsx';
 
-const DIMS = ['demand_pain', 'competition', 'differentiation', 'feasibility', 'risk', 'learning'];
+const VORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
+
+// Every idea's latest score on one 0-100 line, coloured by verdict. Ideas
+// without a score (insufficient evidence, or no verdict yet) sit in a tray.
+function ScoreStrip({ ideas, picked, onPick }) {
+  const W = 900;
+  const scored = ideas.filter((i) => i.latest_score !== null && i.latest_score !== undefined);
+  const unscored = ideas.length - scored.length;
+  const X = (v) => 20 + (v / 100) * (W - 40);
+  const counts = VORDER.map((v) => [v, ideas.filter((i) => i.latest_verdict === v).length]).filter(([, n]) => n > 0);
+  return (
+    <figure className="strip card" data-testid="score-strip">
+      <div className="d-legend inline-legend">
+        {counts.map(([v, n]) => <span key={v} className={`c-${v}`}><i />{VERDICT_TEXT[v]} <b>{n}</b></span>)}
+        {unscored > 0 && <span className="muted">{unscored} without a score</span>}
+      </div>
+      <svg viewBox={`0 0 ${W} 74`} role="img" aria-label="latest score of each idea">
+        <line x1={X(0)} x2={X(100)} y1={36} y2={36} className="p-wire" />
+        {[0, 25, 50, 75, 100].map((t) => (
+          <g key={t}>
+            <line x1={X(t)} x2={X(t)} y1={30} y2={42} className="p-wire" />
+            <text x={X(t)} y={64} className="wf-tick">{t}</text>
+          </g>
+        ))}
+        {scored.map((i, k) => (
+          <circle
+            key={i.idea_id}
+            cx={X(i.latest_score)}
+            cy={36 + ((k % 3) - 1) * 9}
+            r={picked.includes(i.idea_id) ? 8 : 6}
+            className={`s-dot c-${i.latest_verdict}${picked.includes(i.idea_id) ? ' sel' : ''}`}
+            style={{ animationDelay: `${k * 0.03}s` }}
+            onClick={() => onPick(i.idea_id)}
+          >
+            <title>{`${i.title}: ${i.latest_score}, ${VERDICT_TEXT[i.latest_verdict] || 'no verdict'}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <figcaption className="muted small">Each dot is an idea at its latest score. Select a dot to select the idea below.</figcaption>
+    </figure>
+  );
+}
+
+// Two ideas overlaid on one hexagon, one axis per scored dimension.
+function Radar({ a, b }) {
+  const on = useMounted();
+  const size = 340;
+  const c = size / 2;
+  const R = 120;
+  const pt = (i, v) => {
+    const ang = (Math.PI * 2 * i) / DIMS.length - Math.PI / 2;
+    const r = on ? (R * (v ?? 0)) / 5 : 0;
+    return [c + r * Math.cos(ang), c + r * Math.sin(ang)];
+  };
+  const poly = (sc) => DIMS.map((d, i) => pt(i, sc[d]).join(',')).join(' ');
+  return (
+    <svg viewBox={`0 0 ${size} ${size}`} className="radar" role="img" aria-label="scores of both ideas per dimension">
+      {[1, 2, 3, 4, 5].map((l) => (
+        <polygon key={l} points={DIMS.map((d, i) => { const ang = (Math.PI * 2 * i) / DIMS.length - Math.PI / 2; return [c + (R * l / 5) * Math.cos(ang), c + (R * l / 5) * Math.sin(ang)].join(','); }).join(' ')} className="rd-grid" />
+      ))}
+      <polygon points={poly(a.scores)} className="rd-a" />
+      <polygon points={poly(b.scores)} className="rd-b" />
+      {DIMS.map((d, i) => {
+        const ang = (Math.PI * 2 * i) / DIMS.length - Math.PI / 2;
+        const x = c + (R + 26) * Math.cos(ang);
+        const y = c + (R + 26) * Math.sin(ang);
+        return (
+          <text key={d} x={x} y={y} className="rd-label">
+            {SHORT[d]}
+            <tspan x={x} dy="15" className="rd-a-t">{a.scores[d] ?? '-'}</tspan>
+            <tspan className="rd-sep"> / </tspan>
+            <tspan className="rd-b-t">{b.scores[d] ?? '-'}</tspan>
+          </text>
+        );
+      })}
+    </svg>
+  );
+}
 
 const FILTERS = {
   all: { label: 'All verdicts', keep: () => true },
@@ -99,6 +177,7 @@ export default function History() {
       )}
       {ideas !== null && ideas.length > 0 && (
         <>
+          <ScoreStrip ideas={ideas} picked={pick} onPick={toggle} />
           <div className="toolbar history-tools">
             <label className="inline filter">
               <span className="muted">Show</span>
@@ -161,35 +240,44 @@ export default function History() {
         </>
       )}
       {cmp && (
-        <div className="card table-wrap compare">
-          <table aria-label="comparison">
-            <thead>
-              <tr><th>Dimension</th>{pick.map((id) => <th key={id}>{cmp.ideas[id].title}</th>)}</tr>
-            </thead>
-            <tbody>
-              {DIMS.map((d) => (
-                <tr key={d}>
-                  <td className="dim-name">{d.replace('_', ' ')}</td>
-                  {pick.map((id) => {
-                    const a = cmp.ideas[id].scores[d];
-                    const other = cmp.ideas[pick.find((x) => x !== id)].scores[d];
-                    return <td key={id} className={a !== null && other !== null && a > other ? 'better' : ''}>{a ?? '-'}</td>;
-                  })}
-                </tr>
-              ))}
-              <tr className="total">
-                <td>Verdict</td>
-                {pick.map((id) => (
-                  <td key={id}>
-                    {cmp.ideas[id].verdict
-                      ? <span className={`verdict-badge small v-${cmp.ideas[id].verdict}`}>{cmp.ideas[id].verdict.replace('_', ' ')}</span>
-                      : '-'}
-                  </td>
-                ))}
-              </tr>
-              <tr className="total"><td>Score</td>{pick.map((id) => <td key={id}>{cmp.ideas[id].score ?? '-'}</td>)}</tr>
-            </tbody>
-          </table>
+        <div className="card compare">
+          <div className="cmp-head">
+            {pick.map((id, k) => {
+              const it = cmp.ideas[id];
+              return (
+                <div key={id} className={`cmp-idea ${k === 0 ? 'rd-a-t' : 'rd-b-t'}`}>
+                  <i />
+                  <strong>{it.title}</strong>
+                  {it.verdict ? <span className={`verdict-badge small v-${it.verdict}`}>{it.verdict.replace('_', ' ')}</span> : <span className="muted">-</span>}
+                  <span className="cmp-score">{it.score ?? '-'}</span>
+                </div>
+              );
+            })}
+          </div>
+          <Radar a={cmp.ideas[pick[0]]} b={cmp.ideas[pick[1]]} />
+          <details>
+            <summary>Show the numbers</summary>
+            <div className="table-wrap">
+              <table aria-label="comparison">
+                <thead>
+                  <tr><th>Dimension</th>{pick.map((id) => <th key={id}>{cmp.ideas[id].title}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {DIMS.map((d) => (
+                    <tr key={d}>
+                      <td className="dim-name">{d.replace('_', ' ')}</td>
+                      {pick.map((id) => {
+                        const a = cmp.ideas[id].scores[d];
+                        const other = cmp.ideas[pick.find((x) => x !== id)].scores[d];
+                        return <td key={id} className={a !== null && other !== null && a > other ? 'better' : ''}>{a ?? '-'}</td>;
+                      })}
+                    </tr>
+                  ))}
+                  <tr className="total"><td>Score</td>{pick.map((id) => <td key={id}>{cmp.ideas[id].score ?? '-'}</td>)}</tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
         </div>
       )}
     </main>

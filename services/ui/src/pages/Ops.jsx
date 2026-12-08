@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Donut, HBars, Ring, VERDICT_TEXT } from '../components/viz.jsx';
 
 const pct = (n) => `${Math.round((n || 0) * 1000) / 10}%`;
+const METRICS = [
+  ['mae', 'Mean absolute error (lower is better)', (v) => (v ?? 0).toFixed(2)],
+  ['within_1', 'Within 1 point of the label', pct],
+  ['valid_json', 'Valid JSON', pct],
+  ['real_ids', 'Cites real evidence ids', pct],
+  ['latency_ms', 'Latency per score (lower is better)', (v) => `${((v || 0) / 1000).toFixed(1)} s`],
+];
 
 function useLoad(path) {
   const [state, setState] = useState({ data: undefined, error: null });
@@ -11,40 +19,33 @@ function useLoad(path) {
   return state;
 }
 
+const VORDER = ['GO', 'PIVOT', 'NO-GO', 'INSUFFICIENT_EVIDENCE'];
+
 function Dashboard({ m }) {
+  const dist = m.verdict_distribution || {};
+  const lat = Object.entries(m.latency_ms_by_agent || {}).sort((x, y) => y[1] - x[1]);
   return (
     <section className="card" aria-label="dashboard">
       <h2>Dashboard</h2>
       <p className="muted">From the trace records of every run (Guide section 7).</p>
-      <div className="tiles">
-        <div className="tile"><span>Runs traced</span><strong data-testid="ops-runs">{m.runs}</strong></div>
-        <div className="tile"><span>Verdicts</span><strong>{m.verdicts}</strong></div>
-        <div className="tile"><span>Cost per verdict</span><strong>${(m.cost_per_verdict_usd || 0).toFixed(5)}</strong></div>
-        <div className="tile"><span>Cache hit rate (tools)</span><strong>{pct(m.cache_hit_rate_tools)}</strong></div>
-        <div className="tile"><span>Cache hit rate (verdicts)</span><strong>{pct(m.cache_hit_rate_verdicts)}</strong></div>
-        <div className="tile"><span>Model fallbacks</span><strong>{m.fallbacks}</strong></div>
-        <div className="tile"><span>Approvals asked / declined</span><strong>{m.approvals} / {m.approvals_declined}</strong></div>
-        <div className="tile"><span>Blocked injections</span><strong>{m.blocked_injections}</strong></div>
+      <div className="viz-row">
+        <Donut
+          label="verdicts"
+          parts={VORDER.filter((k) => dist[k] !== undefined).map((k) => ({ label: VERDICT_TEXT[k], value: dist[k], cls: `c-${k}` }))}
+        />
+        <Ring value={m.cache_hit_rate_tools} label="Tool calls served from cache" />
+        <Ring value={m.cache_hit_rate_verdicts} label="Verdicts served from cache" />
+        <div className="grow">
+          <h3>Mean latency per agent</h3>
+          <HBars rows={lat.map(([a, v]) => ({ label: a, value: v, display: `${(v / 1000).toFixed(1)} s` }))} />
+        </div>
       </div>
-      <div className="split">
-        <div>
-          <h3>Latency per agent</h3>
-          <table className="mini">
-            <thead><tr><th>Agent</th><th>Mean latency</th></tr></thead>
-            <tbody>
-              {Object.entries(m.latency_ms_by_agent || {}).map(([a, v]) => <tr key={a}><td><code>{a}</code></td><td>{v} ms</td></tr>)}
-            </tbody>
-          </table>
-        </div>
-        <div>
-          <h3>Verdict distribution</h3>
-          <table className="mini">
-            <thead><tr><th>Verdict</th><th>Count</th></tr></thead>
-            <tbody>
-              {Object.entries(m.verdict_distribution || {}).map(([k, v]) => <tr key={k}><td>{k.replace('_', ' ')}</td><td>{v}</td></tr>)}
-            </tbody>
-          </table>
-        </div>
+      <div className="counters">
+        <div className="counter"><span>Runs traced</span><b data-testid="ops-runs">{m.runs}</b></div>
+        <div className="counter"><span>Cost per verdict</span><b>${(m.cost_per_verdict_usd || 0).toFixed(5)}</b></div>
+        <div className="counter"><span>Model fallbacks</span><b>{m.fallbacks}</b></div>
+        <div className="counter"><span>Approvals asked, declined</span><b>{m.approvals}, {m.approvals_declined}</b></div>
+        <div className="counter"><span>Blocked injections</span><b>{m.blocked_injections}</b></div>
       </div>
     </section>
   );
@@ -64,28 +65,27 @@ function Drift({ d }) {
       <h2>Drift report</h2>
       <p className="muted">Written after each ingestion: data freshness, niche coverage and a shift in the verdict distribution. Latest: {d.at}{d.previous_at ? `, compared with ${d.previous_at}` : ''}.</p>
       {d.flags && d.flags.length > 0
-        ? <ul className="messages">{d.flags.map((f) => <li key={f}>{f}</li>)}</ul>
+        ? <div className="flagchips">{d.flags.map((f) => <span key={f} className="flagchip">{f}</span>)}</div>
         : <p className="stability stable">No drift flagged.</p>}
-      <div className="split">
-        <div>
-          <h3>Freshness</h3>
-          <table className="mini">
-            <thead><tr><th>Source</th><th>Cards</th><th>Added</th><th>Days since fetch</th></tr></thead>
-            <tbody>
-              {Object.entries(d.cards_by_source || {}).map(([src, n]) => (
-                <tr key={src}><td>{src}</td><td>{n}</td><td>{(d.cards_added_by_source || {})[src] ?? '-'}</td><td>{(d.days_since_fetch || {})[src] ?? '-'}</td></tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="muted">Stale share: {pct(d.stale_share)}. Total cards: {d.cards}.</p>
+      <div className="viz-row">
+        <Donut
+          label="cards"
+          size={150}
+          parts={Object.entries(d.cards_by_source || {}).map(([src, n], i) => ({ label: src, value: n, cls: `c-${i % 5}` }))}
+        />
+        <div className="grow">
+          <h3>Days since last fetch</h3>
+          <HBars rows={Object.entries(d.days_since_fetch || {}).map(([src, n]) => ({ label: src, value: Math.max(n, 0.05), display: `${n} day${n === 1 ? '' : 's'}`, cls: n > 3 ? 'stale' : '' }))} />
+          <h3>Cards added in the latest ingestion</h3>
+          <HBars rows={Object.entries(d.cards_by_source || {}).map(([src]) => ({ label: src, value: Math.max((d.cards_added_by_source || {})[src] || 0, 0.01), display: String((d.cards_added_by_source || {})[src] ?? '-') }))} />
         </div>
-        <div>
-          <h3>Coverage and verdicts</h3>
-          <p>Niches: {(d.niches || []).length}{d.niches_added && d.niches_added.length ? `; new: ${d.niches_added.join(', ')}` : ''}{d.niches_lost && d.niches_lost.length ? `; lost: ${d.niches_lost.join(', ')}` : ''}</p>
-          <p>Thin tags: {(d.thin_tags || []).length ? d.thin_tags.join(', ') : 'none'}</p>
-          <p>Verdict shift: {d.verdict_shift ?? 'not enough verdicts yet'}</p>
-        </div>
+        <Ring value={d.stale_share} label="Stale cards" good={false} />
       </div>
+      <p className="muted small">
+        Niches: {(d.niches || []).length}{d.niches_added && d.niches_added.length ? `; new: ${d.niches_added.join(', ')}` : ''}{d.niches_lost && d.niches_lost.length ? `; lost: ${d.niches_lost.join(', ')}` : ''}.
+        {' '}Thin tags: {(d.thin_tags || []).length ? d.thin_tags.join(', ') : 'none'}.
+        {' '}Verdict shift: {d.verdict_shift ?? 'not enough verdicts yet'}.
+      </p>
     </section>
   );
 }
@@ -116,25 +116,27 @@ function Evals({ e }) {
       <h2>Evaluation</h2>
       <h3>Fine-tuning comparison (Guide section 6.3)</h3>
       {e.finetune && e.finetune.length > 0 ? (
-        <div className="table-wrap">
-          <table className="mini" data-testid="finetune-table">
-            <thead>
-              <tr><th>Model</th><th>Examples</th><th>Mean abs. error</th><th>Within 1 point</th><th>Valid JSON</th><th>Real evidence ids</th><th>Latency</th><th>Cost per score</th></tr>
-            </thead>
-            <tbody>
-              {e.finetune.map((m) => (
-                <tr key={m.model}>
-                  <td>{m.model}</td><td>{m.n}</td><td>{m.mae}</td><td>{pct(m.within_1)}</td><td>{pct(m.valid_json)}</td>
-                  <td>{pct(m.real_ids)}</td><td>{Math.round(m.latency_ms)} ms</td><td>${(m.cost_per_score_usd || 0).toFixed(5)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div data-testid="finetune-table">
+          <div className="d-legend inline-legend">
+            {e.finetune.map((m, i) => <span key={m.model} className={`c-${i % 5}`}><i />{m.model}, {m.n} examples</span>)}
+          </div>
+          <div className="viz-row">
+            {METRICS.map(([key, title, fmt]) => (
+              <div key={key} className="metric-group grow">
+                <h4>{title}</h4>
+                <HBars rows={e.finetune.map((m, i) => ({ label: m.model, value: m[key] || 0, display: fmt(m[key]), cls: `c-${i % 5}` }))} />
+              </div>
+            ))}
+          </div>
         </div>
       ) : <p className="muted">No fine-tuning comparison stored yet.</p>}
       <h3>Retrieval quality gate</h3>
       {rb ? (
-        <p>Recall@5 <strong>{rb.recall_at_5}</strong>, MRR <strong>{rb.mrr}</strong> (tolerance {rb.tolerance}). <span className="muted">{rb.note}</span></p>
+        <div className="viz-row">
+          <Ring value={rb.recall_at_5} label="Recall at 5" />
+          <Ring value={rb.mrr} label="Mean reciprocal rank" />
+          <p className="muted small grow">A change that drops either by more than {rb.tolerance} fails the gate. {rb.note}</p>
+        </div>
       ) : <p className="muted">No retrieval baseline stored.</p>}
     </section>
   );

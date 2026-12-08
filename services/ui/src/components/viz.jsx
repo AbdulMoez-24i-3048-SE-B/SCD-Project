@@ -208,3 +208,77 @@ export function Meter({ value, max = 1, mark, className = '' }) {
     </span>
   );
 }
+
+// Ring split into coloured arcs, one per part; the total sits in the middle.
+export function Donut({ parts, size = 170, label }) {
+  const on = useMounted();
+  const total = parts.reduce((a, p) => a + p.value, 0);
+  const r = size / 2 - 14;
+  const c = 2 * Math.PI * r;
+  let at = 0;
+  return (
+    <figure className="donut">
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} role="img" aria-label={parts.map((p) => `${p.label}: ${p.value}`).join(', ')}>
+        <circle cx={size / 2} cy={size / 2} r={r} className="d-track" />
+        {total > 0 && parts.map((p) => {
+          const len = (p.value / total) * c;
+          const el = (
+            <circle
+              key={p.label}
+              cx={size / 2}
+              cy={size / 2}
+              r={r}
+              className={`d-arc ${p.cls || ''}`}
+              strokeDasharray={`${on ? Math.max(len - 2, 0) : 0} ${c}`}
+              strokeDashoffset={-at}
+              transform={`rotate(-90 ${size / 2} ${size / 2})`}
+            />
+          );
+          at += len;
+          return el;
+        })}
+        <text x={size / 2} y={size / 2 + 2} className="d-total">{total}</text>
+        <text x={size / 2} y={size / 2 + 22} className="d-label">{label}</text>
+      </svg>
+      <figcaption className="d-legend">
+        {parts.map((p) => (
+          <span key={p.label} className={p.cls}><i />{p.label} <b>{p.value}</b></span>
+        ))}
+      </figcaption>
+    </figure>
+  );
+}
+
+// A share between 0 and 1 drawn as a closed ring.
+export function Ring({ value, label, size = 112, good = true }) {
+  const on = useMounted();
+  const v = Math.max(0, Math.min(1, value || 0));
+  const r = size / 2 - 10;
+  const c = 2 * Math.PI * r;
+  return (
+    <figure className={`ring ${good ? 'r-good' : 'r-bad'}`}>
+      <svg viewBox={`0 0 ${size} ${size}`} width={size} height={size} aria-hidden="true">
+        <circle cx={size / 2} cy={size / 2} r={r} className="d-track" />
+        <circle cx={size / 2} cy={size / 2} r={r} className="ring-arc" strokeDasharray={`${on ? v * c : 0} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
+        <text x={size / 2} y={size / 2 + 6} className="ring-val">{Math.round(v * 1000) / 10}%</text>
+      </svg>
+      <figcaption>{label}</figcaption>
+    </figure>
+  );
+}
+
+// Horizontal bars, longest value fills the track.
+export function HBars({ rows, cls = '' }) {
+  const max = Math.max(...rows.map((r) => r.value), 1e-9);
+  return (
+    <div className={`hbars ${cls}`}>
+      {rows.map((r) => (
+        <div key={r.label} className="hb-row">
+          <span className="hb-label">{r.label}</span>
+          <span className="hb-track"><i className={r.cls} style={{ width: `${(r.value / max) * 100}%` }} /></span>
+          <span className="hb-val">{r.display ?? r.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}

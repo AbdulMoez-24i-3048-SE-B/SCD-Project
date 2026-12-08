@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
+import { Donut, HBars, Ring } from '../components/viz.jsx';
 
 function Spark({ monthly }) {
   const months = Object.keys(monthly || {}).sort();
   if (months.length < 2) return <span className="muted">-</span>;
   const values = months.map((m) => (monthly[m].launches || 0) + (monthly[m].mentions || 0));
   const max = Math.max(...values, 1);
-  const w = 120;
-  const h = 28;
+  const w = 260;
+  const h = 48;
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * w},${h - (v / max) * (h - 2) - 1}`).join(' ');
   return (
     <svg className="spark" width={w} height={h} viewBox={`0 0 ${w} ${h}`} role="img" aria-label={`monthly activity ${months[0]} to ${months[months.length - 1]}`}>
@@ -17,78 +18,118 @@ function Spark({ monthly }) {
 }
 
 function Stats({ s }) {
+  const sources = Object.entries(s.cards_by_source || {});
+  const tags = Object.entries((s.coverage && s.coverage.tags) || {}).sort((x, y) => y[1] - x[1]).slice(0, 12);
+  const thin = (s.coverage && s.coverage.thin_tags) || [];
+  const runs = s.recent_ingestion_runs || [];
   return (
     <section className="card" aria-label="knowledge base stats">
       <h2>Cards and sources</h2>
-      <div className="tiles">
-        <div className="tile"><span>Cards</span><strong data-testid="kb-cards">{s.cards}</strong></div>
-        {Object.entries(s.cards_by_source || {}).map(([src, n]) => (
-          <div className="tile" key={src}><span>{src}</span><strong>{n}</strong></div>
-        ))}
-        <div className="tile"><span>Stale share</span><strong>{Math.round((s.stale_share || 0) * 1000) / 10}%</strong></div>
-      </div>
-      <div className="split">
-        <div>
-          <h3>Freshness</h3>
-          <table className="mini">
-            <thead><tr><th>Source</th><th>Newest fetch</th><th>Newest published</th><th>Days since fetch</th></tr></thead>
-            <tbody>
-              {Object.entries(s.freshness || {}).map(([src, f]) => (
-                <tr key={src}><td>{src}</td><td>{(f.newest_fetched || '-').slice(0, 10)}</td><td>{(f.newest_published || '-').slice(0, 10)}</td><td>{f.days_since_fetch ?? '-'}</td></tr>
-              ))}
-            </tbody>
-          </table>
+      <span className="sr-only" data-testid="kb-cards">{s.cards}</span>
+      <div className="viz-row">
+        <Donut label="cards" parts={sources.map(([src, n], i) => ({ label: src, value: n, cls: `c-${i % 5}` }))} />
+        {s.stale_share !== undefined && <Ring value={s.stale_share} label="Stale cards" good={false} />}
+        <div className="grow">
+          <h3>Days since last fetch</h3>
+          <HBars rows={Object.entries(s.freshness || {}).map(([src, f]) => ({
+            label: src,
+            value: Math.max(f.days_since_fetch ?? 0, 0.05),
+            display: `${f.days_since_fetch ?? '-'} d`,
+            cls: (f.days_since_fetch ?? 0) > 3 ? 'stale' : '',
+          }))}
+          />
+          <p className="muted small">Newest published: {Object.entries(s.freshness || {}).map(([src, f]) => `${src} ${(f.newest_published || '-').slice(0, 10)}`).join(', ')}</p>
         </div>
-        <div>
+      </div>
+      {runs.length > 0 && (
+        <>
           <h3>Recent ingestion runs</h3>
-          <table className="mini">
-            <thead><tr><th>When</th><th>Source</th><th>Added</th><th>Dropped (duplicates)</th></tr></thead>
-            <tbody>
-              {(s.recent_ingestion_runs || []).map((r) => (
-                <tr key={r.run_id}><td>{r.started_at.slice(0, 16).replace('T', ' ')}</td><td>{r.source}</td><td>{r.added}</td><td>{r.dropped}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      {s.coverage && (
+          <div className="ingest">
+            {runs.map((r) => {
+              const total = r.added + r.dropped || 1;
+              return (
+                <div key={r.run_id} className="ing-row">
+                  <span className="muted">{r.started_at.slice(0, 16).replace('T', ' ')}, {r.source}</span>
+                  <span className="ing-bar" title={`${r.added} added, ${r.dropped} dropped as duplicates`}>
+                    <i className="ing-add" style={{ width: `${(r.added / total) * 100}%` }} />
+                    <i className="ing-drop" style={{ width: `${(r.dropped / total) * 100}%` }} />
+                  </span>
+                  <span className="ing-num"><b>{r.added}</b> added, {r.dropped} duplicates</span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+      {tags.length > 0 && (
         <>
           <h3>Coverage by niche tag</h3>
-          <p className="tags">
-            {Object.entries(s.coverage.tags || {}).slice(0, 40).map(([t, n]) => (
-              <span key={t} className={`chip ${(s.coverage.thin_tags || []).includes(t) ? 'thin' : ''}`}>{t} <em>{n}</em></span>
-            ))}
-          </p>
-          {(s.coverage.thin_tags || []).length > 0 && <p className="muted">Thin tags (few cards): {s.coverage.thin_tags.join(', ')}</p>}
+          <HBars rows={tags.map(([t, n]) => ({ label: t, value: n, display: String(n), cls: thin.includes(t) ? 'stale' : '' }))} />
+          {thin.length > 0 && <p className="muted small">Amber tags are thin: too few cards to back a verdict on their own ({thin.join(', ')}).</p>}
         </>
       )}
     </section>
   );
 }
 
+const TREND_CLS = { rising: 'c-2', steady: 'c-0', saturated: 'c-1', falling: 'c-4' };
+
+// Each niche is a bubble: further right is a steeper trend, bigger means more
+// cards. Selecting one shows its keywords, gaps and monthly series.
 function Niches({ niches }) {
+  const [sel, setSel] = useState(null);
+  const W = 760;
+  const H = 230;
+  const slopes = niches.map((n) => n.trend_slope || 0);
+  const lo = Math.min(...slopes, -0.1);
+  const hi = Math.max(...slopes, 0.1);
+  const maxSize = Math.max(...niches.map((n) => n.size || 0), 1);
+  const X = (v) => 60 + ((v - lo) / (hi - lo)) * (W - 120);
+  const picked = niches.find((n) => n.id === sel);
   return (
     <section className="card" aria-label="niches">
       <h2>Niches and trends (M7)</h2>
       <p className="muted">Cards clustered into named niches with a monthly time series, a trend and the gaps that feed the idea generator and the scorers.</p>
       {niches.length === 0 ? <p className="muted">No niche map yet. The analyst writes it after an analysis run.</p> : (
-        <div className="table-wrap">
-          <table className="mini" data-testid="niches-table">
-            <thead><tr><th>Niche</th><th>Cards</th><th>Trend</th><th>Monthly</th><th>Keywords</th><th>Gaps</th></tr></thead>
-            <tbody>
-              {niches.map((n) => (
-                <tr key={n.id}>
-                  <td>{n.name}</td>
-                  <td>{n.size}</td>
-                  <td><span className={`trend t-${n.trend}`}>{n.trend}</span> <span className="muted">{n.trend_slope}</span></td>
-                  <td><Spark monthly={n.monthly} /></td>
-                  <td className="cut">{(n.keywords || []).slice(0, 6).join(', ')}</td>
-                  <td className="cut">{(n.gaps || []).slice(0, 3).map((g) => g.text).join('; ') || '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} className="bubbles" data-testid="niches-table">
+            <line x1={X(0)} x2={X(0)} y1={10} y2={H - 30} className="grid-line" />
+            <text x={X(0)} y={H - 10} className="wf-tick">flat</text>
+            <text x={60} y={H - 10} className="wf-tick" textAnchor="start">shrinking</text>
+            <text x={W - 60} y={H - 10} className="wf-tick" textAnchor="end">growing</text>
+            {niches.map((n, i) => {
+              const r = 14 + 30 * Math.sqrt((n.size || 0) / maxSize);
+              const cy = Math.min(Math.max(H / 2 - 12 + (i % 2 ? 1 : -1) * ((i * 23) % 40), r + 26), H - 36 - r);
+              return (
+                <g
+                  key={n.id}
+                  className={`bubble ${TREND_CLS[n.trend] || 'c-4'}${sel === n.id ? ' sel' : ''}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${n.name}, ${n.size} cards, ${n.trend}`}
+                  onClick={() => setSel(sel === n.id ? null : n.id)}
+                  onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel(sel === n.id ? null : n.id))}
+                  style={{ animationDelay: `${i * 0.08}s` }}
+                >
+                  <circle cx={X(n.trend_slope || 0)} cy={cy} r={r} />
+                  <text x={X(n.trend_slope || 0)} y={cy - r - 6} className="b-name">{n.name}</text>
+                  <text x={X(n.trend_slope || 0)} y={cy + 5} className="b-size">{n.size}</text>
+                </g>
+              );
+            })}
+          </svg>
+          <div className="d-legend inline-legend">
+            {['rising', 'steady', 'saturated', 'falling'].map((t) => <span key={t} className={TREND_CLS[t]}><i />{t}</span>)}
+          </div>
+          {picked ? (
+            <div className="tr-detail" data-testid="niche-detail">
+              <strong>{picked.name}: {picked.size} cards, {picked.trend} (slope {picked.trend_slope})</strong>
+              <Spark monthly={picked.monthly} />
+              <span><span className="muted">Keywords:</span> {(picked.keywords || []).slice(0, 8).join(', ')}</span>
+              <span><span className="muted">Gaps:</span> {(picked.gaps || []).map((g) => g.text).join('; ') || 'none found'}</span>
+            </div>
+          ) : <p className="muted small">Select a bubble for its keywords, gaps and monthly activity.</p>}
+        </>
       )}
     </section>
   );
@@ -125,6 +166,15 @@ function Search() {
         </select>
         <button type="submit">Search</button>
       </form>
+      <svg viewBox="0 0 760 70" className={`hybrid${items ? ' ran' : ''}`} aria-label="query, keyword and vector search, fusion, rerank, evidence ids">
+        {[['Query', 20, 30, 100], ['Keyword (BM25)', 160, 12, 140], ['Vectors', 160, 48, 140], ['Fuse', 350, 30, 100], ['Rerank', 490, 30, 100], ['Evidence ids', 630, 30, 120]].map(([t, x, y, w], i) => (
+          <g key={t} className="hy-node" style={{ animationDelay: `${i * 0.12}s` }}>
+            <rect x={x} y={y - 13} width={w} height="26" rx="13" />
+            <text x={x + w / 2} y={y + 4}>{t}</text>
+          </g>
+        ))}
+        <path d="M120 30 L160 12 M120 30 L160 48 M300 12 L350 30 M300 48 L350 30 M450 30 L490 30 M590 30 L630 30" className="hy-wire" pathLength="1" />
+      </svg>
       {error && <p className="error" role="alert">{error}</p>}
       {items && (
         <ol className="results" data-testid="search-results">
@@ -135,6 +185,7 @@ function Search() {
                 <a href={it.url} target="_blank" rel="noreferrer"><strong>{it.name}</strong></a>
                 <span className="muted">{it.source} · {it.kind} · score {it.score}</span>
               </div>
+              <span className="hb-track rel"><i className={`c-${['github', 'hackernews', 'producthunt'].indexOf(it.source) % 5}`} style={{ width: `${Math.max(8, (it.score / Math.max(...items.map((x) => x.score), 1e-9)) * 100)}%` }} /></span>
               <code>{it.evidence_id}</code>
               <p className="reason">{it.quote}</p>
             </li>
